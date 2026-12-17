@@ -1,0 +1,277 @@
+// Otomatik efektler: katalog, senaryodan kural tabanlı efekt çıkarma, yapay zekâ önerilerini doğrulama,
+// yoğunluk sınırları ve kelimeye zamanlama. Saf fonksiyonlar (CommonJS): sunucu, Remotion ve testler aynı kodu kullanır.
+//
+// Efekt işareti (cue): { id, scene, effect, word?, text?, value?, icon?, source: 'rule'|'ai', sfx? }
+//   effect  katalogdaki görsel efekt kimliği (EFFECTS) ya da "sfx:<etiket>" (yalnız ses)
+//   word    sahne metninde efektin başlayacağı kelime (yoksa sahnenin konuşma başlangıcı)
+//   sfx     görsel efektle birlikte çalacak ses (eşleme tablosundan; yoğunluk "az" ise yalnız olay sesleri)
+// Zamanlama (resolveCues): kelimenin seslendirmedeki başlangıcı → kare; süre efektin türünden gelir.
+
+// --- Katalog -------------------------------------------------------------------------------------
+// kind: 'ambient' (sahne boyunca, kelimeden sahne sonuna) | 'event' (kısa, kelime anında)
+// playful: yetişkin kitlede kullanılmaz (ciddi anlatımda dikkat dağıtır)
+const EFFECTS = {
+  rain: { kind: 'ambient', layer: 'particles', sfx: 'rain', desc: 'yağmur damlaları' },
+  snow: { kind: 'ambient', layer: 'particles', sfx: 'wind', desc: 'kar taneleri' },
+  leaves: { kind: 'ambient', layer: 'particles', sfx: 'wind', desc: 'uçuşan yapraklar' },
+  stars: { kind: 'ambient', layer: 'particles', sfx: 'space', desc: 'parıldayan yıldızlar (uzay, gece)' },
+  bubbles: { kind: 'ambient', layer: 'particles', sfx: 'bubbles', desc: 'yükselen kabarcıklar (su altı)' },
+  embers: { kind: 'ambient', layer: 'particles', sfx: 'fire', desc: 'kıvılcımlar (ateş, yanardağ)' },
+  dust: { kind: 'ambient', layer: 'particles', sfx: null, desc: 'havada süzülen toz (çöl, eski yerler)' },
+  sparkles: { kind: 'event', layer: 'particles', sfx: 'sparkle', seconds: 1.6, playful: true, desc: 'büyülü pırıltı' },
+  confetti: { kind: 'event', layer: 'particles', sfx: 'applause', seconds: 2.2, playful: true, desc: 'konfeti (kutlama, başarı)' },
+  word_pop: { kind: 'event', layer: 'overlay', sfx: 'pop', seconds: 1.5, desc: 'önemli kelime ekranda büyükçe belirir (text: en çok 3 kelime)' },
+  counter: { kind: 'event', layer: 'overlay', sfx: 'tick', seconds: 1.8, desc: 'sayı sıfırdan sayarak belirir (value: sayı)' },
+  icon: { kind: 'event', layer: 'overlay', sfx: null, seconds: 1.5, desc: 'simge belirir (icon: check|cross|question|idea|heart|star|warning)' },
+  zoom_punch: { kind: 'event', layer: 'camera', sfx: 'impact', seconds: 0.7, desc: 'vurgu anında hızlı yakınlaşma' },
+  shake: { kind: 'event', layer: 'camera', sfx: 'impact', seconds: 0.6, desc: 'ekran sarsıntısı (patlama, deprem, çarpışma)' },
+  flash: { kind: 'event', layer: 'overlay', sfx: 'shutter', seconds: 0.35, desc: 'beyaz parlama (şimşek, fotoğraf)' },
+  light_burst: { kind: 'event', layer: 'overlay', sfx: 'sparkle', seconds: 1.3, desc: 'ışık patlaması (keşif, aydınlanma anı)' },
+  swipe: { kind: 'event', layer: 'overlay', sfx: 'whoosh', seconds: 0.55, desc: 'sahne geçişinde hızlı perde (yalnız sahne başında)' },
+};
+const ICONS = { check: 'correct', cross: 'wrong', question: 'pop', idea: 'ding', heart: 'pop', star: 'sparkle', warning: 'ding' };
+
+// Ses etiketleri (tools/sfx_gen.py GENERATORS ile aynı): olay sesleri kısa, doku sesleri sahne boyunca
+const SFX_EVENTS = ['whoosh', 'click', 'bell', 'pop', 'ding', 'correct', 'wrong', 'sparkle', 'riser', 'impact', 'shutter', 'drumroll', 'splash', 'typing'];
+const SFX_TEXTURES = ['heartbeat', 'rain', 'tick', 'thunder', 'wind', 'waves', 'bubbles', 'fire', 'applause', 'space', 'birds'];
+const SFX_SECONDS = { whoosh: 0.8, click: 0.2, bell: 1.5, pop: 0.3, ding: 1.2, correct: 0.8, wrong: 0.8, sparkle: 1.2, riser: 2.0, impact: 1.2, shutter: 0.3, drumroll: 1.8, splash: 1.0, typing: 1.5 };
+const isSfx = (tag) => SFX_EVENTS.includes(tag) || SFX_TEXTURES.includes(tag);
+
+// Yoğunluk: sahne başına görsel efekt, video başına toplam (sahne sayısına göre), eşleşen ses
+const LEVELS = {
+  off: { perScene: 0, perVideo: 0, pairSfx: false },
+  az: { perScene: 1, perVideo: 0.6, pairSfx: 'events' },
+  normal: { perScene: 2, perVideo: 1.2, pairSfx: true },
+  cok: { perScene: 3, perVideo: 2, pairSfx: true },
+};
+const LEVEL_IDS = Object.keys(LEVELS);
+const DEFAULT_LEVEL = 'normal';
+const normLevel = (l) => (LEVEL_IDS.includes(l) ? l : DEFAULT_LEVEL);
+
+// --- Metin yardımcıları --------------------------------------------------------------------------
+const lower = (s) => String(s || '').toLocaleLowerCase('tr');
+const fold = (s) => lower(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i');
+const words = (text) => String(text || '').split(/\s+/).filter(Boolean);
+const bare = (w) => fold(w).replace(/[^\p{L}\p{N}%]/gu, '');
+
+// Sahne metninde kökü (ön ek) eşleşen ilk kelimenin dizini; yoksa -1
+function findWord(text, stems) {
+  const ws = words(text).map(bare);
+  for (let i = 0; i < ws.length; i++) for (const st of stems) if (st.includes(' ') ? false : ws[i].startsWith(st)) return i;
+  // iki kelimelik kökler ("gok gurultusu")
+  for (const st of stems.filter((x) => x.includes(' '))) {
+    const parts = st.split(' ');
+    for (let i = 0; i + parts.length <= ws.length; i++) if (parts.every((p, k) => ws[i + k].startsWith(p))) return i;
+  }
+  return -1;
+}
+
+// --- Kurallar (kesin eşleşmeler) -----------------------------------------------------------------
+// stems: katlanmış (aksansız, küçük harf) kök listesi, TR + EN
+const RULES = [
+  { stems: ['yagmur', 'yagis', 'rain'], effect: 'rain' },
+  { stems: ['kar ', 'kar,', 'kartane', 'kar yag', 'snow'], effect: 'snow' },
+  { stems: ['sonbahar', 'yaprak', 'autumn', 'leaves', 'leaf'], effect: 'leaves' },
+  { stems: ['uzay', 'galaksi', 'gezegen', 'yildiz', 'astronot', 'space', 'galaxy', 'planet', 'star', 'astronaut'], effect: 'stars' },
+  { stems: ['su alti', 'kabarcik', 'denizalti', 'underwater', 'bubble'], effect: 'bubbles' },
+  { stems: ['atesi', 'ates ', 'alev', 'yanardag', 'volkan', 'lav', 'fire', 'flame', 'volcano', 'lava'], effect: 'embers' },
+  { stems: ['col', 'kum firtina', 'piramit', 'desert', 'pyramid'], effect: 'dust' },
+  { stems: ['simsek', 'yildirim', 'gok gurult', 'lightning', 'thunder'], effect: 'flash', sfx: 'thunder' },
+  { stems: ['fotograf', 'kamera', 'photo', 'camera'], effect: 'flash' },
+  { stems: ['patla', 'deprem', 'carpis', 'carpt', 'explo', 'earthquake', 'crash'], effect: 'shake' },
+  { stems: ['tebrik', 'kutla', 'basardi', 'basari', 'congrat', 'celebrat'], effect: 'confetti' },
+  { stems: ['sihir', 'buyu', 'mucize', 'magic', 'miracle'], effect: 'sparkles' },
+  { stems: ['fikir', 'bulus', 'icat', 'kesfet', 'idea', 'invent', 'discover'], effect: 'icon', icon: 'idea' },
+  { stems: ['yanlis', 'hata', 'wrong', 'mistake'], effect: 'icon', icon: 'cross' },
+  { stems: ['dikkat', 'tehlike', 'uyari', 'warning', 'danger'], effect: 'icon', icon: 'warning' },
+  // yalnız ses
+  { stems: ['dalga', 'okyanus', 'deniz', 'sahil', 'wave', 'ocean', 'sea', 'beach'], effect: 'sfx:waves' },
+  { stems: ['ruzgar', 'firtina', 'wind', 'storm'], effect: 'sfx:wind' },
+  { stems: ['kus', 'orman', 'bird', 'forest'], effect: 'sfx:birds' },
+  { stems: ['kalp at', 'nabiz', 'heartbeat', 'pulse'], effect: 'sfx:heartbeat' },
+  { stems: ['saat', 'zaman', 'dakika', 'clock', 'minute'], effect: 'sfx:tick' },
+  { stems: ['klavye', 'bilgisayar', 'keyboard', 'computer'], effect: 'sfx:typing' },
+  { stems: ['sicra', 'dalis', 'splash', 'dive'], effect: 'sfx:splash' },
+];
+
+// Sayı: rakamla yazılmış, 10 ve üstü (yüzde dahil); yıl gibi duran 1000-2100 arası birimsiz sayılar atlanır
+function findNumber(text) {
+  const ws = words(text);
+  for (let i = 0; i < ws.length; i++) {
+    const m = ws[i].match(/^%?(\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,](\d+))?%?/);
+    if (!m) continue;
+    const n = Number(m[1].replace(/[.,]/g, ''));
+    const pct = ws[i].includes('%');
+    if (!Number.isFinite(n) || n < 10 || n > 1e9) continue;
+    const next = bare(ws[i + 1] || '');
+    const unit = /^(bin|milyon|milyar|thousand|million|billion)/.test(next) ? next.replace(/[^a-z]/g, '') : '';
+    if (!pct && !unit && n >= 1000 && n <= 2100) continue; // yıl
+    return { index: i, value: n, prefix: pct && ws[i].startsWith('%') ? '%' : '', suffix: pct && !ws[i].startsWith('%') ? '%' : unit ? ` ${words(text)[i + 1].replace(/[^\p{L}]/gu, '')}` : '' };
+  }
+  return null;
+}
+
+/** Kural tabanlı efektler: her sahnede eşleşen kurallar (sırayla), sayı → sayaç, soru → soru simgesi,
+ *  mekân değişimi → geçiş perdesi. Sonuç sınırlanmamış adaylardır (mergeCues sınırlar). */
+function ruleCues(scenes) {
+  const out = [];
+  let questions = 0;
+  (scenes || []).forEach((s, i) => {
+    const text = s.text || s.narration || '';
+    for (const r of RULES) {
+      const w = findWord(text, r.stems);
+      if (w < 0) continue;
+      const cue = { scene: i, effect: r.effect, word: w, source: 'rule' };
+      if (r.icon) cue.icon = r.icon;
+      if (r.sfx) cue.sfx = r.sfx;
+      out.push(cue);
+    }
+    const num = findNumber(text);
+    if (num) out.push({ scene: i, effect: 'counter', word: num.index, value: num.value, prefix: num.prefix, suffix: num.suffix, source: 'rule' });
+    if (/\?\s*$/.test(text.trim()) && questions < 1) { // ilk soru (genelde açılış merakı)
+      questions++;
+      out.push({ scene: i, effect: 'icon', icon: 'question', word: words(text).length - 1, source: 'rule' });
+    }
+    const prev = i > 0 ? scenes[i - 1] : null;
+    const locId = (x) => (x && x.location && x.location.id) || null;
+    if (prev && locId(s) && locId(prev) && locId(s) !== locId(prev)) out.push({ scene: i, effect: 'swipe', word: 0, source: 'rule', transition: true });
+  });
+  return out;
+}
+
+// --- Yapay zekâ önerilerini doğrulama -----------------------------------------------------------
+/** raw: [{ scene (1'den), effect, word?, text?, value?, icon? }] → geçerli işaretler; geçersizler atılır */
+function cleanAiCues(raw, scenes) {
+  const out = [];
+  for (const r of Array.isArray(raw) ? raw : []) {
+    if (!r || typeof r !== 'object') continue;
+    const i = Number(r.scene) - 1;
+    if (!Number.isInteger(i) || !scenes[i]) continue;
+    let effect = String(r.effect || '').trim().toLowerCase();
+    if (effect.startsWith('sfx:')) { if (!isSfx(effect.slice(4))) continue; }
+    else if (!EFFECTS[effect]) continue;
+    if (effect === 'swipe') continue; // geçişleri kod belirler (mekân değişimi)
+    const text = scenes[i].text || scenes[i].narration || '';
+    let word = -1;
+    if (r.word) { const w = bare(r.word); word = w ? words(text).findIndex((x) => bare(x).startsWith(w.slice(0, Math.max(3, w.length - 2)))) : -1; }
+    const cue = { scene: i, effect, word: word >= 0 ? word : 0, source: 'ai' };
+    if (effect === 'word_pop') {
+      const t = String(r.text || r.word || '').replace(/[^\p{L}\p{N}%' -]/gu, '').trim();
+      if (!t || words(t).length > 3 || t.length > 28) continue;
+      cue.text = t;
+    }
+    if (effect === 'counter') {
+      const v = Number(String(r.value ?? '').replace(/[^\d.]/g, ''));
+      if (!Number.isFinite(v) || v < 2 || v > 1e9) continue;
+      cue.value = Math.round(v);
+      if (typeof r.suffix === 'string') cue.suffix = r.suffix.slice(0, 12);
+    }
+    if (effect === 'icon') {
+      if (!ICONS[r.icon]) continue;
+      cue.icon = r.icon;
+    }
+    out.push(cue);
+  }
+  return out;
+}
+
+// --- Birleştirme ve sınırlar --------------------------------------------------------------------
+const visualOf = (c) => !c.effect.startsWith('sfx:');
+const keyOf = (c) => `${c.scene}|${c.effect}|${c.icon || ''}`;
+
+/**
+ * Kural + yapay zekâ adaylarını birleştirir ve yoğunluğa göre sınırlar.
+ *  - aynı sahnede aynı efekt bir kez; sahne başına en çok bir sürekli (ambient) parçacık
+ *  - yetişkin kitlede "playful" efektler atılır
+ *  - kurallar önce gelir (kesin), sonra yapay zekâ; geçişler sınıra sayılmaz
+ *  - pairSfx: görsel efektin eşleşen sesi eklenir ("events": yalnız olay sesleri)
+ *  - yalnız-ses işaretleri: sahne başına en çok bir doku sesi; olay sesi sınırı görsel sınırla ortak
+ */
+function mergeCues(ruleList, aiList, { level = DEFAULT_LEVEL, audience = 'Herkes', sceneCount = 1 } = {}) {
+  const L = LEVELS[normLevel(level)];
+  if (!L.perScene) return [];
+  const seen = new Set();
+  const perScene = new Map();
+  const texture = new Set();
+  const ambient = new Set();
+  let total = 0;
+  const maxTotal = Math.max(1, Math.ceil(sceneCount * L.perVideo));
+  const out = [];
+  for (const c of [...ruleList, ...aiList]) {
+    const k = keyOf(c);
+    if (seen.has(k)) continue;
+    const isTransition = c.effect === 'swipe';
+    if (visualOf(c)) {
+      const def = EFFECTS[c.effect];
+      if (def.playful && audience === 'Yetişkin') continue;
+      if (def.kind === 'ambient' && ambient.has(c.scene)) continue;
+      if (!isTransition) {
+        if ((perScene.get(c.scene) || 0) >= L.perScene || total >= maxTotal) continue;
+        perScene.set(c.scene, (perScene.get(c.scene) || 0) + 1);
+        total++;
+      } else if (normLevel(level) === 'az') continue; // az: geçiş perdesi yok
+      if (def.kind === 'ambient') ambient.add(c.scene);
+      const cue = { ...c };
+      let sfx = c.sfx || (c.effect === 'icon' ? ICONS[c.icon] : def.sfx);
+      if (!L.pairSfx || !sfx || (L.pairSfx === 'events' && !SFX_EVENTS.includes(sfx))) sfx = null;
+      if (sfx && SFX_TEXTURES.includes(sfx)) { if (texture.has(c.scene)) sfx = null; else texture.add(c.scene); }
+      if (sfx) cue.sfx = sfx; else delete cue.sfx;
+      out.push(cue);
+    } else {
+      const tag = c.effect.slice(4);
+      if (SFX_TEXTURES.includes(tag)) {
+        if (L.pairSfx !== true || texture.has(c.scene)) continue;
+        texture.add(c.scene);
+      } else if ((perScene.get(c.scene) || 0) >= L.perScene || total >= maxTotal) continue;
+      else { perScene.set(c.scene, (perScene.get(c.scene) || 0) + 1); total++; }
+      out.push({ ...c, sfx: tag });
+    }
+    seen.add(k);
+  }
+  out.sort((a, b) => a.scene - b.scene || (a.word || 0) - (b.word || 0));
+  return out.map((c, n) => ({ ...c, id: `e${n + 1}` }));
+}
+
+// --- Zamanlama -----------------------------------------------------------------------------------
+/**
+ * İşaretleri karelere çevirir. timing: remotion/timeline çıktısı (scenes[], words[] video saniyesi).
+ * Sürekli efekt: kelimeden sahne sonuna; olay: kelime anından kendi süresi kadar (sahne sonunu aşmaz,
+ * en az 0,3 sn). Ses: doku sesi görselle aynı aralıkta; olay sesi kelime anında kendi süresinde.
+ */
+function resolveCues(cues, timing, fps = 30) {
+  if (!timing || !timing.scenes) return [];
+  const out = [];
+  for (const c of cues || []) {
+    const sc = timing.scenes[c.scene];
+    if (!sc) continue;
+    const sceneWords = (timing.words || []).filter((w) => w.scene === c.scene);
+    const w = sceneWords[Math.min(Math.max(0, c.word || 0), Math.max(0, sceneWords.length - 1))];
+    const start = c.effect === 'swipe' ? sc.startFrame : Math.max(sc.startFrame, Math.round(((w ? w.start : sc.speechStart) || 0) * fps));
+    const end = sc.endFrame;
+    const def = EFFECTS[c.effect];
+    const isAmbient = def ? def.kind === 'ambient' : SFX_TEXTURES.includes(c.sfx);
+    const seconds = def && def.seconds ? def.seconds : SFX_SECONDS[c.sfx] || 1;
+    const from = Math.min(start, Math.max(sc.startFrame, end - Math.round(0.3 * fps)));
+    const dur = isAmbient ? Math.max(1, end - from) : Math.max(Math.round(0.3 * fps), Math.min(Math.round(seconds * fps), end - from));
+    const r = { ...c, from, dur };
+    if (c.sfx) {
+      const tex = SFX_TEXTURES.includes(c.sfx);
+      r.sfxFrom = c.effect === 'swipe' ? Math.max(0, from - Math.round(0.15 * fps)) : from;
+      r.sfxDur = tex ? Math.max(1, end - from) : Math.round((SFX_SECONDS[c.sfx] || 1) * fps);
+    }
+    out.push(r);
+  }
+  return out;
+}
+
+// Yapay zekâya verilen katalog metni (istem için)
+function catalogText() {
+  const vis = Object.entries(EFFECTS).filter(([k]) => k !== 'swipe').map(([k, d]) => `${k} (${d.desc})`).join('; ');
+  const snd = [...SFX_EVENTS, ...SFX_TEXTURES].map((t) => `sfx:${t}`).join(', ');
+  return { visuals: vis, sounds: snd };
+}
+
+module.exports = {
+  EFFECTS, ICONS, SFX_EVENTS, SFX_TEXTURES, SFX_SECONDS, LEVELS, LEVEL_IDS, DEFAULT_LEVEL,
+  normLevel, isSfx, ruleCues, cleanAiCues, mergeCues, resolveCues, catalogText, findNumber, findWord,
+};

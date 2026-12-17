@@ -16,7 +16,7 @@ const MIN_SEC = 0.1;
 const MAX_SEC = 10;
 
 // Must match GENERATORS in tools/sfx_gen.py (tests/sfx.test.js checks this).
-const SYNTH_TAGS = ['whoosh', 'click', 'bell', 'heartbeat', 'rain'];
+const SYNTH_TAGS = ['whoosh', 'click', 'bell', 'heartbeat', 'rain', 'pop', 'ding', 'correct', 'wrong', 'sparkle', 'riser', 'impact', 'shutter', 'drumroll', 'splash', 'typing', 'tick', 'thunder', 'wind', 'waves', 'bubbles', 'fire', 'applause', 'space', 'birds'];
 
 // --- assets/sfx (user files) -------------------------------------------------------------
 const SFX_DIR_DEFAULT = path.join(ROOT, 'assets', 'sfx');
