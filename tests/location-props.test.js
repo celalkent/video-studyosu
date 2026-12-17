@@ -19,7 +19,7 @@ const LOC = require('../remotion/locations');
 const { createLocationStore } = require('../src/locations');
 const { buildSystemPrompt } = require('../src/script');
 
-for (const u of ['sihirbaz', 'onay', 'hatali']) users.addUser(u, 'dogru-sifre-123');
+for (const u of ['sihirbaz', 'onay', 'hatali', 'otomatik']) users.addUser(u, 'dogru-sifre-123');
 
 const prompts = [];
 function fakeChat(msgs) {
@@ -207,4 +207,30 @@ test('Mekân onayı: kullanıcının yazdığı öğeler kaydedilir, yeniden çi
   const other = await login('hatali');
   const x = await req('POST', `/api/videos/${job.projectId}/locations/${placeId}/props`, { props: ['kitap'] }, other);
   assert.strictEqual(x.status, 404);
+});
+
+test('Otomatik onay: seçildiyse mekânlar ilk adayla onaylanır, iş beklemez; seçilmediyse onay beklenir', async () => {
+  const cookie = await login('otomatik');
+  renders.length = 0;
+  const r = await newVideo(cookie, { autoApproveLocations: true });
+  assert.strictEqual(r.status, 202, JSON.stringify(r.data));
+  let waited = false;
+  let j;
+  for (let i = 0; i < 250; i++) {
+    j = (await req('GET', `/api/jobs/${r.data.jobId}`, null, cookie)).data;
+    if (j.awaitingLocations) waited = true;
+    if (['done', 'error', 'cancelled'].includes(j.status)) break;
+    await new Promise((x) => setTimeout(x, 30));
+  }
+  assert.strictEqual(j.status, 'done', j.error);
+  assert.strictEqual(waited, false, 'onay beklenmedi');
+  const locs = (await req('GET', `/api/videos/${j.projectId}/locations`, null, cookie)).data.locations;
+  assert.ok(locs.length >= 2 && locs.every((l) => l.status === 'approved' && l.approved === 0));
+  assert.ok(Object.values(renders[renders.length - 1].locations).every((e) => e.approved === true));
+  // seçilmediyse iş onay bekler
+  const r2 = await newVideo(cookie);
+  let w = false;
+  for (let i = 0; i < 100 && !w; i++) { w = (await req('GET', `/api/jobs/${r2.data.jobId}`, null, cookie)).data.awaitingLocations; await new Promise((x) => setTimeout(x, 30)); }
+  assert.strictEqual(w, true, 'elle onay bekleniyor');
+  await waitJob(r2.data.jobId, cookie);
 });

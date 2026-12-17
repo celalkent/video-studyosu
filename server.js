@@ -328,6 +328,10 @@ function createApp(deps = {}) {
         job.status = 'locations';
         locStore.prepare(job.user, job.projectId, rawScript, { design, audience: project.audience, plan: rawScript.plan, topic: project.topic });
         job.locationIds = places;
+        // Otomatik onay (sihirbazda seçildiyse): her mekânın ilk adayı onaylanır, iş beklemeden sürer
+        if (project.autoLocations) {
+          for (const l of locStore.list(job.user, job.projectId, places)) if (l.status !== 'approved') locStore.approve(job.user, job.projectId, l.id, l.candidates[0].k);
+        }
         if (!locStore.allApproved(job.user, job.projectId, places)) {
           job.awaitingLocations = true;
           const approved = await new Promise((resolve) => {
@@ -519,7 +523,7 @@ function createApp(deps = {}) {
       if (r.tooMany) return res.status(400).json({ error: `En fazla ${LOC.MAX_WANTED_PROPS} mekân öğesi seçilebilir.`, code: 'PROPS_TOO_MANY' });
       wantedProps = r.ids;
     }
-    const project = { topic, brief: brief || undefined, audience, duration, design, styleProfile: { id: profile.id, name: profile.name, ...(sceneCount ? { sceneCount } : {}) }, ...(cast.length ? { characters: cast } : {}), ...(wantedProps.length ? { locationProps: wantedProps } : {}), createdAt: new Date().toISOString(), versions: [] };
+    const project = { topic, brief: brief || undefined, audience, duration, design, styleProfile: { id: profile.id, name: profile.name, ...(sceneCount ? { sceneCount } : {}) }, ...(cast.length ? { characters: cast } : {}), ...(wantedProps.length ? { locationProps: wantedProps } : {}), ...(req.body?.autoApproveLocations === true ? { autoLocations: true } : {}), createdAt: new Date().toISOString(), versions: [] };
     const job = newJob(req.session.user, projectId);
     const summary = custom ? styles.promptSummary(profile) : null;
     runJob(job, async () => {

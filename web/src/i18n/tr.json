@@ -744,7 +744,9 @@
     "remaining": "Kalan: {n}",
     "estTime": "Tahmini üretim süresi",
     "allSaved": "Tüm seçimleriniz kaydedildi",
-    "generate": "Videoyu Oluştur"
+    "generate": "Videoyu Oluştur",
+    "autoLocations": "Mekânları otomatik onayla",
+    "autoLocationsDesc": "Açıkken her mekânın ilk adayı kendiliğinden onaylanır ve video beklemeden üretilir. Kapalıyken her mekânı siz onaylarsınız (onay gelmezse 2 saat sonra iş durur)."
   },
   "player": {
     "play": "Oynat",

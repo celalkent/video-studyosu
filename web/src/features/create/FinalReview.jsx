@@ -9,6 +9,7 @@ import { PhoneFrame } from '../../components/ui/PhoneFrame';
 import { VideoSummary } from './VideoSummary';
 import { useAudioStatus, useVoiceSample } from './useAudioStatus';
 import { cn } from '../../lib/cn';
+import { Switch } from '../../components/ui/Form';
 import { t, useT, fmtNumber } from '../../i18n';
 
 const FORMAT_ICONS = { dikey: Smartphone, yatay: Monitor, kare: SquareIcon };
@@ -22,6 +23,11 @@ export function FinalReview({ values, update, onEdit }) {
       <Card>
         <CardHeader title={t('final.summary')} description={t('final.summaryDesc')} />
         <div className="px-5 pb-2"><VideoSummary values={values} onEdit={onEdit} defaultProvider={status?.provider} /></div>
+        {values.engine !== 'blender' && (
+          <div className="border-t border-line px-5 py-4">
+            <Switch id="auto-locations" checked={!!values.autoLocations} onChange={(v) => update({ autoLocations: v })} label={t('final.autoLocations')} description={t('final.autoLocationsDesc')} />
+          </div>
+        )}
       </Card>
       <Card className="md:sticky md:top-4">
         <CardHeader title={t('final.preview')} description={t('final.previewDesc')} />

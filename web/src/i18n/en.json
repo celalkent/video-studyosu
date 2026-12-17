@@ -744,7 +744,9 @@
     "remaining": "Remaining: {n}",
     "estTime": "Estimated production time",
     "allSaved": "All your selections are saved",
-    "generate": "Create video"
+    "generate": "Create video",
+    "autoLocations": "Approve locations automatically",
+    "autoLocationsDesc": "When on, the first candidate of each location is approved by itself and the video is produced without waiting. When off, you approve each location (the job stops after 2 hours without approval)."
   },
   "player": {
     "play": "Play",
