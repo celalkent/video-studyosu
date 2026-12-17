@@ -349,7 +349,8 @@
     "skipToContent": "Skip to content",
     "openMenu": "Open menu",
     "breadcrumb": "Breadcrumb",
-    "characters": "Characters"
+    "characters": "Characters",
+    "batches": "Batch production"
   },
   "stepNav": {
     "topic": "Topic",
@@ -435,7 +436,14 @@
     "SERIES_INVALID": "Invalid series settings.",
     "SERIES_TOO_MANY": "Series limit reached; delete one you no longer use.",
     "SERIES_NOT_FOUND": "Series not found.",
-    "SERIES_SAVE_FAILED": "The series could not be saved."
+    "SERIES_SAVE_FAILED": "The series could not be saved.",
+    "BATCH_INVALID": "Invalid batch request.",
+    "BATCH_TOO_MANY": "Too many topics.",
+    "BATCH_ACTIVE_LIMIT": "At most 3 batches can run at once.",
+    "BATCH_NOT_FOUND": "Batch not found.",
+    "BATCH_RUNNING": "A running batch cannot be removed; cancel it first.",
+    "BATCH_FAILED": "The batch could not be started.",
+    "TOPIC_TOO_SHORT": "A topic is too short."
   },
   "validation": {
     "topicRequired": "Please enter a topic.",
@@ -1302,5 +1310,50 @@
     "update": "Update",
     "saved": "Series \"{name}\" saved.",
     "updated": "Series \"{name}\" updated."
+  },
+  "batches": {
+    "title": "Batch production",
+    "description": "Turn a list of topics into videos one after another with the same settings. Locations are approved automatically; you can leave the page.",
+    "new": "New batch",
+    "emptyTitle": "No batches yet",
+    "emptyBody": "Write one topic per line; the videos are produced one by one with a series or the wizard settings.",
+    "summary": "{n} topics · {duration} s",
+    "progress": "{done} ready · {failed} failed · {total} total",
+    "cancel": "Cancel",
+    "cancelled": "\"{name}\" cancelled; the running video stops between stages.",
+    "remove": "Remove from list",
+    "removeTitle": "Remove this batch from the list?",
+    "removeBody": "Only this record is removed; the videos stay on the Projects page.",
+    "open": "Open video",
+    "status": {
+      "pending": "Queued",
+      "running": "Running",
+      "done": "Finished",
+      "error": "All failed",
+      "cancelled": "Cancelled"
+    },
+    "item": {
+      "pending": "Queued",
+      "running": "Producing",
+      "done": "Ready",
+      "error": "Error",
+      "cancelled": "Cancelled"
+    },
+    "newTitle": "New batch",
+    "newDesc": "Each topic becomes its own video; all are produced one by one with the chosen settings.",
+    "source": "Settings",
+    "sourceHint": "Pick a series or use the current wizard choices.",
+    "fromSeries": "Series: {name}",
+    "fromWizard": "Current wizard settings",
+    "settingsLine": "{duration} s · {format} · {audience} · {engine}",
+    "needProfile": "These settings have no style profile. Pick a profile on the wizard Style step or choose a series that has one.",
+    "name": "Name (optional)",
+    "namePlaceholder": "E.g. Biology week",
+    "topics": "Topics",
+    "topicsHint": "One topic per line; at most {max}. Repeated lines are taken once.",
+    "topicsPlaceholder": "How does the heart work\nWhat is photosynthesis\nWhy do earthquakes happen",
+    "autoNote": "In batch production locations are approved automatically (the first candidate of each). An error in one topic does not stop the others.",
+    "start": "Start {n} videos",
+    "started": "{n} topics queued."
   }
 }

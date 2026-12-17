@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Plus, House, FolderKanban, LayoutTemplate, Library, ChartColumn, Palette, AudioLines, Settings, Users,
+  Plus, House, FolderKanban, LayoutTemplate, Library, ChartColumn, Palette, AudioLines, Settings, Users, ListVideo,
   PanelLeftClose, PanelLeftOpen, Clapperboard, LogOut, Loader2, Check,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
@@ -20,6 +20,7 @@ export const NAV = [
   navItem('templates', LayoutTemplate),
   navItem('assets', Library),
   navItem('characters', Users),
+  navItem('batches', ListVideo),
   navItem('analytics', ChartColumn),
 ];
 export const STUDIO_NAV = [

@@ -349,7 +349,8 @@
     "skipToContent": "İçeriğe geç",
     "openMenu": "Menüyü aç",
     "breadcrumb": "Konum",
-    "characters": "Mankenler"
+    "characters": "Mankenler",
+    "batches": "Toplu üretim"
   },
   "stepNav": {
     "topic": "Konu",
@@ -435,7 +436,14 @@
     "SERIES_INVALID": "Seri ayarları geçersiz.",
     "SERIES_TOO_MANY": "Seri sınırına ulaşıldı; kullanmadığınız bir seriyi silin.",
     "SERIES_NOT_FOUND": "Seri bulunamadı.",
-    "SERIES_SAVE_FAILED": "Seri kaydedilemedi."
+    "SERIES_SAVE_FAILED": "Seri kaydedilemedi.",
+    "BATCH_INVALID": "Toplu üretim isteği geçersiz.",
+    "BATCH_TOO_MANY": "Çok fazla konu yazıldı.",
+    "BATCH_ACTIVE_LIMIT": "Aynı anda en fazla 3 toplu üretim sürebilir.",
+    "BATCH_NOT_FOUND": "Toplu üretim bulunamadı.",
+    "BATCH_RUNNING": "Süren toplu üretim silinemez; önce iptal edin.",
+    "BATCH_FAILED": "Toplu üretim başlatılamadı.",
+    "TOPIC_TOO_SHORT": "Bir konu çok kısa."
   },
   "validation": {
     "topicRequired": "Lütfen bir konu yazın.",
@@ -1302,5 +1310,50 @@
     "update": "Güncelle",
     "saved": "\"{name}\" serisi kaydedildi.",
     "updated": "\"{name}\" serisi güncellendi."
+  },
+  "batches": {
+    "title": "Toplu üretim",
+    "description": "Bir konu listesini aynı ayarlarla sırayla videoya dönüştürün. Mekânlar otomatik onaylanır; sayfadan ayrılabilirsiniz.",
+    "new": "Yeni toplu üretim",
+    "emptyTitle": "Henüz toplu üretim yok",
+    "emptyBody": "Her satıra bir konu yazın; videolar bir seriyle ya da sihirbazdaki ayarlarla sırayla üretilsin.",
+    "summary": "{n} konu · {duration} sn",
+    "progress": "{done} hazır · {failed} hatalı · toplam {total}",
+    "cancel": "İptal et",
+    "cancelled": "\"{name}\" iptal edildi; süren video aşama arasında durur.",
+    "remove": "Listeden kaldır",
+    "removeTitle": "Toplu üretim listeden kaldırılsın mı?",
+    "removeBody": "Yalnızca bu kayıt kaldırılır; üretilen videolar Projeler sayfasında kalır.",
+    "open": "Videoyu aç",
+    "status": {
+      "pending": "Sırada",
+      "running": "Sürüyor",
+      "done": "Bitti",
+      "error": "Hepsi hatalı",
+      "cancelled": "İptal edildi"
+    },
+    "item": {
+      "pending": "Sırada",
+      "running": "Üretiliyor",
+      "done": "Hazır",
+      "error": "Hata",
+      "cancelled": "İptal"
+    },
+    "newTitle": "Yeni toplu üretim",
+    "newDesc": "Her konu ayrı bir video olur; hepsi seçtiğiniz ayarlarla, sırayla üretilir.",
+    "source": "Ayarlar",
+    "sourceHint": "Bir seri seçin ya da sihirbazdaki mevcut seçimleri kullanın.",
+    "fromSeries": "Seri: {name}",
+    "fromWizard": "Sihirbazdaki mevcut ayarlar",
+    "settingsLine": "{duration} sn · {format} · {audience} · {engine}",
+    "needProfile": "Bu ayarlarda stil profili yok. Sihirbazın Stil adımında bir profil seçin ya da profil içeren bir seri seçin.",
+    "name": "Ad (isteğe bağlı)",
+    "namePlaceholder": "Ör. Biyoloji haftası",
+    "topics": "Konular",
+    "topicsHint": "Her satıra bir konu; en fazla {max}. Tekrar eden satırlar bir kez alınır.",
+    "topicsPlaceholder": "Kalp nasıl çalışır\nFotosentez nedir\nDepremler neden olur",
+    "autoNote": "Toplu üretimde mekânlar otomatik onaylanır (her mekânın ilk adayı). Bir konunun hatası diğerlerini durdurmaz.",
+    "start": "{n} videoyu başlat",
+    "started": "{n} konu sıraya alındı."
   }
 }

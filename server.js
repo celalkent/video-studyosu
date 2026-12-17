@@ -472,67 +472,73 @@ function createApp(deps = {}) {
   }
 
   // 1-4. Yeni video
-  app.post('/api/videos', rateLimit, (req, res) => {
-    const topic = String(req.body?.topic || '').trim();
-    const duration = Number(req.body?.duration);
-    const audience = scriptLib.normalizeAudience(req.body?.audience); // seçilmezse "Herkes"
-    if (!topic) return res.status(400).json({ error: 'Lütfen bir konu yazın.', code: 'TOPIC_REQUIRED' });
-    if (topic.length > 300) return res.status(400).json({ error: 'Konu en fazla 300 karakter olabilir.', code: 'TOPIC_TOO_LONG' });
-    if (!scriptLib.DURATIONS.includes(duration)) return res.status(400).json({ error: 'Süre 15, 30, 45 veya 60 saniye olmalı.', code: 'INVALID_DURATION' });
+  // Yeni video: sihirbaz isteği (POST /api/videos) ve toplu üretim aynı yolu kullanır. Döner: { status, json }
+  const reply = (status, json) => ({ status, json });
+  function startVideo(user, body) {
+    const topic = String(body?.topic || '').trim();
+    const duration = Number(body?.duration);
+    const audience = scriptLib.normalizeAudience(body?.audience); // seçilmezse "Herkes"
+    if (!topic) return reply(400, { error: 'Lütfen bir konu yazın.', code: 'TOPIC_REQUIRED' });
+    if (topic.length > 300) return reply(400, { error: 'Konu en fazla 300 karakter olabilir.', code: 'TOPIC_TOO_LONG' });
+    if (!scriptLib.DURATIONS.includes(duration)) return reply(400, { error: 'Süre 15, 30, 45 veya 60 saniye olmalı.', code: 'INVALID_DURATION' });
     // Stil profili (zorunlu): yerleşik "Sade/Sinematik" yalnızca stili seçer; ölçülmüş referans profiller (V1-V3) ve
     // kullanıcı profillerinde doku ve parlaklık tasarıma, tarz özeti ve palet senaryo talimatına gider. Referans
     // profilin motion_mean değeri kamera hız katsayısı, hard_cut_spikes değeri sahne sayısı hedefi olur.
     // Görüntü veya kare gönderilmez.
-    if (!req.body?.styleProfileId) return res.status(400).json({ error: 'Lütfen Stil adımında bir stil profili seçin. Profil seçilmeden video oluşturulamaz.', code: 'STYLE_PROFILE_REQUIRED' });
-    const profile = styles.loadProfile(req.session.user, String(req.body.styleProfileId));
-    if (!profile) return res.status(400).json({ error: 'Seçilen stil profili bulunamadı. Stil adımında başka bir seçenek seçin.', code: 'STYLE_PROFILE_NOT_FOUND' });
+    if (!body?.styleProfileId) return reply(400, { error: 'Lütfen Stil adımında bir stil profili seçin. Profil seçilmeden video oluşturulamaz.', code: 'STYLE_PROFILE_REQUIRED' });
+    const profile = styles.loadProfile(user, String(body.styleProfileId));
+    if (!profile) return reply(400, { error: 'Seçilen stil profili bulunamadı. Stil adımında başka bir seçenek seçin.', code: 'STYLE_PROFILE_NOT_FOUND' });
     const custom = !profile.builtin || profile.reference === true;
     const sceneCount = profile.measured ? sceneCountForProfile(duration, profile.measured, { minScene: scriptLib.MIN_SCENE, maxScene: scriptLib.MAX_SCENE }) : undefined;
     const fromProfile = profile ? styles.designFromProfile(profile) : {};
     // Tasarım seçenekleri panelden gelir; "Çocuk" kitlesinde sinematik stil, açıklama satırı ve arayüz detayları kapanır.
     const design = scriptLib.normalizeDesign(
-      { ...(custom ? fromProfile : {}), style: profile ? fromProfile.style : req.body?.style, quality: req.body?.quality, language: req.body?.language, format: req.body?.format, secondLine: req.body?.secondLine === true, uiDetails: req.body?.uiDetails === true,
-        narration: req.body?.narration !== false, sfx: req.body?.sfx !== false, voiceProfile: req.body?.voiceProfile, voice: req.body?.voice, ttsProvider: req.body?.ttsProvider, speechRate: req.body?.speechRate,
-        engine: req.body?.engine },
+      { ...(custom ? fromProfile : {}), style: profile ? fromProfile.style : body?.style, quality: body?.quality, language: body?.language, format: body?.format, secondLine: body?.secondLine === true, uiDetails: body?.uiDetails === true,
+        narration: body?.narration !== false, sfx: body?.sfx !== false, voiceProfile: body?.voiceProfile, voice: body?.voice, ttsProvider: body?.ttsProvider, speechRate: body?.speechRate,
+        engine: body?.engine },
       audience,
     );
     if (design.engine === 'blender' && !deps.director) {
       const bc = require('./server/blender/config').loadConfig();
-      if (!bc.detected) return res.status(400).json({ error: '3B video için Blender bulunamadı. Ayarlar > Blender bölümünden kurulumu algılatın ya da 2B motoru seçin.', code: 'BLENDER_NOT_FOUND' });
-      if (bc.gpuVerified === false) return res.status(400).json({ error: '3B video için ekran kartı doğrulanamadı. Ayarlar > Blender bölümünden "Test render" çalıştırın.', code: 'BLENDER_GPU_UNVERIFIED' });
+      if (!bc.detected) return reply(400, { error: '3B video için Blender bulunamadı. Ayarlar > Blender bölümünden kurulumu algılatın ya da 2B motoru seçin.', code: 'BLENDER_NOT_FOUND' });
+      if (bc.gpuVerified === false) return reply(400, { error: '3B video için ekran kartı doğrulanamadı. Ayarlar > Blender bölümünden "Test render" çalıştırın.', code: 'BLENDER_GPU_UNVERIFIED' });
     }
     const projectId = crypto.randomBytes(6).toString('hex');
-    const brief = cleanBrief(req.body?.brief);
-    if (brief === false) return res.status(400).json({ error: `Konu ayrıntısı en fazla ${MAX_BRIEF} karakter olabilir.` });
+    const brief = cleanBrief(body?.brief);
+    if (brief === false) return reply(400, { error: `Konu ayrıntısı en fazla ${MAX_BRIEF} karakter olabilir.` });
     // Mankenler: en fazla 2 karakter; seçilmezse eski davranış aynen sürer. Seçilenlerin render kopyaları videonun
     // klasörüne alınır (kütüphaneden silinmeleri bu videoyu etkilemez).
     let cast = [];
-    if (req.body?.characterIds != null && !(Array.isArray(req.body.characterIds) && !req.body.characterIds.length)) {
+    if (body?.characterIds != null && !(Array.isArray(body.characterIds) && !body.characterIds.length)) {
       try {
-        cast = chars.snapshotForProject(req.body.characterIds, projectDir(req.session.user, projectId));
+        cast = chars.snapshotForProject(body.characterIds, projectDir(user, projectId));
       } catch (e) {
-        fs.rmSync(projectDir(req.session.user, projectId), { recursive: true, force: true });
-        return res.status(e.status || 400).json({ error: e.message, code: e.code });
+        fs.rmSync(projectDir(user, projectId), { recursive: true, force: true });
+        return reply(e.status || 400, { error: e.message, code: e.code });
       }
     }
     // Mekân öğeleri (isteğe bağlı): kullanıcının yazdığı, mekânlarda bulunması istenen nesneler; yalnızca çizilebilenler
     let wantedProps = [];
-    if (req.body?.locationProps != null) {
-      const r = Array.isArray(req.body.locationProps) ? LOC.cleanPropList(req.body.locationProps, LOC.MAX_WANTED_PROPS) : null;
-      if (!r) return res.status(400).json({ error: 'Mekân öğeleri bir liste olmalı.', code: 'PROPS_INVALID' });
-      if (r.unknown.length) return res.status(422).json({ error: `Şu öğeler çizilemiyor: ${r.unknown.join(', ')}. Listedeki öğelerden seçin.`, code: 'PROPS_UNKNOWN' });
-      if (r.tooMany) return res.status(400).json({ error: `En fazla ${LOC.MAX_WANTED_PROPS} mekân öğesi seçilebilir.`, code: 'PROPS_TOO_MANY' });
+    if (body?.locationProps != null) {
+      const r = Array.isArray(body.locationProps) ? LOC.cleanPropList(body.locationProps, LOC.MAX_WANTED_PROPS) : null;
+      if (!r) return reply(400, { error: 'Mekân öğeleri bir liste olmalı.', code: 'PROPS_INVALID' });
+      if (r.unknown.length) return reply(422, { error: `Şu öğeler çizilemiyor: ${r.unknown.join(', ')}. Listedeki öğelerden seçin.`, code: 'PROPS_UNKNOWN' });
+      if (r.tooMany) return reply(400, { error: `En fazla ${LOC.MAX_WANTED_PROPS} mekân öğesi seçilebilir.`, code: 'PROPS_TOO_MANY' });
       wantedProps = r.ids;
     }
-    const project = { topic, brief: brief || undefined, audience, duration, design, styleProfile: { id: profile.id, name: profile.name, ...(sceneCount ? { sceneCount } : {}) }, ...(cast.length ? { characters: cast } : {}), ...(wantedProps.length ? { locationProps: wantedProps } : {}), ...(req.body?.autoApproveLocations === true ? { autoLocations: true } : {}), createdAt: new Date().toISOString(), versions: [] };
-    const job = newJob(req.session.user, projectId);
+    const project = { topic, brief: brief || undefined, audience, duration, design, styleProfile: { id: profile.id, name: profile.name, ...(sceneCount ? { sceneCount } : {}) }, ...(cast.length ? { characters: cast } : {}), ...(wantedProps.length ? { locationProps: wantedProps } : {}), ...(body?.autoApproveLocations === true ? { autoLocations: true } : {}), createdAt: new Date().toISOString(), versions: [] };
+    const job = newJob(user, projectId);
     const summary = custom ? styles.promptSummary(profile) : null;
     runJob(job, async () => {
       const r = await scriptLib.createScript({ topic, brief, audience, duration, style: design.style, format: design.format, styleProfile: summary, language: design.language, sceneCount, characters: cast.length ? chars.promptCast(cast) : null, wantedProps: wantedProps.length ? wantedProps : null }, { chat });
       if (summary) r.script.plan = { ...r.script.plan, palette: summary.palette.slice(0, 5) }; // tasarım planı profilin paletinden
       return r;
     }, project);
-    res.status(202).json({ ...jobView(job), audience, duration, design });
+    return reply(202, { ...jobView(job), audience, duration, design });
+  }
+  app.post('/api/videos', rateLimit, (req, res) => {
+    const r = startVideo(req.session.user, req.body);
+    res.status(r.status).json(r.json);
   });
 
   // 5. Değişiklik isteği: son sürümün üzerine uygulanır, yeni dosya olarak kaydedilir.
@@ -740,6 +746,17 @@ function createApp(deps = {}) {
   });
 
   // İşi iptal eder (ek uç; diğer uçların sözleşmesi değişmez). Yanıt: { ok: true } ve iş durumu "cancelled" olur.
+  // Toplu üretim: konu listesi aynı ayarlarla sırayla (startVideo ile, mekânlar otomatik onaylı)
+  const batchLib = require('./src/batches');
+  const batches = batchLib.createBatchRunner({
+    startVideo,
+    jobState: (id) => { const j = jobs.get(id); return j ? { status: j.status, error: j.error, projectId: j.projectId } : null; },
+    cancelJob: (id) => { const j = jobs.get(id); if (j && !['done', 'error', 'cancelled'].includes(j.status)) { j.cancelRequested = true; j.status = 'cancelled'; if (j.reviewResolve) j.reviewResolve(); } },
+    pollMs: deps.batchPollMs || 2000,
+  });
+  app.locals.batches = batches;
+  batchLib.registerBatchRoutes(app, batches);
+
   app.post('/api/jobs/:id/cancel', (req, res) => {
     const job = jobs.get(req.params.id);
     if (!job || job.user !== req.session.user) return res.status(404).json({ error: 'İş bulunamadı.', code: 'JOB_NOT_FOUND' });
@@ -858,7 +875,9 @@ if (require.main === module) {
   if (status === 'missing') console.warn('[uyarı] Hiç kullanıcı yok. .env dosyasına ADMIN_USER ve ADMIN_PASSWORD yazıp sunucuyu yeniden başlatın.');
   if (!process.env.NVIDIA_API_KEY) console.warn('[uyarı] NVIDIA_API_KEY tanımlı değil; video üretilemez.');
   const port = Number(process.env.PORT) || 3100;
-  const server = createApp().listen(port, () => {
+  const app = createApp();
+  app.locals.batches.start(); // yarım kalan toplu üretimler kaldığı yerden sürer
+  const server = app.listen(port, () => {
     console.log(`Panel hazır: http://localhost:${port}`);
     // Video motorunu arka planda ısıt (ilk videoyu hızlandırır)
     render.getBundle().then(() => console.log('Video motoru hazır.')).catch((e) => console.error('[hata] Video motoru hazırlanamadı:', e.message));

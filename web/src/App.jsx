@@ -17,6 +17,7 @@ import { StyleStudioPage } from './pages/StyleStudioPage';
 import { VoiceStudioPage } from './pages/VoiceStudioPage';
 import { MediaLibraryPage } from './pages/MediaLibraryPage';
 import { CharactersPage } from './pages/CharactersPage';
+import { BatchesPage } from './pages/BatchesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { t, useT } from './i18n';
 
@@ -29,6 +30,7 @@ function Page() {
     case 'templates': return <TemplatesPage />;
     case 'assets': return <MediaLibraryPage />;
     case 'characters': return <CharactersPage />;
+    case 'batches': return <BatchesPage />;
     case 'analytics': return <AnalyticsPage />;
     case 'styles': return <StyleStudioPage />;
     case 'voices': return <VoiceStudioPage />;
