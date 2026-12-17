@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { AbsoluteFill, Sequence, useCurrentFrame, useVideoConfig } from 'remotion';
 import { resolveDesign } from './theme';
 import { getLayout } from './layout';
@@ -16,7 +16,7 @@ import { MankenLayer } from './components/MankenLayer';
 import { Stage25D } from './engine/SceneDepthManager';
 import { resolveQuality } from './engine/quality';
 import { FlatPropLayer } from './engine/PropRenderer';
-import { locationSegments, resolveSceneLocations, segmentOpacities } from './locations';
+import { locationSegments, resolveSceneLocations, segmentOpacities, withPlaceProps } from './locations';
 
 ensureFont();
 
@@ -39,9 +39,10 @@ export function castFromPlan(plan) {
 // locations: kullanıcının onayladığı mekânlar ({ [id]: { approved: true, seed } }); eski videolarda yok.
 // mankens: kullanıcının seçtiği karakter görselleri (src/characters.renderProps); varsa yerleşik çizim karakterleri yerine
 // bunlar çizilir. Yoksa davranış aynen eskisi gibidir.
-export const EduVideo = ({ scenes, plan, design: rawDesign, audience, audio, timing: rawTiming, locations = null, mankens = null }) => {
+export const EduVideo = ({ scenes: rawScenes, plan, design: rawDesign, audience, audio, timing: rawTiming, locations = null, mankens = null }) => {
   const frame = useCurrentFrame();
   const { fps, width, height, durationInFrames } = useVideoConfig();
+  const scenes = useMemo(() => withPlaceProps(rawScenes, locations), [rawScenes, locations]); // mekân onayında yazılan öğeler
   const design = resolveDesign(rawDesign, audience, plan);
   const layout = getLayout(width, height);
   const p = design.theme.palette;

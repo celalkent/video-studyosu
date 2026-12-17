@@ -18,6 +18,7 @@ export const DEFAULTS = {
   style: 'sade',
   styleProfileId: null,
   styleProfileName: null,
+  locationProps: [], // mekânlarda olması istenen öğeler (katalog kimlikleri, en fazla 6); boşsa yapay zekâ seçer
   characterIds: [], // Mankenler kütüphanesinden en fazla 2 karakter (Görsel stil adımı); boşsa eski davranış
   format: 'dikey',
   engine: '2d',
@@ -66,6 +67,7 @@ export function buildRequest(v) {
   // Seçilen karakterler (en fazla 2): seçim yoksa alan gönderilmez, video eskisi gibi hazırlanır
   const characterIds = characterIdsForRequest(v.characterIds);
   if (characterIds) body.characterIds = characterIds;
+  if (Array.isArray(v.locationProps) && v.locationProps.length) body.locationProps = [...new Set(v.locationProps)].slice(0, 6);
   if (v.narration) {
     if (v.ttsProvider) body.ttsProvider = v.ttsProvider;
     if (v.voiceProfile) body.voiceProfile = v.voiceProfile;

@@ -426,7 +426,11 @@
     "UPLOAD_NOT_FOUND": "Poz görseli bulunamadı ya da süresi doldu. Görseli yeniden yükleyin.",
     "CHARACTER_NOT_FOUND": "Karakter bulunamadı (silinmiş olabilir).",
     "CHARACTERS_TOO_MANY": "Bir videoda en fazla 2 karakter seçilebilir.",
-    "CHARACTER_FORBIDDEN": "Bu karakteri yalnızca ekleyen kişi ya da yönetici silebilir."
+    "CHARACTER_FORBIDDEN": "Bu karakteri yalnızca ekleyen kişi ya da yönetici silebilir.",
+    "PROPS_UNKNOWN": "Bazı öğeler çizilemiyor; listedeki öğelerden seçin.",
+    "PROPS_TOO_MANY": "Çok fazla öğe seçildi.",
+    "PROPS_INVALID": "Öğe listesi geçersiz.",
+    "ALREADY_APPROVED": "Onaylanmış mekânın öğeleri değiştirilemez."
   },
   "validation": {
     "topicRequired": "Lütfen bir konu yazın.",
@@ -1242,5 +1246,22 @@
     "limit": "Bir videoda en fazla {max} karakter seçilebilir.",
     "note3dTitle": "3B motorda sınırlı",
     "note3d": "3B (Blender) videolarda seçilen karakterler yalnızca düz görsel (düzlem) olarak yerleşir; ağız ve el hareketi yoktur. Karakter görselli 3B seçeneği (görselden 3B model) bu aşamada kapalıdır. 2B videolarda karakter hafif nefes alır, sallanır ve yavaşça yaklaşır."
+  },
+  "locationProps": {
+    "show": "Mekân öğeleri ekle (isteğe bağlı)",
+    "hide": "Mekân öğelerini gizle",
+    "added": "Mekân öğeleri seçildi ({n})",
+    "wizardHint": "Mekânlarda görmek istediğiniz nesneleri seçin ya da yazın. Yapay zekâ bunları konuya uygun mekânlara koyar; mekân onayında her mekânın öğelerini ayrıca değiştirebilirsiniz. Yalnızca listedeki öğeler çizilebilir.",
+    "listAria": "Çizilebilen öğeler",
+    "placeholder": "Öğe yazın, ör. mikroskop, saksı, kum saati",
+    "inputAria": "Öğe yazın",
+    "add": "Ekle",
+    "count": "{n}/{max} öğe",
+    "full": "En fazla {max} öğe seçilebilir.",
+    "unknown": "Şu öğeler çizilemiyor: {items}. Listedeki öğelerden seçin.",
+    "edit": "Öğeleri düzenle",
+    "reviewHint": "Bu mekânda görünecek öğeleri seçin (en fazla {max}). Kaydedince mekân 2 yeni adayla çizilir; yeniden çizim hakkınızdan düşmez. Seçtiğiniz öğeler bu mekândaki tüm sahnelerde görünür.",
+    "saveRedraw": "Kaydet ve yeniden çiz",
+    "saved": "\"{name}\" öğeleri kaydedildi, yeni adaylar çizildi."
   }
 }

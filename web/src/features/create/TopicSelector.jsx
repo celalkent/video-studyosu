@@ -10,6 +10,7 @@ import { Field, Textarea, Counter, Segmented } from '../../components/ui/Form';
 import { Callout } from '../../components/ui/Card';
 import { StepHeader } from './StepHeader';
 import { useT } from '../../i18n';
+import { LocationPropsPicker, usePropCatalog } from './LocationPropsPicker';
 
 export function TopicSelector({ values, update, error }) {
   const t = useT();
@@ -21,6 +22,7 @@ export function TopicSelector({ values, update, error }) {
   const [expandBusy, setExpandBusy] = useState(false);
   const [expandError, setExpandError] = useState('');
   const [showBrief, setShowBrief] = useState(!!values.brief);
+  const [showProps, setShowProps] = useState(!!(values.locationProps && values.locationProps.length));
 
   const past = [...new Set([...history, ...projects.map((p) => p.topic)])].slice(0, 8);
 
@@ -126,6 +128,19 @@ export function TopicSelector({ values, update, error }) {
         </AnimatePresence>
       </div>
 
+      <div>
+        <button type="button" onClick={() => setShowProps(!showProps)} aria-expanded={showProps} aria-controls="props-box" className="text-sm font-medium text-brand-700 hover:underline">
+          {showProps ? t('locationProps.hide') : values.locationProps && values.locationProps.length ? t('locationProps.added', { n: values.locationProps.length }) : t('locationProps.show')}
+        </button>
+        <AnimatePresence initial={false}>
+          {showProps && (
+            <motion.div id="props-box" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+              <WizardProps values={values} update={update} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
       <section aria-labelledby="examples-title">
         <h3 id="examples-title" className="mb-3 text-[13px] font-semibold tracking-wide text-muted uppercase">{t('topic.examples')}</h3>
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -162,6 +177,19 @@ export function TopicSelector({ values, update, error }) {
           </section>
         )}
       </div>
+    </div>
+  );
+}
+
+// Mekân öğeleri (isteğe bağlı): kullanıcının mekânlarda görmek istediği nesneler; yapay zekâ bunları uygun mekânlara
+// koyar, koymazsa kod en boş mekâna ekler. Mekân onayında her mekânın öğeleri ayrıca değiştirilebilir.
+function WizardProps({ values, update }) {
+  const t = useT();
+  const cat = usePropCatalog();
+  return (
+    <div className="space-y-2 pt-3">
+      <p className="text-[13px] text-muted">{t('locationProps.wizardHint')}</p>
+      <LocationPropsPicker value={values.locationProps || []} onChange={(ids) => update({ locationProps: ids })} max={(cat && cat.maxWanted) || 6} idPrefix="wizard-props" />
     </div>
   );
 }

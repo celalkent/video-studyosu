@@ -133,6 +133,8 @@ function resolveSceneLocations(scenes, approved, baseMotif) {
     if (!loc || !entry || entry.approved !== true) return { key: 'base', motif: baseMotif, location: null, seed: 0 };
     const location = { ...loc };
     for (const k of ['lighting', 'time_of_day', 'description']) if (typeof entry[k] === 'string' && entry[k]) location[k] = entry[k];
+    // Kullanıcının mekân onayında yazdığı (ya da notla değişen) öğeler bu mekânın tüm sahnelerinde geçerlidir
+    if (Array.isArray(entry.props)) location.props = entry.props.filter((p) => typeof p === 'string' && matchProp(p)).slice(0, MAX_PROPS);
     const motif = BACKGROUNDS[entry.motif] ? entry.motif : motifOf(loc, baseMotif);
     return { key: loc.id, motif, location, seed: Number(entry.seed) || 0 };
   });
@@ -289,9 +291,54 @@ function propPlacement(props, cast, castXs, speaker) {
   return out;
 }
 
+// Kullanıcının yazdığı mekân öğeleri (sihirbaz ya da mekân onayı): her yazı çizilebilen bir PROPS kimliğine eşlenir.
+// Eşlenmeyen yazı (katalogda olmayan nesne) çizilemez: ayrıca döner ki kullanıcıya söylensin. Sonuç: tekrarsız kimlikler.
+const MAX_WANTED_PROPS = 6;
+function cleanPropList(list, max = MAX_PROPS) {
+  const ids = [];
+  const unknown = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    if (typeof raw !== 'string' || !raw.trim()) continue;
+    const id = matchProp(raw.trim().slice(0, 40));
+    if (!id) { if (!unknown.includes(raw.trim())) unknown.push(raw.trim().slice(0, 40)); continue; }
+    if (!ids.includes(id)) ids.push(id);
+  }
+  return { ids: ids.slice(0, max), unknown, tooMany: ids.length > max };
+}
+const propCatalog = () => Object.entries(PROPS).map(([id, p]) => ({ id, label: p.desc }));
+
+// Sihirbazda istenen öğeler senaryoda en az bir mekânda bulunsun: yapay zekâ koymadıysa, öğe en az nesnesi olan
+// mekâna (o mekânın tüm sahnelerine) eklenir. Mekân doluysa (MAX_PROPS) sıradakine geçilir; hiçbir yere sığmayan
+// öğe "missing" içinde döner. Senaryoyu değiştirmez, yeni sahneler döndürür.
+function ensureWantedProps(scenes, wanted) {
+  const list = (scenes || []).map((s) => (s && s.location ? { ...s, location: { ...s.location, props: [...(s.location.props || [])] } } : s));
+  const has = (id) => list.some((s) => s && s.location && s.location.props.some((p) => matchProp(p) === id));
+  const missing = [];
+  for (const id of wanted || []) {
+    if (!PROPS[id] || has(id)) continue;
+    const places = distinctLocations(list).map((lid) => ({ lid, n: list.find((s) => s.location && s.location.id === lid).location.props.length }));
+    const room = places.filter((p) => p.n < MAX_PROPS).sort((a, b) => a.n - b.n)[0];
+    if (!room) { missing.push(id); continue; }
+    for (const s of list) if (s && s.location && s.location.id === room.lid) s.location.props.push(id);
+  }
+  return { scenes: list, missing };
+}
+
+// Onaylı mekânın öğeleri (kullanıcı yazdıysa ya da notla değiştiyse entry.props) o mekândaki her sahnenin nesne
+// katmanına geçer. Öğe listesi verilmemiş mekânlarda sahneler aynen kalır (eski videolar değişmez).
+function withPlaceProps(scenes, approved) {
+  const lib = approved && typeof approved === 'object' ? approved : {};
+  if (!Object.values(lib).some((e) => e && Array.isArray(e.props))) return scenes;
+  return scenes.map((s) => {
+    const e = s && s.location && lib[s.location.id];
+    if (!e || e.approved !== true || !Array.isArray(e.props)) return s;
+    return { ...s, location: { ...s.location, props: e.props.filter((p) => typeof p === 'string' && matchProp(p)).slice(0, MAX_PROPS) } };
+  });
+}
+
 module.exports = {
   MIN_LOCATIONS, MAX_LOCATIONS, MAX_PROPS, MAX_DESCRIPTION, CANDIDATES, MAX_REDRAWS, XFADE_SEC, LIGHTINGS, TIMES, HOLDERS, candidateSeed, variationOf,
   slug, motifOf, normalizeLighting, normalizeTime, normalizeLocation, canonicalize, distinctLocations, validateLocationPlan,
   resolveSceneLocations, locationSegments, segmentOpacities, transitionFrames, propPlacement, separateRepeats,
-  minLocationsFor, MIN_LOCATIONS_BY_DURATION, distributeLocations,
+  minLocationsFor, MIN_LOCATIONS_BY_DURATION, distributeLocations, MAX_WANTED_PROPS, cleanPropList, propCatalog, ensureWantedProps, withPlaceProps,
 };

@@ -124,7 +124,7 @@ function createLocationStore({ projectDir, renderSvg = defaultRenderSvg, reviseL
   const view = (vid, e) => ({
     id: e.id, name: e.name, description: e.description, props: e.props, lighting: e.lighting, time_of_day: e.time_of_day, motif: e.motif,
     status: e.status, redraws: e.redraws, redrawsLeft: Math.max(0, LOC.MAX_REDRAWS - e.redraws), maxRedraws: LOC.MAX_REDRAWS,
-    approved: e.approved ? e.approved.k : null, notes: e.notes || [],
+    approved: e.approved ? e.approved.k : null, notes: e.notes || [], propsSet: !!e.propsSet, propIds: LOC.cleanPropList(e.props || []).ids,
     candidates: (e.candidates || []).map((c) => ({ k: c.k, svg: `/api/videos/${vid}/locations/${c.file}?v=${encodeURIComponent(e.drawnAt || '')}` })),
   });
 
@@ -195,10 +195,39 @@ function createLocationStore({ projectDir, renderSvg = defaultRenderSvg, reviseL
         throw new LocationError('Not mekâna uygulanamadı. Notu kısaltıp tekrar deneyin ya da notsuz yeniden çizin.', 502, 'REVISE_FAILED');
       }
       for (const k of ['description', 'props', 'lighting', 'time_of_day']) if (r[k] !== undefined) e[k] = r[k];
+      if (r.props !== undefined) e.propsSet = true; // notla değişen öğeler videoya da geçer (approvedMap → withPlaceProps)
       if (BACKGROUNDS[r.motif]) e.motif = r.motif;
       e.notes = [...(e.notes || []), text].slice(-LOC.MAX_REDRAWS);
     }
     e.redraws += 1;
+    e.round += 1;
+    e.status = 'pending';
+    e.approved = null;
+    rm(user, vid, `${e.id}.svg`);
+    drawCandidates(user, vid, e);
+    e.updatedAt = new Date().toISOString();
+    save(user, vid, idx);
+    return view(vid, e);
+  }
+
+  // Öğeleri kullanıcı yazar: yalnızca çizilebilen (katalogdaki) öğeler, en fazla MAX_PROPS. Liste değişince mekân
+  // 2 yeni adayla yeniden çizilir; bu, yeniden çizim hakkından düşmez (yapay zekâ çağrısı yok). Onaylanmış mekân
+  // değiştirilemez (render onaylı hâliyle başlamış olabilir). Eşlenmeyen yazı için hiçbir şey değişmez ve hangi yazının çizilemediği söylenir.
+  function setProps(user, vid, id, props) {
+    const idx = load(user, vid);
+    const e = idx[id];
+    if (!e) throw new LocationError('Mekân bulunamadı.', 404, 'NOT_FOUND');
+    if (e.status === 'approved') throw new LocationError('Onaylanmış mekânın öğeleri değiştirilemez.', 409, 'ALREADY_APPROVED');
+    if (!Array.isArray(props)) throw new LocationError('Öğeler bir liste olmalı.', 400, 'PROPS_INVALID');
+    const r = LOC.cleanPropList(props, LOC.MAX_PROPS);
+    if (r.unknown.length) {
+      throw new LocationError(`Şu öğeler çizilemiyor: ${r.unknown.join(', ')}. Listedeki öğelerden seçin.`, 422, 'PROPS_UNKNOWN');
+    }
+    if (r.tooMany) throw new LocationError(`Bir mekânda en fazla ${LOC.MAX_PROPS} öğe olabilir.`, 400, 'PROPS_TOO_MANY');
+    const same = e.propsSet && JSON.stringify(e.props || []) === JSON.stringify(r.ids);
+    if (same) return view(vid, e);
+    e.props = r.ids;
+    e.propsSet = true;
     e.round += 1;
     e.status = 'pending';
     e.approved = null;
@@ -214,14 +243,14 @@ function createLocationStore({ projectDir, renderSvg = defaultRenderSvg, reviseL
     const out = {};
     for (const e of Object.values(load(user, vid))) {
       if (e.status !== 'approved' || !e.approved || (ids && !ids.includes(e.id))) continue;
-      out[e.id] = { approved: true, seed: e.approved.seed, motif: e.motif, lighting: e.lighting, time_of_day: e.time_of_day, description: e.description };
+      out[e.id] = { approved: true, seed: e.approved.seed, motif: e.motif, lighting: e.lighting, time_of_day: e.time_of_day, description: e.description, ...(e.propsSet ? { props: e.props || [] } : {}) };
     }
     return out;
   }
   const allApproved = (user, vid, ids) => { const idx = load(user, vid); return ids.every((id) => idx[id] && idx[id].status === 'approved'); };
   const list = (user, vid, ids = null) => Object.values(load(user, vid)).filter((e) => !ids || ids.includes(e.id)).map((e) => view(vid, e));
 
-  return { prepare, approve, redraw, approvedMap, allApproved, list, fileOf, dir };
+  return { prepare, approve, redraw, setProps, approvedMap, allApproved, list, fileOf, dir };
 }
 
 module.exports = { createLocationStore, locationsOf, sourceOf, sanitizeSvg, isCleanSvg, defaultRenderSvg, LocationError };

@@ -426,7 +426,11 @@
     "UPLOAD_NOT_FOUND": "Pose image not found or expired. Upload it again.",
     "CHARACTER_NOT_FOUND": "Character not found (it may have been deleted).",
     "CHARACTERS_TOO_MANY": "A video can use at most 2 characters.",
-    "CHARACTER_FORBIDDEN": "Only the person who added this character or an admin can delete it."
+    "CHARACTER_FORBIDDEN": "Only the person who added this character or an admin can delete it.",
+    "PROPS_UNKNOWN": "Some elements cannot be drawn; pick from the list.",
+    "PROPS_TOO_MANY": "Too many elements selected.",
+    "PROPS_INVALID": "Invalid element list.",
+    "ALREADY_APPROVED": "An approved location's elements cannot be changed."
   },
   "validation": {
     "topicRequired": "Please enter a topic.",
@@ -1242,5 +1246,22 @@
     "limit": "A video can use at most {max} characters.",
     "note3dTitle": "Limited in the 3D engine",
     "note3d": "In 3D (Blender) videos the chosen characters are placed only as flat images (planes), without mouth or hand movement. The 3D-from-image character option is turned off at this stage. In 2D videos the character breathes, sways slightly and slowly zooms in."
+  },
+  "locationProps": {
+    "show": "Add location elements (optional)",
+    "hide": "Hide location elements",
+    "added": "Location elements selected ({n})",
+    "wizardHint": "Pick or type the objects you want to see in the locations. The AI places them in fitting locations; during location approval you can change each location's elements. Only listed elements can be drawn.",
+    "listAria": "Drawable elements",
+    "placeholder": "Type an element, e.g. microscope, plant, hourglass",
+    "inputAria": "Type an element",
+    "add": "Add",
+    "count": "{n}/{max} elements",
+    "full": "You can pick at most {max} elements.",
+    "unknown": "These elements cannot be drawn: {items}. Pick from the list.",
+    "edit": "Edit elements",
+    "reviewHint": "Pick the elements shown in this location (at most {max}). Saving redraws the location with 2 new candidates; it does not use a redraw. The elements appear in every scene of this location.",
+    "saveRedraw": "Save and redraw",
+    "saved": "Elements of \"{name}\" saved, new candidates drawn."
   }
 }

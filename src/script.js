@@ -131,6 +131,15 @@ function mankenRules(characters) {
   ];
 }
 
+// Kullanıcının sihirbazda yazdığı mekân öğeleri (katalog kimlikleri): her biri en az bir mekânın "props" listesinde olsun.
+function wantedPropRules(wanted) {
+  const ids = (wanted || []).filter((id) => PROPS[id]);
+  if (!ids.length) return [];
+  return [
+    `- KULLANICININ İSTEDİĞİ ÖĞELER: ${ids.map((id) => `"${id}" (${PROPS[id].desc})`).join(', ')}. Bunların her birini konuya en uygun mekânın "props" listesine bu kimlikle yaz (her öğe en az bir mekânda; bir mekânda en fazla ${LOC.MAX_PROPS} nesne). Anlatımda bu öğelerden söz etmek zorunda değilsin.`,
+  ];
+}
+
 const characterList = () => Object.entries(CHARACTERS).map(([id, c]) => `${id} (${c.desc})`).join(', ');
 const backgroundList = () => Object.entries(BACKGROUNDS).map(([id, b]) => `${id} (${b.desc})`).join(', ');
 const propList = () => Object.values(PROPS).map((p) => p.desc).join(', ');
@@ -154,7 +163,7 @@ function locationRules(minLoc = LOC.MIN_LOCATIONS) {
 // Kitle, süre, stil ve format panelden gelir; burada sabit değer yoktur.
 // styleProfile: Stil Stüdyosu profilinin özeti ({ name, style, palette, text }); yalnızca genel tarz yönü verir.
 // sceneCount: ölçülmüş stil profilinin kesim sıklığından gelen sahne sayısı hedefi (yoksa süreye göre varsayılan)
-function buildSystemPrompt({ audience, duration, style = 'sade', format = 'dikey', styleProfile = null, language = 'tr', sceneCount = null, characters = null }) {
+function buildSystemPrompt({ audience, duration, style = 'sade', format = 'dikey', styleProfile = null, language = 'tr', sceneCount = null, characters = null, wantedProps = null }) {
   const n = sceneCount || sceneCountFor(duration);
   const tw = targetWords(duration, language);
   const ex = EXAMPLES[langOf(language)];
@@ -193,6 +202,7 @@ function buildSystemPrompt({ audience, duration, style = 'sade', format = 'dikey
     `- "hand_pose": konuşan karakterin el ve kol hareketi, anlatıma göre seç: ${RIG.HAND_POSE_IDS.map((k) => `${k} (${RIG.HAND_POSES[k].label})`).join(', ')}. Ör. bir şeyi gösteriyorsa point, soru soruyorsa think, sıralıyorsa count, selamlıyorsa wave.`,
     sfxRule(),
     ...locationRules(LOC.minLocationsFor(duration, n)),
+    ...wantedPropRules(wantedProps),
     ...mankenRules(characters),
     '',
     wantsNotes(audience) ? `- Her sahneye "note" alanı ekle: anlatımı tamamlayan, en fazla ${MAX_NOTE_WORDS} kelimelik kısa bir açıklama.` : null,
@@ -214,9 +224,9 @@ function topicText(topic, brief) {
     : `Konu: ${topic}`;
 }
 
-function buildCreateMessages({ topic, brief, audience, duration, style, format, styleProfile, language, sceneCount, characters }) {
+function buildCreateMessages({ topic, brief, audience, duration, style, format, styleProfile, language, sceneCount, characters, wantedProps }) {
   return [
-    { role: 'system', content: buildSystemPrompt({ audience, duration, style, format, styleProfile, language, sceneCount, characters }) },
+    { role: 'system', content: buildSystemPrompt({ audience, duration, style, format, styleProfile, language, sceneCount, characters, wantedProps }) },
     { role: 'user', content: topicText(topic, brief) },
   ];
 }

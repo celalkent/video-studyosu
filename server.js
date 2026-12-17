@@ -302,12 +302,19 @@ function createApp(deps = {}) {
       const design = newDesign || project.design;
       // Yazım/anlam denetimi (İş 16): seslendirmeden önce en fazla 1 yapay zekâ çağrısı; hata üretimi durdurmaz.
       let reviewWarnings = [];
+      const propWarnings = [];
       if (!scope) { // yalnızca yeni senaryo; düzeltme/storyboard/ses işlerinde metin zaten kullanıcıdan ya da önceki denetimden geçmiştir
         try {
           const rv = await reviewNarration(rawScript, { chat, language: design.language, topic: project.topic, brief: project.brief });
           rawScript = rv.script; reviewWarnings = rv.warnings;
         } catch (e) { console.error('[denetim]', e.message); }
         checkCancel(job);
+      }
+      // Kullanıcının istediği mekân öğeleri: yapay zekâ bir öğeyi hiçbir mekâna koymadıysa kod en boş mekâna ekler
+      if (project.locationProps && project.locationProps.length && Array.isArray(rawScript.scenes)) {
+        const w = LOC.ensureWantedProps(rawScript.scenes, project.locationProps);
+        rawScript = { ...rawScript, scenes: w.scenes };
+        if (w.missing.length) propWarnings.push(`İstenen öğeler mekânlara sığmadı (mekân başına en fazla ${LOC.MAX_PROPS}): ${w.missing.join(', ')}`);
       }
       // Mekânlar: bu video için her mekânın 2 adayı sıfırdan çizilir (videonun klasörüne). Kullanıcı her mekân için
       // bir adayı onaylayana (ya da yeniden çizdirene) kadar iş bekler: tüm mekânlar onaylanmadan render başlamaz.
@@ -355,6 +362,7 @@ function createApp(deps = {}) {
       // Cümle yapısı denetimi (sezgisel): düzeltme turlarından sonra hâlâ şüpheli cümle varsa kullanıcı uyarılır
       if (sentenceCheck && sentenceCheck.warning) warnings.push(`Metin: ${sentenceCheck.warning}`);
       for (const w of reviewWarnings) warnings.push(`Metin: ${w}`);
+      for (const w of propWarnings) warnings.push(`Mekân: ${w}`);
       // Kısaltmadan sonra yeni şüpheli metin çıktıysa (çağrısız ön denetim) kullanıcı uyarılır
       if (fit.notes.length) fit.script.scenes.forEach((sc, i) => {
         const p = preCheck(sc.text, design.language);
@@ -502,11 +510,20 @@ function createApp(deps = {}) {
         return res.status(e.status || 400).json({ error: e.message, code: e.code });
       }
     }
-    const project = { topic, brief: brief || undefined, audience, duration, design, styleProfile: { id: profile.id, name: profile.name, ...(sceneCount ? { sceneCount } : {}) }, ...(cast.length ? { characters: cast } : {}), createdAt: new Date().toISOString(), versions: [] };
+    // Mekân öğeleri (isteğe bağlı): kullanıcının yazdığı, mekânlarda bulunması istenen nesneler; yalnızca çizilebilenler
+    let wantedProps = [];
+    if (req.body?.locationProps != null) {
+      const r = Array.isArray(req.body.locationProps) ? LOC.cleanPropList(req.body.locationProps, LOC.MAX_WANTED_PROPS) : null;
+      if (!r) return res.status(400).json({ error: 'Mekân öğeleri bir liste olmalı.', code: 'PROPS_INVALID' });
+      if (r.unknown.length) return res.status(422).json({ error: `Şu öğeler çizilemiyor: ${r.unknown.join(', ')}. Listedeki öğelerden seçin.`, code: 'PROPS_UNKNOWN' });
+      if (r.tooMany) return res.status(400).json({ error: `En fazla ${LOC.MAX_WANTED_PROPS} mekân öğesi seçilebilir.`, code: 'PROPS_TOO_MANY' });
+      wantedProps = r.ids;
+    }
+    const project = { topic, brief: brief || undefined, audience, duration, design, styleProfile: { id: profile.id, name: profile.name, ...(sceneCount ? { sceneCount } : {}) }, ...(cast.length ? { characters: cast } : {}), ...(wantedProps.length ? { locationProps: wantedProps } : {}), createdAt: new Date().toISOString(), versions: [] };
     const job = newJob(req.session.user, projectId);
     const summary = custom ? styles.promptSummary(profile) : null;
     runJob(job, async () => {
-      const r = await scriptLib.createScript({ topic, brief, audience, duration, style: design.style, format: design.format, styleProfile: summary, language: design.language, sceneCount, characters: cast.length ? chars.promptCast(cast) : null }, { chat });
+      const r = await scriptLib.createScript({ topic, brief, audience, duration, style: design.style, format: design.format, styleProfile: summary, language: design.language, sceneCount, characters: cast.length ? chars.promptCast(cast) : null, wantedProps: wantedProps.length ? wantedProps : null }, { chat });
       if (summary) r.script.plan = { ...r.script.plan, palette: summary.palette.slice(0, 5) }; // tasarım planı profilin paletinden
       return r;
     }, project);
@@ -769,6 +786,27 @@ function createApp(deps = {}) {
       if (e.status) return res.status(e.status).json({ error: e.userMessage, code: e.code });
       sendError(res, Object.assign(e, { userMessage: 'Mekân yeniden çizilemedi. Lütfen tekrar deneyin.' }));
     }
+  });
+
+  // Mekân öğeleri: body { props: ["kitap", "mikroskop", ...] } — kullanıcı yazar; yalnızca çizilebilen öğeler, en fazla 4.
+  // Mekân 2 yeni adayla yeniden çizilir (yeniden çizim hakkından düşmez); onaylandığında öğeler videoya geçer.
+  app.post('/api/videos/:id/locations/:loc/props', rateLimitLoc, (req, res) => {
+    if (!videoIdOk(req.params.id)) return res.status(404).json({ error: 'Video bulunamadı.', code: 'VIDEO_NOT_FOUND' });
+    try {
+      res.json(locStore.setProps(req.session.user, req.params.id, String(req.params.loc), req.body?.props));
+    } catch (e) {
+      if (e.status) return res.status(e.status).json({ error: e.userMessage, code: e.code });
+      sendError(res, e);
+    }
+  });
+  // Çizilebilen öğeler listesi ve yazılan öğenin listeye eşlenmesi (sihirbaz ve mekân onayı aynı listeyi kullanır)
+  app.get('/api/location-props', (req, res) => {
+    res.json({ props: LOC.propCatalog(), maxPerPlace: LOC.MAX_PROPS, maxWanted: LOC.MAX_WANTED_PROPS });
+  });
+  app.post('/api/location-props/match', (req, res) => {
+    const text = typeof req.body?.text === 'string' ? req.body.text : '';
+    const r = LOC.cleanPropList(text.split(/[,;\n]+/), 50);
+    res.json({ ids: r.ids, unknown: r.unknown });
   });
 
   // Geçmiş: kullanıcının tüm projeleri ve sürümleri (eskiden yeniye)
