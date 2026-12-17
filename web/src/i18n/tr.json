@@ -443,7 +443,8 @@
     "BATCH_NOT_FOUND": "Toplu üretim bulunamadı.",
     "BATCH_RUNNING": "Süren toplu üretim silinemez; önce iptal edin.",
     "BATCH_FAILED": "Toplu üretim başlatılamadı.",
-    "TOPIC_TOO_SHORT": "Bir konu çok kısa."
+    "TOPIC_TOO_SHORT": "Bir konu çok kısa.",
+    "VERSION_PRUNED": "Bu sürümün video dosyası temizlendi."
   },
   "validation": {
     "topicRequired": "Lütfen bir konu yazın.",
@@ -826,7 +827,9 @@
     "silent": "Sessiz",
     "locationInfo": "Bu videoda {n} farklı mekân kullanıldı (bu süre için en az {min}).",
     "locationsAdded": "Yapay zekâ yeterli mekân öneremediği için {n} mekân mevcut mekânların çeşitlemesi olarak eklendi.",
-    "srt": "Altyazı (SRT)"
+    "srt": "Altyazı (SRT)",
+    "pruned": "Dosya temizlendi",
+    "prunedPlayer": "Bu sürümün video dosyası depolama temizliğinde silindi. Senaryosu ve geçmişi duruyor; en son sürümü izleyebilirsiniz."
   },
   "revision": {
     "title": "Değişiklik iste",
@@ -1386,5 +1389,26 @@
     "downloadText": "Metin olarak indir",
     "downloadCover": "Kapak görseli",
     "note": "Yapay zekâ önerisidir; yayınlamadan önce okuyun. Dikey videolarda YouTube başlığına #Shorts eklenir."
+  },
+  "usage": {
+    "title": "Kullanım ve depolama",
+    "description": "Diskteki yer, temizlenebilir alan ve üretim özeti.",
+    "disk": "Disk kullanımı",
+    "diskNote": "{n} video, {v} sürüm",
+    "reclaimable": "Temizlenebilir alan",
+    "reclaimableNote": "{n} eski sürümün video dosyası",
+    "nothingToPrune": "Temizlenecek eski sürüm yok",
+    "render3d": "3B render süresi",
+    "videoTotal": "Üretilen toplam video: {m}",
+    "aiAttempts": "Yapay zekâ senaryo denemesi",
+    "aiNote": "Senaryo ve düzeltme istekleri (yeniden denemeler dahil)",
+    "quality": "Kalite: iyi / kontrol / sorunlu",
+    "qualityNote": "Son sürümlere göre; {none} videonun raporu yok",
+    "publish": "Yayın paketi",
+    "prune": "Eski sürümleri temizle",
+    "pruneHint": "Her videonun en son sürümü korunur; eski sürümlerin yalnızca video dosyası silinir, senaryo ve geçmiş kalır.",
+    "pruneTitle": "Eski sürümler temizlensin mi?",
+    "pruneBody": "{n} eski sürümün video dosyası silinecek ({size} yer açılır). Bu sürümlere geri dönülemez; her videonun en son sürümü olduğu gibi kalır.",
+    "pruned": "{n} sürüm temizlendi, {size} yer açıldı."
   }
 }

@@ -8,6 +8,7 @@ const session = require('express-session');
 const users = require('./src/users');
 const scriptLib = require('./src/script');
 const publishLib = require('./src/publish');
+const storage = require('./src/storage');
 const render = require('./src/render');
 const audioLib = require('./src/audio');
 const styles = require('./src/styleStudio');
@@ -145,7 +146,7 @@ function createApp(deps = {}) {
       next();
     };
   }
-  const rateLimit = makeLimiter(RATE_LIMIT, 'istek');
+  const rateLimit = makeLimiter(deps.rateLimitPerMin || RATE_LIMIT, 'istek'); // testler daha yüksek sınır verebilir
   // Konu detaylandırma ayrı sayılır; video hakkını tüketmez.
   const expandLimit = makeLimiter(EXPAND_LIMIT, 'detaylandırma isteği');
   // Sahne önerisi ve ses örneği: video hakkından ayrı, dakikada 10
@@ -223,6 +224,7 @@ function createApp(deps = {}) {
       warnings: v.warnings || [],
       quality: v.quality || null,
       publish: v.publish || null,
+      pruned: v.pruned ? { at: v.pruned.at, bytes: v.pruned.bytes } : null,
       locationInfo: v.locationInfo || null,
       changes: v.changes || null,
       timing: v.timing || null,
@@ -682,6 +684,7 @@ function createApp(deps = {}) {
     if (last.n === n) return res.status(400).json({ error: 'Bu zaten en son sürüm.', code: 'ALREADY_LATEST' });
     const dir = projectDir(req.session.user, req.params.id);
     const from = path.join(dir, `video_v${n}.mp4`);
+    if (src.pruned) return res.status(410).json({ error: 'Bu sürümün video dosyası depolama temizliğinde silindi; geri dönülemez.', code: 'VERSION_PRUNED' });
     if (!fs.existsSync(from)) return res.status(404).json({ error: 'Bu sürümün video dosyası bulunamadı.' });
     const m = last.n + 1;
     try {
@@ -907,6 +910,55 @@ function createApp(deps = {}) {
     res.set('Content-Type', 'text/plain; charset=utf-8');
     res.set('Content-Disposition', `attachment; filename="yayin_paketi_v${v.n}.txt"`);
     res.send('\ufeff' + publishLib.packageText(v.publish));
+  });
+  // --- Depolama ve kullanım ---------------------------------------------------
+  // Eski sürümlerin video dosyaları silinir (kayıt ve numaralar kalır); en son `keep` sürüm (varsayılan 1) dokunulmaz.
+  app.post('/api/videos/:id/prune', (req, res) => {
+    const p = loadProject(req.session.user, req.params.id);
+    if (!p) return res.status(404).json({ error: 'Bu video bulunamadı.', code: 'VIDEO_NOT_FOUND' });
+    if (busyProjects.has(req.params.id)) return res.status(409).json({ error: 'Bu video şu an hazırlanıyor. Bitince tekrar deneyin.', code: 'VIDEO_BUSY' });
+    const r = storage.pruneProject(projectDir(req.session.user, req.params.id), p, storage.clampKeep(req.body?.keep));
+    if (r.count) saveProject(req.session.user, req.params.id, p);
+    res.json(r);
+  });
+  // Kullanım özeti: disk, temizlenebilir alan, üretim sayıları, 3B render süresi, kalite ve yayın paketleri
+  app.get('/api/usage', (req, res) => {
+    const user = req.session.user;
+    const list = listProjects(user);
+    const out = { projects: list.length, versions: 0, videoSeconds: 0, diskBytes: storage.dirBytes(userDir(user)), reclaimableBytes: 0, prunableVersions: 0, prunedVersions: 0,
+      render3dSeconds: 0, aiAttempts: 0, quality: { ok: 0, warn: 0, fail: 0, none: 0 }, publishPackages: 0, withNarration: 0 };
+    for (const { id, p } of list) {
+      for (const v of p.versions) {
+        out.versions++;
+        out.videoSeconds += (v.timing && v.timing.total) || p.duration || 0;
+        if (v.render3d) out.render3dSeconds += v.render3d.renderSeconds || 0;
+        out.aiAttempts += Number(v.attempts) || 0;
+        if (v.pruned) out.prunedVersions++;
+        if (v.publish) out.publishPackages++;
+        if (v.audio && v.audio.narration) out.withNarration++;
+      }
+      const last = p.versions[p.versions.length - 1];
+      out.quality[last.quality ? last.quality.status : 'none']++;
+      for (const x of storage.prunable(projectDir(user, id), p, 1)) { out.reclaimableBytes += x.bytes; out.prunableVersions++; }
+    }
+    out.videoSeconds = Math.round(out.videoSeconds);
+    res.json(out);
+  });
+  // Tüm videolarda eski sürümleri temizle (hazırlanan videolar atlanır)
+  app.post('/api/usage/prune', (req, res) => {
+    const user = req.session.user;
+    const keep = storage.clampKeep(req.body?.keep);
+    let freed = 0;
+    let count = 0;
+    let skipped = 0;
+    for (const { id, p } of listProjects(user)) {
+      if (busyProjects.has(id)) { skipped++; continue; }
+      const r = storage.pruneProject(projectDir(user, id), p, keep);
+      if (r.count) saveProject(user, id, p);
+      freed += r.freed;
+      count += r.count;
+    }
+    res.json({ freed, count, skipped });
   });
   // Altyazı dosyası (SRT) indirme
   app.get('/api/videos/:id/v/:n/srt', (req, res) => {

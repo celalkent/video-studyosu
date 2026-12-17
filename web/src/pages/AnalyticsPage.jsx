@@ -10,6 +10,7 @@ import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/Feedback';
 import { StatCard } from '../components/ui/StatCard';
 import { PageHeader } from '../components/layout/PageHeader';
+import { UsagePanel } from '../features/usage/UsagePanel';
 import { useT, fmtNumber, fmtPercent } from '../i18n';
 
 export function AnalyticsPage() {
@@ -27,6 +28,7 @@ export function AnalyticsPage() {
         <StatCard icon={Clock} label={t('home.content')} value={fmtMinutes(s.seconds)} delay={0.08} />
         <StatCard icon={TrendingUp} label={t('analytics.last7')} value={s.last7} note={t('analytics.in30', { n: s.last30 })} delay={0.12} />
       </section>
+      <UsagePanel />
 
       {!s.productions ? (
         <EmptyState icon={ChartColumn} title={t('analytics.empty')} action={<Button onClick={() => navigate('/new')}>{t('videos.createFirst')}</Button>}>

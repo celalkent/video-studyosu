@@ -45,7 +45,7 @@ export function VersionHistory({ project, selected, onSelect, onRestored, disabl
                     <span className="block text-[11px] text-muted">{fmtDate(v.createdAt)}{v.changes && v.version > 1 && !v.restoredFrom ? ` · ${t('versions.scenesChanged', { n: v.changes.scenes.length })}` : ''}</span>
                   </span>
                 </button>
-                {v.version === latest ? <Badge tone="brand">{t('versions.current')}</Badge> : (
+                {v.version === latest ? <Badge tone="brand">{t('versions.current')}</Badge> : v.pruned ? <Badge>{t('versions.pruned')}</Badge> : (
                   <Button size="sm" variant="ghost" icon={RotateCcw} loading={busy === v.version} disabled={disabled || busy != null} onClick={() => restore(v)} aria-label={t('versions.restoreAria', { v: v.version })}>{t('versions.restore')}</Button>
                 )}
               </div>

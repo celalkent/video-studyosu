@@ -443,7 +443,8 @@
     "BATCH_NOT_FOUND": "Batch not found.",
     "BATCH_RUNNING": "A running batch cannot be removed; cancel it first.",
     "BATCH_FAILED": "The batch could not be started.",
-    "TOPIC_TOO_SHORT": "A topic is too short."
+    "TOPIC_TOO_SHORT": "A topic is too short.",
+    "VERSION_PRUNED": "This version's video file was cleaned up."
   },
   "validation": {
     "topicRequired": "Please enter a topic.",
@@ -826,7 +827,9 @@
     "silent": "Silent",
     "locationInfo": "This video uses {n} different locations (at least {min} for this length).",
     "locationsAdded": "Because the AI could not suggest enough locations, {n} locations were added as variations of existing ones.",
-    "srt": "Captions (SRT)"
+    "srt": "Captions (SRT)",
+    "pruned": "File cleaned up",
+    "prunedPlayer": "This version's video file was deleted by storage cleanup. Its script and history remain; you can watch the latest version."
   },
   "revision": {
     "title": "Request a change",
@@ -1386,5 +1389,26 @@
     "downloadText": "Download as text",
     "downloadCover": "Cover image",
     "note": "These are AI suggestions; read them before publishing. Vertical videos get #Shorts in the YouTube title."
+  },
+  "usage": {
+    "title": "Usage and storage",
+    "description": "Disk space, reclaimable space and a production summary.",
+    "disk": "Disk usage",
+    "diskNote": "{n} videos, {v} versions",
+    "reclaimable": "Reclaimable space",
+    "reclaimableNote": "Video files of {n} old versions",
+    "nothingToPrune": "No old versions to clean up",
+    "render3d": "3D render time",
+    "videoTotal": "Total video produced: {m}",
+    "aiAttempts": "AI script attempts",
+    "aiNote": "Script and revision requests (including retries)",
+    "quality": "Quality: good / check / problems",
+    "qualityNote": "Based on latest versions; {none} videos have no report",
+    "publish": "Publish packages",
+    "prune": "Clean up old versions",
+    "pruneHint": "The latest version of each video is kept; only the video files of old versions are deleted, scripts and history stay.",
+    "pruneTitle": "Clean up old versions?",
+    "pruneBody": "The video files of {n} old versions will be deleted ({size} freed). You cannot go back to these versions; the latest version of each video stays as is.",
+    "pruned": "{n} versions cleaned up, {size} freed."
   }
 }

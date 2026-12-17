@@ -76,6 +76,9 @@ export const VideoPreview = forwardRef(function VideoPreview({ version }, ref) {
         tabIndex={0}
         aria-label={t('player.aria', { title: version.title })}
       >
+        {version.pruned && (
+          <div className="absolute inset-0 z-10 grid place-items-center bg-forest-950/80 p-6 text-center text-sm text-white">{t('versions.prunedPlayer')}</div>
+        )}
         <video
           ref={video}
           src={version.videoUrl}

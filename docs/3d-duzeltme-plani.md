@@ -230,3 +230,7 @@ yazım denetimi (iş 16) brief kaynaklı hataları da düzeltir.
 
 - [BİTTİ] Yerleşik rehber de kostüm kuralına uyuyor (varsayılan casual)
 - [BİTTİ] Kameraya dönüş kameranın gerçek konumuna göre
+- [BİTTİ] Stüdyoda yerleşik rehberin sırtı dönük kalması: 2026-12-18 kontrol render'ı (studio, procedural_guide, PREVIEW,
+  out/blender/bj_mxs1xovg200193) — ilk karede profilden başlıyor, "turn: camera" ile kameraya dönüp konuşuyor (kare 60).
+  Etek/bacak çakışması görülmedi.
+- [KAPANDI] Brief kopyası / "kapanık mekanizma": 23b ile çözüldü (kopya 5/8 → 2/8, kalanlar konu kelimesini korumak zorunda).
