@@ -220,6 +220,7 @@ function createApp(deps = {}) {
       narration: v.narration,
       audio: audioView(v),
       warnings: v.warnings || [],
+      quality: v.quality || null,
       locationInfo: v.locationInfo || null,
       changes: v.changes || null,
       timing: v.timing || null,
@@ -451,7 +452,11 @@ function createApp(deps = {}) {
       // Mekân bilgisi (kullanıcıya gösterilir): kullanılan farklı mekân sayısı; kodla tamamlandıysa kaç tanesi
       const locationInfo = places.length ? { count: places.length, min: LOC.minLocationsFor(project.duration, script.scenes.length), added: locationFix ? locationFix.added : 0 } : undefined;
       const render3d = film3d ? { preset: film3d.preset, width: film3d.size.width, height: film3d.size.height, devices: [...new Set(film3d.jobs.map((j) => (typeof j.device === 'string' ? j.device : j.device ? `${j.device.backend} ${(j.device.devices || []).join(', ')}` : null)).filter(Boolean))], renderSeconds: Math.round(film3d.jobs.reduce((a, j) => a + (j.seconds || 0), 0)) } : undefined;
-      const v = { n, script, design: finalDesign, narration, audio, timing, warnings, locations: locations || undefined, locationInfo, render3d, scope, attempts, changes, request: job.request || undefined, styleProfile: project.styleProfile || undefined, createdAt: new Date().toISOString() };
+      // Otomatik kalite raporu: dosya, süre, ses, sahne kareleri, altyazı hızı (videoyu durdurmaz, değiştirmez)
+      const quality = (deps.qualityReport || require('./src/quality').qualityReport)(path.join(dir, `video_v${n}.mp4`), {
+        duration: project.duration, narration: finalDesign.narration !== false, language: finalDesign.language, scenes: script.scenes, timing, warnings,
+      });
+      const v = { n, script, design: finalDesign, narration, audio, timing, warnings, quality, locations: locations || undefined, locationInfo, render3d, scope, attempts, changes, request: job.request || undefined, styleProfile: project.styleProfile || undefined, createdAt: new Date().toISOString() };
       project.versions.push(v);
       saveProject(job.user, job.projectId, project);
       job.progress = 1;
@@ -750,7 +755,7 @@ function createApp(deps = {}) {
   const batchLib = require('./src/batches');
   const batches = batchLib.createBatchRunner({
     startVideo,
-    jobState: (id) => { const j = jobs.get(id); return j ? { status: j.status, error: j.error, projectId: j.projectId } : null; },
+    jobState: (id) => { const j = jobs.get(id); return j ? { status: j.status, error: j.error, projectId: j.projectId, quality: j.result && j.result.quality ? j.result.quality.status : null } : null; },
     cancelJob: (id) => { const j = jobs.get(id); if (j && !['done', 'error', 'cancelled'].includes(j.status)) { j.cancelRequested = true; j.status = 'cancelled'; if (j.reviewResolve) j.reviewResolve(); } },
     pollMs: deps.batchPollMs || 2000,
   });
@@ -851,6 +856,21 @@ function createApp(deps = {}) {
     if (!fs.existsSync(file)) return res.status(404).json({ error: 'Video dosyası bulunamadı.' });
     if (req.query.download) return res.download(file, `video_v${n}.mp4`);
     res.sendFile(file);
+  });
+  // Kalite raporu (yeniden) ölçülür: raporu olmayan eski sürümler ya da elle denetim için; birkaç saniye sürer
+  const rateLimitQuality = makeLimiter(20, 'kalite denetimi');
+  app.post('/api/videos/:id/v/:n/quality', rateLimitQuality, (req, res) => {
+    const p = loadProject(req.session.user, req.params.id);
+    const n = Number(req.params.n);
+    const v = p && p.versions.find((x) => x.n === n);
+    if (!v) return res.status(404).json({ error: 'Bulunamadı.', code: 'NOT_FOUND' });
+    if (busyProjects.has(req.params.id)) return res.status(409).json({ error: 'Bu video şu an hazırlanıyor. Bitince tekrar deneyin.', code: 'VIDEO_BUSY' });
+    const d = v.design || {};
+    v.quality = (deps.qualityReport || require('./src/quality').qualityReport)(path.join(projectDir(req.session.user, req.params.id), `video_v${n}.mp4`), {
+      duration: p.duration, narration: d.narration !== false, language: d.language, scenes: v.script.scenes, timing: v.timing, warnings: v.warnings || [],
+    });
+    saveProject(req.session.user, req.params.id, p);
+    res.json({ quality: v.quality });
   });
   // Altyazı dosyası (SRT) indirme
   app.get('/api/videos/:id/v/:n/srt', (req, res) => {

@@ -90,6 +90,14 @@ test('Toplu üretim: konular sırayla videoya dönüşür, mekânlar otomatik on
     const v = (await req('GET', `/api/videos/${i.projectId}`, null, cookie)).data;
     assert.strictEqual(v.topic, i.topic);
     assert.strictEqual(v.versions.length, 1);
+    // kalite raporu sürüme yazılır, özeti toplu üretim satırına taşınır (sahte render 3 baytlık dosya yazar: "fail")
+    assert.strictEqual(v.versions[0].quality.status, 'fail');
+    assert.strictEqual(v.versions[0].quality.checks[0].id, 'file');
+    assert.strictEqual(i.quality, 'fail');
+    const again = await req('POST', `/api/videos/${i.projectId}/v/1/quality`, null, cookie);
+    assert.strictEqual(again.status, 200);
+    assert.strictEqual(again.data.quality.status, 'fail');
+    assert.strictEqual((await req('POST', `/api/videos/${i.projectId}/v/9/quality`, null, cookie)).status, 404);
     const locs = (await req('GET', `/api/videos/${i.projectId}/locations`, null, cookie)).data.locations;
     assert.ok(locs.length && locs.every((l) => l.status === 'approved'), 'mekânlar otomatik onaylı');
   }

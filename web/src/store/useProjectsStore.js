@@ -21,6 +21,8 @@ export const useProjectsStore = create((set, get) => ({
     await api(`/api/videos/${id}`, { method: 'DELETE' });
     set({ projects: get().projects.filter((p) => p.projectId !== id) });
   },
+  // Bir sürümün kalite raporu yeniden ölçülünce listedeki kopya da güncellenir (proje kartı rozeti)
+  setQuality: (id, n, quality) => set((s) => ({ projects: s.projects.map((p) => (p.projectId !== id ? p : { ...p, versions: p.versions.map((v) => (v.version === n ? { ...v, quality } : v)) })) })),
   byId: (id) => get().projects.find((p) => p.projectId === id) || null,
 }));
 

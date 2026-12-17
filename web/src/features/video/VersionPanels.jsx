@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { Card, CardHeader, Badge, Callout } from '../../components/ui/Card';
 import { Textarea, Counter } from '../../components/ui/Form';
 import { cn } from '../../lib/cn';
+import { QualityReport } from './QualityReport';
 import { t, useT, locale } from '../../i18n';
 
 export function VersionHistory({ project, selected, onSelect, onRestored, disabled }) {
@@ -105,6 +106,7 @@ export function VersionInfo({ project, version }) {
   return (
     <Card className="p-5">
       <div className="flex flex-wrap gap-1.5">{tags.map((tag) => <Badge key={tag}>{tag}</Badge>)}</div>
+      <QualityReport key={`${version.projectId}-${version.version}`} version={version} />
       {version.locationInfo && (
         <Callout tone="info" icon={MapPin} className="mt-4">
           {t('versions.locationInfo', { n: version.locationInfo.count, min: version.locationInfo.min })}

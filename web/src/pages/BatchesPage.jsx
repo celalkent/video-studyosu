@@ -11,6 +11,7 @@ import { Field, Input, Textarea } from '../components/ui/Form';
 import { Modal, ConfirmDialog } from '../components/ui/Modal';
 import { cn } from '../lib/cn';
 import { useT, fmtDate } from '../i18n';
+import { QualityBadge } from '../features/video/QualityReport';
 
 const FINAL = ['done', 'error', 'cancelled'];
 const ITEM_ICON = { pending: Clock, running: Loader2, done: CircleCheck, error: CircleAlert, cancelled: Ban };
@@ -96,6 +97,7 @@ function BatchCard({ batch: b, onCancel, onRemove }) {
                 <div className="text-ink">{i.topic}</div>
                 {i.error && <div className="mt-0.5 text-[12px] text-danger-600">{i.error}</div>}
               </div>
+              <QualityBadge status={i.quality} className="shrink-0" />
               <span className="shrink-0 text-[12px] text-muted">{t(`batches.item.${i.status}`)}</span>
               {i.status === 'done' && i.projectId && (
                 <button type="button" onClick={() => navigate(`/videos/${i.projectId}`)} className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-brand-700 hover:underline">

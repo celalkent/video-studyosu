@@ -4,6 +4,7 @@ import { thumbUrl } from './Timeline';
 import { fmtDate, AUDIENCES, FORMATS } from '../../lib/options';
 import { Badge } from '../../components/ui/Card';
 import { cn } from '../../lib/cn';
+import { QualityBadge } from './QualityReport';
 import { useT } from '../../i18n';
 
 // Video project card: real first-scene thumbnail, format/length badges, version count.
@@ -23,7 +24,7 @@ export function ProjectCard({ project: p, busy = false, onOpen, menu }) {
             <Badge tone="dark">{FORMATS.find((f) => f.value === fmt)?.label.split(' ')[0]}</Badge>
             <Badge tone="dark">{t('units.sec', { n: p.duration })}</Badge>
           </div>
-          {busy && <Badge tone="brand" className="absolute top-3 right-3">{t('projectCard.busy')}</Badge>}
+          {busy ? <Badge tone="brand" className="absolute top-3 right-3">{t('projectCard.busy')}</Badge> : <QualityBadge status={v?.quality?.status} className="absolute top-3 right-3" />}
           <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 text-[12px] text-white/90"><Layers className="size-3.5" aria-hidden />{t('projectCard.versions', { n: p.versions.length })}</span>
         </div>
         <div className={cn('p-4', menu && 'pr-12')}>

@@ -1355,5 +1355,16 @@
     "autoNote": "In batch production locations are approved automatically (the first candidate of each). An error in one topic does not stop the others.",
     "start": "Start {n} videos",
     "started": "{n} topics queued."
+  },
+  "qualityReport": {
+    "title": "Quality report",
+    "badge": {
+      "ok": "Quality good",
+      "warn": "Check it",
+      "fail": "Has problems"
+    },
+    "none": "This version has no quality report.",
+    "run": "Run quality check",
+    "rerun": "Check again"
   }
 }

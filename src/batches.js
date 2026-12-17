@@ -69,7 +69,7 @@ function createBatchRunner({ startVideo, jobState, cancelJob = () => {}, pollMs 
   const view = (b) => ({
     id: b.id, name: b.name, created_at: b.created_at, status: statusOf(b),
     total: b.items.length, done: b.items.filter((i) => i.status === 'done').length, failed: b.items.filter((i) => i.status === 'error').length,
-    items: b.items.map((i) => ({ topic: i.topic, status: i.status, projectId: i.projectId || null, jobId: i.jobId || null, error: i.error || null })),
+    items: b.items.map((i) => ({ topic: i.topic, status: i.status, projectId: i.projectId || null, jobId: i.jobId || null, error: i.error || null, quality: i.quality || null })),
     settings: { duration: b.settings.duration, format: b.settings.format, engine: b.settings.engine || '2d', audience: b.settings.audience },
   });
 
@@ -111,6 +111,7 @@ function createBatchRunner({ startVideo, jobState, cancelJob = () => {}, pollMs 
         const st = jobState(running.item.jobId);
         if (!st) return finish(running.batch, running.item, 'error', 'İş bilgisi kayboldu.'), tick();
         if (!FINAL.has(st.status)) return undefined;
+        if (st.quality) running.item.quality = st.quality;
         finish(running.batch, running.item, st.status, st.status === 'done' ? null : st.error || null);
       }
       const n = nextItem();

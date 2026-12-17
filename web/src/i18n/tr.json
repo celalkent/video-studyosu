@@ -1355,5 +1355,16 @@
     "autoNote": "Toplu üretimde mekânlar otomatik onaylanır (her mekânın ilk adayı). Bir konunun hatası diğerlerini durdurmaz.",
     "start": "{n} videoyu başlat",
     "started": "{n} konu sıraya alındı."
+  },
+  "qualityReport": {
+    "title": "Kalite raporu",
+    "badge": {
+      "ok": "Kalite iyi",
+      "warn": "Kontrol edin",
+      "fail": "Sorunlu"
+    },
+    "none": "Bu sürümün kalite raporu yok.",
+    "run": "Kalite denetimi yap",
+    "rerun": "Yeniden denetle"
   }
 }
