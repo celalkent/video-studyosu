@@ -1366,5 +1366,25 @@
     "none": "This version has no quality report.",
     "run": "Run quality check",
     "rerun": "Check again"
+  },
+  "publish": {
+    "title": "Publish package",
+    "description": "Title, description, hashtags and tags; ready to copy for each platform.",
+    "create": "Prepare publish package",
+    "regenerate": "Prepare again",
+    "copy": "Copy",
+    "copied": "Copied",
+    "tab": {
+      "youtube": "YouTube",
+      "tiktok": "TikTok",
+      "instagram": "Instagram"
+    },
+    "fieldTitle": "Title",
+    "fieldDescription": "Description",
+    "fieldTags": "Tags",
+    "fieldCaption": "Caption",
+    "downloadText": "Download as text",
+    "downloadCover": "Cover image",
+    "note": "These are AI suggestions; read them before publishing. Vertical videos get #Shorts in the YouTube title."
   }
 }

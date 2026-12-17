@@ -31,7 +31,7 @@ export function QualityReport({ version }) {
     try {
       const q = (await api(`/api/videos/${version.projectId}/v/${version.version}/quality`, { method: 'POST' })).quality;
       setQuality(q);
-      useProjectsStore.getState().setQuality(version.projectId, version.version, q);
+      useProjectsStore.getState().setVersionField(version.projectId, version.version, 'quality', q);
     } catch (e) { toast(e.message, { kind: 'error' }); } finally { setBusy(false); }
   };
   if (!quality) {

@@ -7,6 +7,7 @@ const session = require('express-session');
 
 const users = require('./src/users');
 const scriptLib = require('./src/script');
+const publishLib = require('./src/publish');
 const render = require('./src/render');
 const audioLib = require('./src/audio');
 const styles = require('./src/styleStudio');
@@ -221,6 +222,7 @@ function createApp(deps = {}) {
       audio: audioView(v),
       warnings: v.warnings || [],
       quality: v.quality || null,
+      publish: v.publish || null,
       locationInfo: v.locationInfo || null,
       changes: v.changes || null,
       timing: v.timing || null,
@@ -871,6 +873,40 @@ function createApp(deps = {}) {
     });
     saveProject(req.session.user, req.params.id, p);
     res.json({ quality: v.quality });
+  });
+  // Yayın paketi: başlık, açıklama, hashtag, etiket ve platforma hazır metinler (yapay zekâ önerir, sınırlar kodla).
+  // POST üretir/yeniler (sürüme kaydedilir); GET ?format=txt tek dosya olarak indirir.
+  const rateLimitPublish = makeLimiter(10, 'yayın paketi');
+  app.post('/api/videos/:id/v/:n/publish', rateLimitPublish, async (req, res) => {
+    const p = loadProject(req.session.user, req.params.id);
+    const n = Number(req.params.n);
+    const v = p && p.versions.find((x) => x.n === n);
+    if (!v) return res.status(404).json({ error: 'Bulunamadı.', code: 'NOT_FOUND' });
+    if (busyProjects.has(req.params.id)) return res.status(409).json({ error: 'Bu video şu an hazırlanıyor. Bitince tekrar deneyin.', code: 'VIDEO_BUSY' });
+    const d = v.design || {};
+    try {
+      const pkg = await publishLib.createPackage({
+        topic: p.topic, title: v.script.title, audience: p.audience, language: d.language, format: d.format,
+        narration: (v.script.scenes || []).map((s) => s.text).filter(Boolean).join(' '),
+      }, { chat });
+      const fresh = loadProject(req.session.user, req.params.id); // yapay zekâ beklenirken başka değişiklik olmuş olabilir
+      const fv = fresh && fresh.versions.find((x) => x.n === n);
+      if (!fv) return res.status(404).json({ error: 'Bulunamadı.', code: 'NOT_FOUND' });
+      fv.publish = pkg;
+      saveProject(req.session.user, req.params.id, fresh);
+      res.json({ publish: pkg });
+    } catch (e) {
+      sendError(res, e);
+    }
+  });
+  app.get('/api/videos/:id/v/:n/publish', (req, res) => {
+    const p = loadProject(req.session.user, req.params.id);
+    const v = p && p.versions.find((x) => x.n === Number(req.params.n));
+    if (!v || !v.publish) return res.status(404).json({ error: 'Bu sürümün yayın paketi yok.', code: 'NOT_FOUND' });
+    if (req.query.format !== 'txt') return res.json({ publish: v.publish });
+    res.set('Content-Type', 'text/plain; charset=utf-8');
+    res.set('Content-Disposition', `attachment; filename="yayin_paketi_v${v.n}.txt"`);
+    res.send('\ufeff' + publishLib.packageText(v.publish));
   });
   // Altyazı dosyası (SRT) indirme
   app.get('/api/videos/:id/v/:n/srt', (req, res) => {

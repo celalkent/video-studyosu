@@ -1366,5 +1366,25 @@
     "none": "Bu sürümün kalite raporu yok.",
     "run": "Kalite denetimi yap",
     "rerun": "Yeniden denetle"
+  },
+  "publish": {
+    "title": "Yayın paketi",
+    "description": "Başlık, açıklama, hashtag ve etiketler; platforma hazır, kopyala-yapıştır.",
+    "create": "Yayın paketi hazırla",
+    "regenerate": "Yeniden hazırla",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "tab": {
+      "youtube": "YouTube",
+      "tiktok": "TikTok",
+      "instagram": "Instagram"
+    },
+    "fieldTitle": "Başlık",
+    "fieldDescription": "Açıklama",
+    "fieldTags": "Etiketler",
+    "fieldCaption": "Açıklama metni",
+    "downloadText": "Metin olarak indir",
+    "downloadCover": "Kapak görseli",
+    "note": "Yapay zekâ önerisidir; yayınlamadan önce okuyun. Dikey videolarda YouTube başlığına #Shorts eklenir."
   }
 }

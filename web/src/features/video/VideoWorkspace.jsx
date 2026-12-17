@@ -6,6 +6,7 @@ import { useAppStore, toast } from '../../store/useAppStore';
 import { VideoPreview } from './VideoPreview';
 import { StoryboardEditor } from './StoryboardEditor';
 import { VersionHistory, RevisionBox, VersionInfo } from './VersionPanels';
+import { PublishPackage } from './PublishPackage';
 import { GenerationProgress } from '../create/GenerationProgress';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/Feedback';
@@ -115,6 +116,7 @@ export function VideoWorkspace({ projectId }) {
 
         <div className="space-y-6 lg:sticky lg:top-4">
           <VersionInfo project={project} version={version} />
+          <PublishPackage key={`${version.projectId}-${version.version}`} version={version} />
           <RevisionBox busy={!!myJob} disabled={!!myJob} onSubmit={(request) => run(`/api/videos/${projectId}/revisions`, { request }, 'revision')} />
           <VersionHistory project={project} selected={version.version} disabled={!!myJob} onSelect={setSelected} onRestored={async (nv) => { await refresh(); setSelected(nv.version); }} />
         </div>
