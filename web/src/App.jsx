@@ -1,0 +1,86 @@
+import { useEffect } from 'react';
+import { MotionConfig } from 'motion/react';
+import { useAppStore, toast } from './store/useAppStore';
+import { useProjectsStore } from './store/useProjectsStore';
+import { useJobStore } from './store/useJobStore';
+import { api, setUnauthorizedHandler } from './lib/api';
+import { DashboardLayout } from './components/layout/DashboardLayout';
+import { Toaster } from './components/ui/Toaster';
+import { LoginPage } from './pages/LoginPage';
+import { CreateWizard } from './features/create/CreateWizard';
+import { HomePage } from './pages/HomePage';
+import { ProjectsPage } from './pages/ProjectsPage';
+import { TemplatesPage } from './pages/TemplatesPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
+import { VideoWorkspace } from './features/video/VideoWorkspace';
+import { StyleStudioPage } from './pages/StyleStudioPage';
+import { VoiceStudioPage } from './pages/VoiceStudioPage';
+import { MediaLibraryPage } from './pages/MediaLibraryPage';
+import { CharactersPage } from './pages/CharactersPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { t, useT } from './i18n';
+
+function Page() {
+  const route = useAppStore((s) => s.route);
+  switch (route.page) {
+    case 'new': return <CreateWizard />;
+    case 'videos': return route.id ? <VideoWorkspace projectId={route.id} /> : <ProjectsPage tab="videos" />;
+    case 'drafts': return <ProjectsPage tab="drafts" />;
+    case 'templates': return <TemplatesPage />;
+    case 'assets': return <MediaLibraryPage />;
+    case 'characters': return <CharactersPage />;
+    case 'analytics': return <AnalyticsPage />;
+    case 'styles': return <StyleStudioPage />;
+    case 'voices': return <VoiceStudioPage />;
+    case 'settings': return <SettingsPage />;
+    default: return <HomePage />;
+  }
+}
+
+export function App() {
+  useT();
+  const user = useAppStore((s) => s.user);
+  const setUser = useAppStore((s) => s.setUser);
+  const syncRoute = useAppStore((s) => s.syncRoute);
+  const reduceMotion = useAppStore((s) => s.reduceMotion);
+  const refresh = useProjectsStore((s) => s.refresh);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => setUser(null));
+    api('/api/me').then((r) => setUser(r.user)).catch(() => setUser(null));
+    window.addEventListener('hashchange', syncRoute);
+    return () => window.removeEventListener('hashchange', syncRoute);
+  }, [setUser, syncRoute]);
+
+  useEffect(() => {
+    if (!user) return;
+    refresh();
+    // A job that was running before a page reload: report its real result once it ends
+    useJobStore.getState().resume()?.then((v) => {
+      useJobStore.getState().clear();
+      toast(t('toast.videoReadyResume', { title: v?.title || t('toast.newVersion') }), { kind: 'success', duration: 8000 });
+    }).catch((e) => {
+      useJobStore.getState().clear();
+      if (!e.cancelled) toast(e.message, { kind: 'error', duration: 8000 });
+    });
+  }, [user, refresh]);
+
+  const logout = async () => {
+    try { await api('/api/logout', { body: {} }); } catch { /* already logged out */ }
+    useJobStore.getState().clear();
+    setUser(null);
+  };
+
+  return (
+    <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
+      {user === undefined ? (
+        <div className="grid h-dvh place-items-center" aria-busy="true"><span className="sr-only">{t('common.loading')}</span><div className="skeleton size-10 rounded-full" /></div>
+      ) : user === null ? (
+        <LoginPage onLogin={setUser} />
+      ) : (
+        <DashboardLayout onLogout={logout}><Page /></DashboardLayout>
+      )}
+      <Toaster />
+    </MotionConfig>
+  );
+}

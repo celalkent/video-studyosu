@@ -1,0 +1,157 @@
+{
+ "note": "V3 (medikal-neon-piksel) ile üretilmiş gerçek 15 sn videonun senaryosu, zamanlaması ve onaylı mekânları (ses yok). Parlaklık testi için.",
+ "script": {
+  "title": "Kalbimiz Nasıl Çalışır?",
+  "plan": {
+   "mood": "merak uyandıran ve öğretici",
+   "palette": [
+    "#0d1117",
+    "#22d3ee",
+    "#facc15",
+    "#f05a7e",
+    "#b8325a"
+   ],
+   "characters": [
+    "doktor",
+    "cocuk"
+   ],
+   "background": "laboratuvar"
+  },
+  "scenes": [
+   {
+    "seconds": 4.667,
+    "text": "Kalbimiz her atışta canımıza kanat bağlar, ancak aslında ne kadar biliniyor?",
+    "motion": "zoom-in",
+    "pose": "talk",
+    "hand_pose": "explain",
+    "sfx": "heartbeat",
+    "note": "Kalbin temel işlevi kan dolaşımını başlatmaktır.",
+    "location": {
+     "id": "laboratuvar-genel",
+     "name": "Laboratuvar",
+     "description": "Beyin ve kalp çalışmalarını gösteren modern bir laboratuvar ortamı.",
+     "props": [
+      "mikroskop",
+      "bilgisayar ekranı"
+     ],
+     "lighting": "parlak",
+     "time_of_day": "öğle"
+    }
+   },
+   {
+    "seconds": 5.933,
+    "text": "Kalp, gövdesinin her odasını kanla besleyen bir pompa gibidir. Her atışta kanınız damlar.",
+    "motion": "static",
+    "pose": "idle",
+    "hand_pose": "rest",
+    "note": "Kalbin sürekli çalıştığını ve kan dolaşımını sağladığını anlatır.",
+    "location": {
+     "id": "laboratuvar-desen",
+     "name": "Kalp Deseni",
+     "description": "Gövde içinde kalp ve kan damarlarının gösterdiği renkli ve pikselli bir çizim.",
+     "props": [],
+     "lighting": "soğuk",
+     "time_of_day": "öğle"
+    }
+   },
+   {
+    "seconds": 6.9,
+    "text": "Bu harika makine, her atışta oksijen ve besinleri tüm vücuma yayar. Sırlar hâlâ keşfediliyor!",
+    "motion": "zoom-out",
+    "pose": "talk",
+    "hand_pose": "think",
+    "sfx": "whoosh",
+    "note": "Kalbin vücut üzerindeki önemli rolünü ve kan dolaşımını özetler.",
+    "location": {
+     "id": "gokyuzu-uzay",
+     "name": "Uzay ve Yıldızlar",
+     "description": "Kalbin çalışmasını evrenle kıyaslayan, yıldızlar ve galaksiler gösteren evren temalı bir arka plan.",
+     "props": [
+      "dünya küresi"
+     ],
+     "lighting": "doğal",
+     "time_of_day": "gece"
+    }
+   }
+  ]
+ },
+ "timing": {
+  "fps": 30,
+  "rate": 1.25,
+  "lead": 0.15,
+  "xfade": 0.5,
+  "total": 17.5,
+  "totalFrames": 525,
+  "deviation": 0.448,
+  "warning": "Seslendirme seçilen süreden %45 uzun çıktı. Anlatım en fazla %25 hızlandırıldı ve video 17 saniye oldu (seçilen: 15 sn).",
+  "estimated": false,
+  "scenes": [
+   {
+    "index": 0,
+    "text": "Kalbimiz her atışta canımıza kanat bağlar, ancak aslında ne kadar biliniyor?",
+    "start": 0,
+    "speechStart": 0.23,
+    "speechEnd": 3.72,
+    "audioStart": 0,
+    "gapAfter": 0,
+    "startFrame": 0,
+    "endFrame": 140,
+    "end": 4.667,
+    "seconds": 4.667
+   },
+   {
+    "index": 1,
+    "text": "Kalp, gövdesinin her odasını kanla besleyen bir pompa gibidir. Her atışta kanınız damlar.",
+    "start": 4.665,
+    "speechStart": 4.665,
+    "speechEnd": 9.635,
+    "audioStart": 5.544,
+    "gapAfter": 0,
+    "startFrame": 140,
+    "endFrame": 318,
+    "end": 10.6,
+    "seconds": 5.933
+   },
+   {
+    "index": 2,
+    "text": "Bu harika makine, her atışta oksijen ve besinleri tüm vücuma yayar. Sırlar hâlâ keşfediliyor!",
+    "start": 10.598,
+    "speechStart": 10.598,
+    "speechEnd": 16.188,
+    "audioStart": 12.96,
+    "gapAfter": 0,
+    "startFrame": 318,
+    "endFrame": 525,
+    "end": 17.5,
+    "seconds": 6.9
+   }
+  ],
+  "words": []
+ },
+ "locations": {
+  "laboratuvar-genel": {
+   "approved": true,
+   "seed": 1954620,
+   "motif": "laboratuvar",
+   "lighting": "parlak",
+   "time_of_day": "öğle",
+   "description": "Beyin ve kalp çalışmalarını gösteren modern bir laboratuvar ortamı."
+  },
+  "laboratuvar-desen": {
+   "approved": true,
+   "seed": 224634,
+   "motif": "laboratuvar",
+   "lighting": "soğuk",
+   "time_of_day": "öğle",
+   "description": "Gövde içinde kalp ve kan damarlarının gösterdiği renkli ve pikselli bir çizim."
+  },
+  "gokyuzu-uzay": {
+   "approved": true,
+   "seed": 1084942,
+   "motif": "gokyuzu",
+   "lighting": "doğal",
+   "time_of_day": "gece",
+   "description": "Kalbin çalışmasını evrenle kıyaslayan, yıldızlar ve galaksiler gösteren evren temalı bir arka plan."
+  }
+ }
+}

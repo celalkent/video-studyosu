@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>Video stüdyosu</title>
+  <link rel="preload" href="/fonts/Rubik.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="stylesheet" href="/style.css" />
+  <!-- Metinler strings.js'te; data-t (metin), data-t-label (aria-label), data-t-ph (placeholder), data-t-title (title) -->
+</head>
+<body>
+  <main id="loginView" class="login" hidden>
+    <form id="loginForm" class="login-card" autocomplete="on" novalidate>
+      <div class="login-brand">
+        <span class="brand-mark brand-mark--lg"><i data-icon="brand"></i></span>
+        <span class="login-app" data-t="appName"></span>
+      </div>
+      <h1 class="t-title" data-t="loginTitle"></h1>
+      <p class="t-muted" data-t="loginSub"></p>
+      <div class="field">
+        <label for="username" data-t="username"></label>
+        <input id="username" name="username" class="input" autocomplete="username" required />
+      </div>
+      <div class="field">
+        <label for="password" data-t="password"></label>
+        <div class="input-wrap">
+          <input id="password" name="password" class="input" type="password" autocomplete="current-password" required />
+          <button class="icon-btn input-addon" id="pwToggle" type="button" data-t-label="showPassword" aria-pressed="false"><i data-icon="eye"></i></button>
+        </div>
+      </div>
+      <p class="form-error" id="loginError" role="alert" aria-live="assertive"></p>
+      <button class="btn btn--primary btn--block" id="loginBtn" type="submit" data-t="loginBtn"></button>
+    </form>
+  </main>
+
+  <div id="appView" class="app" hidden>
+    <aside id="sidebar" class="sidebar" data-t-label="sidebarLabel">
+      <div class="side-head">
+        <div class="brand"><span class="brand-mark"><i data-icon="brand"></i></span><span data-t="appName"></span></div>
+        <button class="icon-btn only-mobile" id="closeSide" type="button" data-t-label="closeMenu"><i data-icon="x"></i></button>
+      </div>
+      <button class="btn btn--primary btn--block new-btn" id="newBtn" type="button"><i data-icon="plus"></i><span data-t="newVideo"></span></button>
+      <button class="side-link" id="studioBtn" type="button"><i data-icon="palette"></i><span data-t="studioNav"></span></button>
+      <div class="search">
+        <label class="sr-only" for="searchInput" data-t="search"></label>
+        <i data-icon="search"></i>
+        <input id="searchInput" type="search" data-t-ph="search" autocomplete="off" />
+      </div>
+      <nav id="projectList" class="project-list" data-t-label="listLabel" aria-busy="true"></nav>
+      <div class="side-foot">
+        <span class="avatar" id="whoInitial" aria-hidden="true"></span>
+        <span class="who-name" id="whoName"></span>
+        <button class="btn btn--side-ghost" id="logoutBtn" type="button" data-t-title="logout"><i data-icon="logout"></i><span data-t="logoutShort"></span></button>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim" hidden></div>
+
+    <section class="main" id="chatView" aria-labelledby="chatTitle">
+      <header class="topbar">
+        <button class="icon-btn only-mobile" id="openSide" type="button" data-t-label="openMenu" aria-controls="sidebar" aria-expanded="false"><i data-icon="menu"></i></button>
+        <h1 id="chatTitle" class="topbar-title">Yeni video</h1>
+        <div class="version-tabs" id="versionTabs" role="group" data-t-label="versionsLabel" hidden></div>
+        <div class="topbar-actions">
+          <a class="btn btn--primary btn--sm" id="dlBtn" hidden><i data-icon="download"></i><span class="hide-sm" data-t="download"></span></a>
+          <button class="btn btn--ghost btn--sm" id="regenBtn" type="button" hidden><i data-icon="refresh"></i><span class="hide-sm" data-t="regenerate"></span></button>
+          <button class="icon-btn icon-btn--danger" id="deleteCurrent" type="button" data-t-label="deleteCurrent" data-t-title="deleteCurrent" hidden><i data-icon="trash"></i></button>
+          <button class="icon-btn only-mobile" id="newBtnMobile" type="button" data-t-label="newVideo"><i data-icon="plus"></i></button>
+        </div>
+      </header>
+
+      <div id="banner" class="banners" role="status" hidden></div>
+
+      <nav class="stepper" id="stepper" data-t-label="stepperLabel" hidden>
+        <ol id="stepList"></ol>
+      </nav>
+
+      <div id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+
+      <div id="studioView" class="studio" hidden></div>
+
+      <form id="composer" class="composer">
+        <div class="composer-box">
+          <label class="sr-only" for="input" data-t="composerLabel"></label>
+          <textarea id="input" rows="1" maxlength="300" data-t-ph="topicPlaceholder" aria-describedby="composerHint counter"></textarea>
+          <button class="send" id="sendBtn" type="submit" data-t-label="send" disabled><i data-icon="send"></i></button>
+        </div>
+        <div class="composer-meta">
+          <span id="composerHint" data-t="composerHint"></span>
+          <span id="counter" class="counter" aria-live="off">0/300</span>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="/strings.js"></script>
+  <script src="/icons.js"></script>
+  <script src="/app.js"></script>
+  <script src="/studio.js"></script>
+</body>
+</html>

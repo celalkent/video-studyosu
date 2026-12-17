@@ -1,0 +1,1051 @@
+// Senaryo üretimi: NVIDIA (OpenAI uyumlu) API, JSON doğrulama ve yeniden deneme (üretim 1, revizyon en fazla 2 kez).
+// LLM önce konuya göre bir "tasarım planı" (duygu, renkler, karakterler, arka plan), sonra akıcı
+// cümlelerle sahne anlatımlarını üretir.
+
+const { availableSfxTags } = require('./audio');
+const { normalizeDesign, DESIGN_KEYS, normHex, MOOD_PALETTES, moodKey } = require('../remotion/theme');
+const { CHARACTERS, BACKGROUNDS, PROPS, matchCharacter, matchBackground } = require('../remotion/catalog');
+const RIG = require('../remotion/engine/rig');
+const LOC = require('../remotion/locations');
+const SENTENCE = require('./sentenceCheck');
+const { keepsKeyConcepts, keyConcepts } = require('./keyConcepts');
+const { cleanSceneManken } = require('./characters');
+
+// Kitleye göre dil (panelden gelir, sistem talimatına eklenir)
+const AUDIENCES = {
+  'Çocuk': 'Kısa ve sade cümleler kur, zor kelime kullanma. Anlatım neşeli ve sıcak olsun.',
+  'Genç': 'Günlük konuşma dili kullan; samimi ve merak uyandıran bir anlatım olsun.',
+  'Yetişkin': 'Daha olgun, düzgün ve akıcı cümleler kur; konuya biraz daha derin gir.',
+  'Herkes': 'Çocuklara da uygun ama akıcı bir dil kullan. Rahatsız edici, korkutucu veya kaba hiçbir içerik olmasın.',
+};
+const DEFAULT_AUDIENCE = 'Herkes';
+
+// Stil: panelden gelir, sistem talimatına parametre olarak eklenir.
+const STYLES = {
+  sade: { tone: 'Canlı ve sıcak bir anlatım kullan.', plan: 'Görsel: düz renkler, az doku, net şekiller. Palette parlak ve birbirinden net ayrılan renkler seç.' },
+  sinematik: { tone: 'Belgesel havasında, sakin ve merak uyandıran bir anlatım kullan.', plan: 'Görsel: koyu, az doygun tonlar, doku ve kenar karartma. Palette konunun renklerini seç; koyulaştırma otomatik yapılır.' },
+};
+const FORMAT_TEXT = { dikey: 'dikey (9:16)', yatay: 'yatay (16:9)', kare: 'kare (1:1)' };
+const MOTIONS = ['zoom-in', 'zoom-out', 'pan-left', 'pan-right', 'static'];
+const POSES = ['idle', 'talk', 'gesture'];
+const MAX_NOTE_WORDS = 10;
+const DURATIONS = [15, 30, 45, 60];
+const MIN_SCENE = 3;
+const MAX_SCENE = 10;
+const WORDS_PER_SEC = { min: 2, max: 3 }; // konuşma hızı (Türkçe; İngilizce de bu aralıktadır)
+
+// Senaryo ve anlatım dili (design.language). Talimatlar Türkçe kalır; yazılacak metnin dili değişir.
+const LANGUAGES = { tr: 'Türkçe', en: 'İngilizce (English)' };
+const langOf = (language) => (language === 'en' ? 'en' : 'tr');
+const langName = (language) => LANGUAGES[langOf(language)];
+// İngilizce videoda örnek cümleler de İngilizce verilir (model örnekteki dile kayabilir).
+const EXAMPLES = {
+  tr: { bad: 'Anne baba birleşir.', good: 'Bir çocuğun hayatı, annesi ve babası bir araya geldiğinde başlar.', links: '"Peki bu nasıl oluyor?", "İşte burada ilginç olan şey başlıyor."', number: '"8 gezegen var"' },
+  en: { bad: 'Parents join.', good: 'A child\'s life begins when a mother and a father come together.', links: '"So how does this happen?", "Here is where it gets interesting."', number: '"There are 8 planets"' },
+};
+// Talimattaki hedef hız. İngilizce kelimeler kısa olduğu için model aynı süreye fazla kelime yazmaya eğilimli;
+// İngilizce sesler (ör. Piper Bryce ~2 kelime/sn) de yavaş okur. Hedef 2-2.6, doğrulama sınırı yine WORDS_PER_SEC.max.
+const PROMPT_WPS = { tr: WORDS_PER_SEC, en: { min: 2, max: 2.6 } };
+function languageRule(language) {
+  if (langOf(language) !== 'en') return null;
+  return 'DİL: Bu video İNGİLİZCE. "title", her "narration" ve her "note" alanını YALNIZCA doğal, akıcı İngilizce (English) yaz; tek bir Türkçe kelime kullanma. Konu veya kapsam Türkçe verilmiş olabilir: anlamını İngilizceye aktar. "plan.characters" ve "plan.background" alanlarına listedeki kimlikleri aynen yaz; JSON alan adları değişmez.';
+}
+const MIN_SENTENCE_WORDS = 4; // kesin red sınırı (validateScene); istemdeki ve sentenceCheck'teki hedef 6-18 kelime
+
+// Cümle yapısı kuralları (tüm dillerde): parçalı ifade yok; özne + çekimli yüklem (+ gerekirse zarf/tümleç).
+// Her dilin kendi iyi/kötü örneği vardır; istemde yalnızca videonun dilindeki örnek verilir (model örnekteki dile kayabilir).
+const SENTENCE_EXAMPLES = {
+  en: { good: 'When two magnets face each other, opposite poles pull them together.', bad: 'Opposites attract. Strong pull.' },
+  tr: { good: 'İki mıknatıs birbirine yaklaştığında zıt kutuplar onları birbirine çeker.', bad: 'Zıt kutuplar. Güçlü çekim.' },
+};
+function sentenceRules(language) {
+  const order = [langOf(language)];
+  return [
+    'CÜMLE YAPISI ("narration" içindeki HER cümle için, videonun dili ne olursa olsun):',
+    '- Her cümle tam bir cümle olsun: özne + çekimli yüklem, anlamın gerektirdiği yerde zarf veya tümleç (nasıl, nerede, ne zaman, neye, kime). Parçalı ifade, başlık gibi isim öbekleri ya da tek kelimelik cümle yazma.',
+    '- Her cümle açık bir özne ile başlasın veya açık bir özne içersin; özneyi düşürme (yalnızca fiil ekinden anlaşılan özne yetmez).',
+    '- Her cümlede çekimli bir yüklem bulunsun (Türkçede çekim eki ya da ek-fiil: "çeker", "atıyor", "önemlidir"; İngilizcede çekimli fiil: "pulls", "is", "erupted").',
+    '- Her cümle 6-18 kelime arasında olsun. Soru cümleleri de bu kurallara uyar.',
+    ...order.map((l) => `- ${l === 'en' ? 'İngilizce' : 'Türkçe'} iyi örnek: "${SENTENCE_EXAMPLES[l].good}" Kötü örnek (yazma): "${SENTENCE_EXAMPLES[l].bad}"`),
+  ];
+}
+// Türkçe hedef kelime sayısı: süre × 2,5 kelime/sn × 0,9 pay (seslendirme seçilen süreyi aşmasın diye).
+// İngilizcede mevcut aralık (PROMPT_WPS.en) kullanılır.
+const TR_WPS = 2.5;
+const TR_MARGIN = 0.9;
+function targetWords(duration, language = 'tr') {
+  return langOf(language) === 'en' ? null : Math.round(duration * TR_WPS * TR_MARGIN);
+}
+
+function normalizeAudience(a) {
+  return Object.prototype.hasOwnProperty.call(AUDIENCES, a) ? a : DEFAULT_AUDIENCE;
+}
+
+// Sahne sayısı süreden hesaplanır (ortalama ~5 sn: bir tam cümle için yeterli süre).
+function sceneCountFor(duration) {
+  return Math.max(3, Math.round(duration / 5));
+}
+
+function wantsNotes(audience) {
+  return audience !== 'Çocuk';
+}
+
+const wordCount = (s) => String(s || '').trim().split(/\s+/).filter(Boolean).length;
+
+// characters: kullanıcının seçtiği mankenler (src/characters.promptCast); varsa her sahnede "manken" alanı istenir
+function sceneSchema(audience, characters = null) {
+  const manken = characters && characters.length ? `, "manken": [{ "id": "<karakter-kimliği>", "pose": "<poz-kimliği>" }]` : '';
+  const note = wantsNotes(audience) ? ', "note": "..."' : '';
+  const tags = availableSfxTags();
+  const sfx = tags.length ? `, "sfx": "${tags.join('|')}" (yalnızca uyan sahnede; uymuyorsa bu alanı yazma)` : '';
+  const lighting = Object.values(LOC.LIGHTINGS).map((l) => l.label).join('|');
+  const times = Object.values(LOC.TIMES).map((l) => l.label).join('|');
+  return `{ "seconds": <tam sayı>, "narration": "Tam ve akıcı bir cümle."${note}, "motion": "${MOTIONS.join('|')}", "character_pose": "${POSES.join('|')}", "hand_pose": "${RIG.HAND_POSE_IDS.join('|')}"${manken}${sfx}, "location": { "id": "<arka-plan-kimliği>-<kısa-ad>", "name": "...", "description": "Mekânın bu sahnedeki tek cümlelik tarifi.", "props": ["..."], "lighting": "${lighting}", "time_of_day": "${times}" } }`;
+}
+
+// Ses efekti kuralı: assets/sfx dosyaları + Python ile üretilebilen efektler listelenir; liste boşsa kural yok.
+const SFX_MEANING = { whoosh: 'hızlı geçiş/hareket', click: 'tıklama/düğme', bell: 'zil/bildirim', heartbeat: 'kalp atışı/heyecan', rain: 'yağmur' };
+function sfxRule() {
+  const tags = availableSfxTags();
+  if (!tags.length) return null;
+  const list = tags.map((t) => (SFX_MEANING[t] ? `${t} (${SFX_MEANING[t]})` : t)).join(', ');
+  return `- "sfx": sahnenin konusuna uyan bir ses efekti. Kullanılabilir efektler: ${list}. Sahnede bu seslerden biri anlatılıyor veya geçiyorsa (örn. yağmur sahnesinde rain) o sahneye mutlaka ekle. YALNIZCA bu listeden yaz; uyan yoksa alanı hiç yazma, yeni ad uydurma.`;
+}
+
+function schemaText(audience, characters = null) {
+  return `{ "title": "...", "plan": { "mood": "...", "palette": ["#rrggbb", "#rrggbb", "#rrggbb"], "characters": ["..."], "background": "..." }, "scenes": [ ${sceneSchema(audience, characters)} ] }`;
+}
+
+// Kullanıcının Mankenler kütüphanesinden seçtiği karakterler (en fazla 2): adları ve pozları LLM'e verilir;
+// sahnelerde yalnızca bu karakterler ve bu pozlar kullanılır.
+function mankenRules(characters) {
+  if (!characters || !characters.length) return [];
+  const list = characters.map((c) => `- "${c.id}": ${c.name}${c.description ? ` (${c.description})` : ''}. Pozlar: ${c.poses.map((p) => `"${p.id}" (${p.name})`).join(', ')}`);
+  return [
+    '',
+    'SEÇİLEN KARAKTERLER (kullanıcı seçti; videoda görünen karakterler yalnızca bunlardır):',
+    ...list,
+    '- Her sahneye "manken" alanı ekle: o sahnede görünen karakter(ler) ve pozları, ör. [{ "id": "<karakter-kimliği>", "pose": "<poz-kimliği>" }]. Bir sahnede 1 ya da (iki karakter seçildiyse) 2 karakter olabilir.',
+    '- "id" ve "pose" değerlerini YALNIZCA yukarıdaki listeden aynen yaz; listede olmayan karakter ya da poz uydurma. Pozu sahnenin anlatımına göre seç (poz adına bak).',
+    '- Karakterin adını anlatımda kullanmak zorunda değilsin; kullanırsan yukarıdaki adı aynen yaz. Karakterin görünüşünü (yüz, kıyafet) anlatımda tarif etme.',
+  ];
+}
+
+const characterList = () => Object.entries(CHARACTERS).map(([id, c]) => `${id} (${c.desc})`).join(', ');
+const backgroundList = () => Object.entries(BACKGROUNDS).map(([id, b]) => `${id} (${b.desc})`).join(', ');
+const propList = () => Object.values(PROPS).map((p) => p.desc).join(', ');
+
+// Mekân kuralları (her sahnenin "location" alanı). Mekânlar her videoda konuya göre sıfırdan tanımlanır.
+function locationRules(minLoc = LOC.MIN_LOCATIONS) {
+  return [
+    '',
+    'MEKÂNLAR (her sahnede ZORUNLU "location" alanı):',
+    `- Video ${minLoc}-${LOC.MAX_LOCATIONS} farklı mekânda geçsin (en az ${minLoc} farklı mekân ZORUNLU). Mekânları konunun akışına göre sırala (anlatım bir yerden diğerine mantıklı ilerlesin).`,
+    '- Mekân HER SAHNEDE DEĞİŞİR: aynı mekân ardışık iki sahnede OLMASIN (1. ve 2. sahne aynı yerde geçemez). Sahne sayısı mekân sayısından fazlaysa önceki bir mekâna geri dön, ama hemen bir önceki sahnenin mekânına değil.',
+    '- Örnek sıralama (3 mekân, 7 sahne): A, B, A, C, B, C, A. YANLIŞ: A, A, B, B, C, C, C. Yazmadan önce her sahnenin "location.id" değerini bir öncekiyle karşılaştır.',
+    `- "id": küçük harf, tireli kısa kimlik; mutlaka şu arka plan kimliklerinden biriyle başlasın: ${Object.keys(BACKGROUNDS).join(', ')}. Ör. "doga-nehir-kiyisi", "sinif-fen-dersi", "ic-mekan-mutfak", "laboratuvar-gece". Bir mekâna geri dönülünce aynı "id" (ve aynı "name", "lighting", "time_of_day") kullanılır.`,
+    '- "name": mekânın kısa adı (ör. "Nehir kıyısı").',
+    '- "description": mekânın tek cümlelik tarifi (8-30 kelime). Bu videonun konusunun ve o sahnenin anlatımının geçtiği yeri anlat (ör. fotosentez için "Güneş alan bir çayırda, yaprakları ışığa dönük genç bir fidan."). Yüz, insan ya da karakter tarif etme; yalnızca yer ve nesneler. Aynı mekâna dönülünce aynı tarif.',
+    `- "props": o sahnede görünen 0-${LOC.MAX_PROPS} nesne, YALNIZCA şu listeden: ${propList()}. Yalnızca anlatımda geçen ya da konuyla doğrudan ilgili nesneleri yaz; konu dışı nesne ekleme, uygun nesne yoksa boş liste.`,
+    `- "lighting": ${Object.values(LOC.LIGHTINGS).map((l) => l.label).join(', ')}. "time_of_day": ${Object.values(LOC.TIMES).map((l) => l.label).join(', ')}.`,
+  ];
+}
+
+// Kitle, süre, stil ve format panelden gelir; burada sabit değer yoktur.
+// styleProfile: Stil Stüdyosu profilinin özeti ({ name, style, palette, text }); yalnızca genel tarz yönü verir.
+// sceneCount: ölçülmüş stil profilinin kesim sıklığından gelen sahne sayısı hedefi (yoksa süreye göre varsayılan)
+function buildSystemPrompt({ audience, duration, style = 'sade', format = 'dikey', styleProfile = null, language = 'tr', sceneCount = null, characters = null }) {
+  const n = sceneCount || sceneCountFor(duration);
+  const tw = targetWords(duration, language);
+  const ex = EXAMPLES[langOf(language)];
+  const wps = PROMPT_WPS[langOf(language)];
+  const st = STYLES[style] || STYLES.sade;
+  const kid = audience === 'Çocuk';
+  const lines = [
+    `Sen ${FORMAT_TEXT[format] || FORMAT_TEXT.dikey} eğitici kısa videolar için senaryo yazan bir asistansın. Her sahnenin "narration" alanı anlatıcının söylediği metindir ve altyazı olarak görünür.`,
+    languageRule(language),
+    `Hedef kitle: ${audience}. ${AUDIENCES[audience]}`,
+    `Stil: ${style}. ${st.tone}`,
+    styleProfile && styleProfile.text ? `Stil profili ("${styleProfile.name}"): ${styleProfile.text}. Bu tarzı yalnızca genel bir yön olarak kullan; hiçbir videonun içeriğini, karakterlerini, metnini veya markasını kopyalama, içerik tamamen özgün olsun.` : null,
+    '',
+    'ÖNCE TASARIM PLANI ("plan"):',
+    '- mood: konunun duygusu (örn. sıcak, merak uyandıran, sakin, hüzünlü, enerjik, gizemli).',
+    '- palette: konuya ve duyguya uygun 3-5 renk (#rrggbb). Renkleri konudan seç: deniz için maviler, orman için yeşiller, güneş ve enerji için sarı-turuncu, aile için sıcak tonlar. Her videoda aynı renkleri kullanma; konuyla ilgisi yoksa yeşil veya kırmızı kullanma. İlk renk ana arka plan rengidir.',
+    `- ${st.plan}`,
+    styleProfile && styleProfile.palette ? `- Stil profili paleti: ${styleProfile.palette.join(', ')}. palette alanında bu renkleri bu sırayla kullan.` : null,
+    kid ? '- Kitle çocuk: renkler sıcak ve yumuşak olsun, ama yine konuya göre seçilsin.' : null,
+    `- characters: konunun gerektirdiği 1-4 karakter (sahne kalabalık olmasın, çoğu konu için 1-3 yeterli), yalnızca şu listeden: ${characterList()}. Konuyla ilgisi olmayan karakter ekleme (örn. aile için anne, baba, cocuk; uzay için astronot; arılar için ari).`,
+    `- background: videonun genel (ilk sahnedeki) arka planı, yalnızca şu listeden: ${backgroundList()}.`,
+    '',
+    'SONRA SAHNELER ("scenes"):',
+    `- Videonun toplam süresi tam olarak ${duration} saniye. "seconds" değerlerinin toplamı tam olarak ${duration} olmalı.`,
+    tw
+      ? `- "narration" alanını ${langName(language)}, akıcı ve tam cümlelerle yaz; anlatıcı bu metni sesli okuyacak. KELİME HEDEFİ: bütün videoda toplam yaklaşık ${tw} kelime (${duration} sn × 2,5 × 0,9). Bu bir hedeftir, tutturmak için cümle yapısını bozma; gerekirse daha az ama tam cümle yaz. Metin bu hedefin çok üstüne çıkarsa video seçilen süreye sığmaz.`
+      : `- "narration" alanını ${langName(language)}, akıcı ve tam cümlelerle yaz; anlatıcı bu metni sesli okuyacak. KELİME HEDEFİ: bütün videoda toplam yaklaşık ${Math.round(wps.min * duration)}-${Math.round(wps.max * duration)} kelime. Bu bir hedeftir, tutturmak için cümle yapısını bozma; gerekirse daha az ama tam cümle yaz.`,
+    sceneCount ? `- Tam olarak ${n} sahne yaz (stil profilinin kesim sıklığı). Her sahne ${MIN_SCENE}-${MAX_SCENE} saniye (tam sayı) ve her sahnede tek bir fikir olsun.` : `- Yaklaşık ${n} sahne yaz. Her sahne ${MIN_SCENE}-${MAX_SCENE} saniye (tam sayı) ve her sahnede tek bir fikir olsun.`,
+    ...sentenceRules(language),
+    tw
+      ? `- "seconds" değeri S olan sahnede yaklaşık ${TR_WPS * TR_MARGIN}×S kelime hedefle (örn. 5 sn → yaklaşık ${Math.round(5 * TR_WPS * TR_MARGIN)} kelime). Sahnenin süresi tam bir cümleye yetmiyorsa süreyi artır, cümleyi kısaltıp bozma. Cümleleri yarıda kesme.`
+      : `- Konuşma hızı saniyede ${wps.min}-${wps.max} kelimedir: ${'"seconds"'} değeri S olan sahnede yaklaşık ${wps.min}×S ile ${wps.max}×S kelime hedefle. Sahnenin süresi tam bir cümleye yetmiyorsa süreyi artır, cümleyi kısaltıp bozma. Cümleleri yarıda kesme.`,
+    `- Cümleler arasında doğal bağlaçlar ve geçişler kullan (örn. ${ex.links}).`,
+    '- İlk sahne merak uyandıran bir soru olsun. Son sahnelerden biri kısa bir özet, en son sahne bir kapanış cümlesi olsun.',
+    `- "motion": kamera hareketi (${MOTIONS.join(', ')}). "character_pose": konuşan karakterin pozu (idle: durağan, talk: konuşan, gesture: eliyle anlatan).`,
+    `- "hand_pose": konuşan karakterin el ve kol hareketi, anlatıma göre seç: ${RIG.HAND_POSE_IDS.map((k) => `${k} (${RIG.HAND_POSES[k].label})`).join(', ')}. Ör. bir şeyi gösteriyorsa point, soru soruyorsa think, sıralıyorsa count, selamlıyorsa wave.`,
+    sfxRule(),
+    ...locationRules(LOC.minLocationsFor(duration, n)),
+    ...mankenRules(characters),
+    '',
+    wantsNotes(audience) ? `- Her sahneye "note" alanı ekle: anlatımı tamamlayan, en fazla ${MAX_NOTE_WORDS} kelimelik kısa bir açıklama.` : null,
+    `- Bir sayı veya oran anlatıyorsan rakamla yaz (örn. ${ex.number}).`,
+    '- Bilgiler doğru olsun: emin olmadığın bir ayrıntıyı yazma, genel ve doğruluğundan emin olduğun bilgileri seç.',
+    '- Gerçek kişi, marka veya telifli içerik kullanma.',
+    '',
+    `YALNIZCA şu şemada geçerli bir JSON döndür, başka hiçbir metin, açıklama veya kod bloğu ekleme:\n${schemaText(audience, characters)}`,
+  ];
+  return lines.filter((l) => l !== null).join('\n');
+}
+
+// Kullanıcının onayladığı konu ayrıntısı varsa konuya eklenir.
+function topicText(topic, brief) {
+  // job 23: "sadık kal" made the model copy the points word for word, slips included ("göte girme şemsiyeler",
+  // "Kapanık mekanizma"); the points say WHAT to cover, the narration is written fresh
+  return brief
+    ? `Konu: ${topic}\nAnlatılacak kapsam (kullanıcı onayladı; bu noktaların hepsini anlat ama anlatım metnini kendi cümlelerinle yaz, maddeleri kelimesi kelimesine kopyalama. Maddelerde yazım ya da anlam hatası varsa onu taşıma, doğru ve anlamlı biçimde yaz; konunun kendi kelimelerini değiştirme):\n${brief}`
+    : `Konu: ${topic}`;
+}
+
+function buildCreateMessages({ topic, brief, audience, duration, style, format, styleProfile, language, sceneCount, characters }) {
+  return [
+    { role: 'system', content: buildSystemPrompt({ audience, duration, style, format, styleProfile, language, sceneCount, characters }) },
+    { role: 'user', content: topicText(topic, brief) },
+  ];
+}
+
+// --- Konu detaylandırma -------------------------------------------------------
+// Kısa (1-2 satırlık) konuyu, videoda anlatılacak ana noktalara açar. Kullanıcı onaylar veya düzenler.
+const EXPAND_PROMPT = (language) => [
+  'Sen kısa eğitici videolar için konu planlayan bir asistansın. Kullanıcı 1-2 satırlık bir konu yazar; sen bunu 15-60 saniyelik bir videoda anlatılabilecek bir kapsama açarsın.',
+  `- "summary": videonun ana fikri, tek ve akıcı bir ${langName(language)} cümle.`,
+  langOf(language) === 'en' ? '- "summary" ve "points" alanlarını YALNIZCA İngilizce (English) yaz.' : null,
+  '- "points": videoda sırayla anlatılacak 3-5 ana nokta. Her biri kısa, somut ve tek cümle olsun; aynı şeyi tekrar etme.',
+  '- Konunun dışına çıkma, kullanıcının sorduğu şeye odaklan. Bilgiler doğru olsun; emin olmadığın ayrıntıyı yazma.',
+  '- Gerçek kişi, marka veya telifli içerik kullanma.',
+  'YALNIZCA şu şemada geçerli bir JSON döndür, başka hiçbir metin ekleme:\n{ "summary": "...", "points": ["...", "...", "..."] }',
+].filter(Boolean).join('\n');
+
+function validateBrief(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('JSON bir nesne değil');
+  const summary = typeof o.summary === 'string' ? o.summary.trim().replace(/\s+/g, ' ') : '';
+  if (wordCount(summary) < 4) throw new Error('"summary" tam bir cümle olmalı');
+  const points = Array.isArray(o.points) ? o.points.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim().replace(/\s+/g, ' ').slice(0, 200)) : [];
+  if (points.length < 3) throw new Error('"points" en az 3 madde içermeli');
+  return { brief: { summary: summary.slice(0, 300), points: points.slice(0, 5) } };
+}
+
+function expandTopic({ topic, language = 'tr' }, opts) {
+  return requestJson([{ role: 'system', content: EXPAND_PROMPT(language) }, { role: 'user', content: `Konu: ${topic}` }], validateBrief, opts);
+}
+
+// Panelde gösterilen ve senaryoya giden düz metin
+function briefText(brief) {
+  return [brief.summary, ...brief.points.map((p) => `- ${p}`)].join('\n');
+}
+
+// Düzeltmede değiştirilebilen tasarım alanları (LLM'e açıklama olarak verilir)
+const DESIGN_DOC = {
+  style: '"sade" veya "sinematik" (görsel stil)',
+  quality: '"auto" (stile göre), "standard" (sade derinlik), "cinematic" (sinematik 2.5D), "premium" (en yüksek 2.5D derinlik ve ışık) veya "classic" (eski düz 2D çizim)',
+  format: '"dikey" (9:16), "yatay" (16:9) veya "kare" (1:1)',
+  secondLine: 'true/false — altyazının altında kısa açıklama satırı',
+  uiDetails: 'true/false — köşede REC işareti, zaman damgası, ince ilerleme çubuğu (yalnızca sinematik)',
+  characters: 'true/false — karakterleri göster/gizle',
+  subtitleScale: '0.7-1.6 arası sayı — altyazı boyutu (1 = normal)',
+  darkness: '0-1 arası sayı — arka planın koyuluğu',
+  grain: '0-1 arası sayı — film greni (0 = kapalı)',
+  vignette: '0-1 arası sayı — kenar karartma (0 = kapalı)',
+  pixel: '0-1 arası sayı — piksel/halftone deseni (0 = kapalı)',
+};
+
+// Mevcut senaryoyu LLM'e gönderilecek şemaya çevirir
+function toLlmScript(current) {
+  return {
+    title: current.title,
+    plan: current.plan || legacyPlan(current),
+    scenes: current.scenes.map((sc) => {
+      const o = { seconds: sc.seconds, narration: sc.text };
+      if (sc.note) o.note = sc.note;
+      o.motion = sc.motion || 'static';
+      o.character_pose = sc.pose || 'talk';
+      if (sc.hand_pose) o.hand_pose = sc.hand_pose;
+      if (sc.manken) o.manken = sc.manken;
+      if (sc.sfx) o.sfx = sc.sfx;
+      if (sc.location) o.location = sc.location;
+      return o;
+    }),
+  };
+}
+
+function buildReviseMessages({ topic, brief, audience, duration, current, design, request, characters = null }) {
+  const docs = DESIGN_KEYS.map((k) => `- ${k}: ${DESIGN_DOC[k]}`).join('\n');
+  const kidRule = audience === 'Çocuk' ? '\nKitle "Çocuk" olduğu için style her zaman "sade" kalır; secondLine ve uiDetails false kalır.' : '';
+  return [
+    {
+      role: 'system',
+      content:
+        buildSystemPrompt({ audience, duration, style: design.style, format: design.format, language: design.language, characters }) +
+        `\n\nŞimdi mevcut bir videoyu kullanıcının isteğine göre güncelleyeceksin. Önce isteğin türüne karar ver ve "scope" alanına yaz:
+- İstek yalnızca görünümle ilgiliyse (renkler, arka plan, mekânlar, karakterler, koyuluk, altyazı boyutu, stil, format, efektler, kamera hareketi, açıklama satırı, REC/arayüz detayları) scope = "tasarim". Bu durumda sahnelerin "narration", "note" ve "seconds" alanlarını AYNEN koru; yalnızca "plan", "design", "motion", "character_pose", "hand_pose", "manken" ve "location" alanlarını değiştir.
+- İstek metinle, bilgiyle veya sahne süreleriyle ilgiliyse scope = "icerik".
+- İkisi birden istenmişse scope = "ikisi".
+Renk isteklerinde "plan.palette" değiştir (örn. "mavi yap" → mavi tonlar). Karakter isteklerinde "plan.characters", arka plan motifi isteklerinde "plan.background" değiştir.
+"plan" ve "design" içinde yalnızca istekte geçen alanları değiştir; istenmeyen tüm alanları mevcut değerleriyle AYNEN bırak (örn. format değişirken uiDetails değişmez).
+"daha koyu", "daha büyük" gibi göreli isteklerde ilgili sayıyı mevcut değerden belirgin şekilde (en az 0.2) değiştir. Bir sahneyi uzatırsan diğerlerini kısaltarak toplamı ${duration} saniyede tut.
+"design" alanları:
+${docs}${kidRule}
+YALNIZCA şu şemada geçerli bir JSON döndür:
+{ "scope": "tasarim|icerik|ikisi", "title": "...", "plan": { ... }, "scenes": [ ${sceneSchema(audience, characters)} ], "design": { ... } }`,
+    },
+    {
+      role: 'user',
+      content: `${topicText(topic, brief)}\nMevcut video JSON:\n${JSON.stringify({ ...toLlmScript(current), design })}\n\nDeğişiklik isteği: ${request}`,
+    },
+  ];
+}
+
+// --- Doğrulama ---------------------------------------------------------------
+
+function extractJson(raw) {
+  if (typeof raw !== 'string') throw new Error('Boş yanıt');
+  // Bazı modeller yanıttan önce <think>…</think> içinde düşünce metni yazar; onu atla.
+  let s = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^[\s\S]*<\/think>/i, '');
+  s = s.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  const start = s.indexOf('{');
+  const end = s.lastIndexOf('}');
+  if (start === -1 || end <= start) throw new Error('Yanıtta JSON bulunamadı');
+  const body = s.slice(start, end + 1);
+  try {
+    return JSON.parse(body);
+  } catch (e) {
+    // Modellerin sık yaptığı küçük biçim hataları: sondaki virgül ("a": 1,}) ve // yorum satırları. Onarılamazsa ilk hata kalır.
+    try { return JSON.parse(repairJson(body)); } catch { throw e; }
+  }
+}
+
+// Dizgelerin dışındaki küçük biçim hatalarını onarır (dizge içeriğine dokunmaz):
+// sondaki virgül, // yorumları ve unutulmuş kapanış parantezleri. Sık görülen örnek: sahnenin "location"
+// nesnesi kapanıp sahne kapanmadan sonraki sahneye geçilmesi: ... "time_of_day": "öğle" }, { "seconds": ...
+function repairJson(text) {
+  let out = '';
+  let inStr = false;
+  const stack = [];
+  const next = (i) => { let j = i; while (/\s/.test(text[j] || '')) j++; return text[j]; };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inStr) {
+      out += c;
+      if (c === '\\') { out += text[++i] ?? ''; continue; }
+      if (c === '"') inStr = false;
+      continue;
+    }
+    if (c === '"') { inStr = true; out += c; continue; }
+    if (c === '/' && text[i + 1] === '/') { while (i < text.length && text[i] !== '\n') i++; continue; }
+    if (c === '{' || c === '[') { stack.push(c); out += c; continue; }
+    if (c === '}') {
+      if (stack.at(-1) === '[') { out += ']'; stack.pop(); }
+      stack.pop(); out += c;
+      if (!stack.length) break; // kök nesne kapandı: sonrasındaki fazladan "] }" atılır
+      continue;
+    }
+    if (c === ']') {
+      while (stack.at(-1) === '{' && stack.length > 1) { out += '}'; stack.pop(); }
+      if (stack.at(-1) === '[') { stack.pop(); out += c; }
+      continue; // açık dizi yokken gelen "]" fazladır
+    }
+    if (c === ',') {
+      const n = next(i + 1);
+      if (n === '}' || n === ']') continue; // sondaki virgül
+      // Nesnenin içinde virgülden sonra anahtar yerine yeni bir nesne: önceki nesne kapanmamış
+      if (n === '{' && stack.at(-1) === '{') { out += '}'; stack.pop(); }
+    }
+    out += c;
+  }
+  while (stack.length) out += stack.pop() === '{' ? '}' : ']';
+  return out;
+}
+
+// Sahne sürelerini [alt sınır, MAX_SCENE] aralığında tutup toplamı hedefe eşitler.
+// mins: her sahnenin metnine yetecek en kısa süre.
+function fitDurations(secs, target, mins = secs.map(() => MIN_SCENE)) {
+  const lo = mins.map((m) => Math.max(MIN_SCENE, m));
+  const out = secs.map((s, i) => Math.min(MAX_SCENE, Math.max(lo[i], Math.round(s))));
+  let sum = out.reduce((a, b) => a + b, 0);
+  while (sum > target) {
+    let idx = -1;
+    for (let i = 0; i < out.length; i++) if (out[i] > lo[i] && (idx === -1 || out[i] - lo[i] > out[idx] - lo[idx])) idx = i;
+    if (idx === -1) break;
+    out[idx]--; sum--;
+  }
+  while (sum < target) {
+    let idx = -1;
+    for (let i = 0; i < out.length; i++) if (out[i] < MAX_SCENE && (idx === -1 || out[i] < out[idx])) idx = i;
+    if (idx === -1) break;
+    out[idx]++; sum++;
+  }
+  return sum === target ? out : null;
+}
+
+const SENTENCE_END = /[.!?…]["”'»)]*$/;
+
+// Tam cümle kontrolü: en az birkaç kelime ve noktalama ile biten
+function isFullSentence(text) {
+  return wordCount(text) >= MIN_SENTENCE_WORDS && SENTENCE_END.test(String(text).trim());
+}
+
+// Tasarım planı. strict: eksikse hata (yeni senaryo); değilse eksik alanlar fallback'ten alınır (düzeltme).
+function validatePlan(plan, { strict = true, fallback = null } = {}) {
+  const fb = fallback || {};
+  if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
+    if (strict) throw new Error('"plan" eksik');
+    return fb;
+  }
+  const mood = typeof plan.mood === 'string' && plan.mood.trim() ? plan.mood.trim().slice(0, 40) : fb.mood;
+  let palette = Array.isArray(plan.palette) ? [...new Set(plan.palette.map(normHex).filter(Boolean))].slice(0, 5) : [];
+  if (palette.length < 3) {
+    if (strict) throw new Error('"plan.palette" 3-5 geçerli #rrggbb renk içermeli');
+    palette = fb.palette;
+  }
+  let characters = Array.isArray(plan.characters) ? [...new Set(plan.characters.map(matchCharacter).filter(Boolean))].slice(0, 4) : [];
+  if (!characters.length) {
+    if (strict) throw new Error(`"plan.characters" listeden en az bir karakter içermeli (${Object.keys(CHARACTERS).join(', ')})`);
+    characters = fb.characters;
+  }
+  let background = matchBackground(plan.background);
+  if (!background) {
+    if (strict) throw new Error(`"plan.background" şunlardan biri olmalı: ${Object.keys(BACKGROUNDS).join(', ')}`);
+    background = fb.background;
+  }
+  return { mood: mood || 'merak uyandıran', palette, characters, background };
+}
+
+// Eski (plansız) senaryolar için yaklaşık plan: sahne renklerinden
+function legacyPlan(script) {
+  const cols = [...new Set((script.scenes || []).flatMap((s) => [s.background, s.color]).map(normHex).filter(Boolean))].slice(0, 5);
+  return {
+    mood: 'merak uyandıran',
+    palette: cols.length >= 3 ? cols : MOOD_PALETTES[moodKey('merak')],
+    characters: ['ogretmen'],
+    background: 'gokyuzu',
+  };
+}
+
+// requireLocation: LLM çıktısında "location" zorunludur; storyboard'da (eski videolar) varsa ve geçerliyse taşınır.
+function validateScene(sc, i, audience, { requireLocation = false } = {}) {
+  const where = `${i + 1}. sahne`;
+  if (!sc || typeof sc !== 'object') throw new Error(`${where} geçersiz`);
+  // Eksik/geçersiz süre senaryoyu düşürmez: süreler zaten metne göre fitScenesToDuration'da yeniden dağıtılır.
+  const n = Number(sc.seconds);
+  const seconds = Number.isFinite(n) && n > 0 ? n : 5;
+  const raw = typeof sc.narration === 'string' && sc.narration.trim() ? sc.narration : sc.text;
+  if (typeof raw !== 'string' || !raw.trim()) throw new Error(`${where}: "narration" eksik`);
+  const text = raw.trim().replace(/\s+/g, ' ');
+  if (!isFullSentence(text)) throw new Error(`${where}: "narration" tam bir cümle değil ("${text.slice(0, 60)}"); en az ${MIN_SENTENCE_WORDS} kelimelik, noktalama ile biten bir cümle yaz`);
+  const out = {
+    seconds,
+    text,
+    motion: MOTIONS.includes(sc.motion) ? sc.motion : MOTIONS[i % 3],
+    pose: POSES.includes(sc.character_pose) ? sc.character_pose : POSES.includes(sc.pose) ? sc.pose : 'talk',
+  };
+  // El/kol hareketi (2.5D rig): yalnızca bilinen değerler; yoksa çizimde pozdan türetilir
+  if (RIG.HAND_POSE_IDS.includes(sc.hand_pose)) out.hand_pose = sc.hand_pose;
+  // Seçilen mankenler: yalnızca biçim temizlenir; kimlik ve pozlar sunucuda seçilen karakterlere göre denetlenir
+  const manken = cleanSceneManken(sc.manken);
+  if (manken.length) out.manken = manken;
+  // Ses efekti: yalnızca assets/sfx dosyası ya da üretilebilen bir efekt adı kabul edilir; uydurma etiket atılır.
+  if (typeof sc.sfx === 'string' && sc.sfx.trim()) {
+    const tag = sc.sfx.trim().toLowerCase().replace(/\.(mp3|wav|ogg|m4a)$/, '');
+    if (availableSfxTags().includes(tag)) out.sfx = tag;
+  }
+  if (wantsNotes(audience) && typeof sc.note === 'string' && sc.note.trim()) out.note = sc.note.trim().split(/\s+/).slice(0, MAX_NOTE_WORDS).join(' ');
+  if (requireLocation) out.location = LOC.normalizeLocation(sc.location, where, { strict: true });
+  else if (sc.location) {
+    try { out.location = LOC.normalizeLocation(sc.location, where); } catch { /* geçersiz mekân atlanır: sahne temel arka planda kalır */ }
+  }
+  return out;
+}
+
+// Mekânlı sahne listesi: aynı mekânın adı/ışığı tek, 3-5 farklı mekân, ardışık tekrar yok
+// min: süreye göre en az mekân sayısı (LOC.minLocationsFor: 15→2, 30→3, 45→4, 60→5); verilmezse genel alt sınır
+const withLocationRules = (scenes, min) => LOC.validateLocationPlan(LOC.canonicalize(scenes), min ? { min } : undefined);
+const minLocations = (duration, scenes) => LOC.minLocationsFor(duration, scenes ? scenes.length : Infinity);
+
+// Süreleri metne göre ayarlar: her sahne en az kelime/3 saniye sürer, toplam seçilen süreye eşittir.
+function fitScenesToDuration(scenes, duration) {
+  let mins = scenes.map((s) => Math.ceil(wordCount(s.text) / WORDS_PER_SEC.max));
+  const tooLong = mins.findIndex((m) => m > MAX_SCENE);
+  if (tooLong !== -1) throw new Error(`${tooLong + 1}. sahnenin metni tek sahneye sığmıyor (${wordCount(scenes[tooLong].text)} kelime; bir sahneye en fazla ${MAX_SCENE * WORDS_PER_SEC.max} kelime sığar). Metni kısalt veya iki sahneye böl`);
+  const total = (m) => m.reduce((a, b) => a + Math.max(MIN_SCENE, b), 0);
+  const words = scenes.reduce((a, s) => a + wordCount(s.text), 0);
+  // Toplam metin süreye sığıyorsa sahne başına yukarı yuvarlama yüzünden reddetme (ör. 43 kelime / 15 sn):
+  // alt sınırlar en yakın tam sayıya yuvarlanır; gerçek zamanlama zaten sesin uzunluğuna göre yapılır.
+  if (total(mins) > duration && words <= duration * WORDS_PER_SEC.max) mins = scenes.map((s) => Math.round(wordCount(s.text) / WORDS_PER_SEC.max));
+  if (total(mins) > duration) {
+    throw new Error(`Metin süreye sığmıyor: toplam ${words} kelime var, ${duration} saniyeye en fazla ${duration * WORDS_PER_SEC.max} kelime sığar. Cümleleri kısalt`);
+  }
+  const fitted = fitDurations(scenes.map((s) => s.seconds), duration, mins);
+  if (!fitted) throw new Error(`${scenes.length} sahne ile toplam ${duration} saniye, sahne başına ${MIN_SCENE}-${MAX_SCENE} sn kuralıyla sağlanamıyor`);
+  scenes.forEach((s, i) => (s.seconds = fitted[i]));
+  return scenes;
+}
+
+// Geçerliyse temizlenmiş senaryoyu döndürür, değilse hata fırlatır.
+// sceneCount: stil profilinin hedefi; yalnızca istemde istenir, senaryo bu yüzden reddedilmez (model tam sayıyı
+// çoğu zaman tutturamaz; sahne başına 3-10 sn kuralı yine geçerlidir).
+// Metin süreye sığmazsa hata e.textPlan taşır: senaryonun geri kalanı geçerlidir, createScript metni kısaltır.
+function validateScript(data, duration, audience = DEFAULT_AUDIENCE, { sceneCount = null } = {}) {
+  void sceneCount;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('JSON bir nesne değil');
+  if (typeof data.title !== 'string' || !data.title.trim()) throw new Error('"title" eksik');
+  const plan = validatePlan(data.plan);
+  if (!Array.isArray(data.scenes) || data.scenes.length === 0) throw new Error('"scenes" listesi eksik');
+  const title = data.title.trim().slice(0, 120);
+  const valid = data.scenes.map((sc, i) => validateScene(sc, i, audience, { requireLocation: true }));
+  let fitted;
+  try {
+    fitted = fitScenesToDuration(valid.map((s) => ({ ...s })), duration);
+  } catch (e) {
+    if (/sığmıyor/.test(e.message)) e.textPlan = { title, plan, scenes: valid, duration };
+    throw e;
+  }
+  try {
+    return { title, plan, scenes: withLocationRules(fitted, minLocations(duration, fitted)) };
+  } catch (e) {
+    // only the order / count of places is wrong: the rest of the script is valid and can be kept (repairLocations)
+    e.locationPlan = { title, plan, scenes: fitted, duration };
+    throw e;
+  }
+}
+
+// The script is valid except for its locations (same place in two consecutive scenes, or not 3-5 places):
+// the LLM gets the scenes (text unchanged) and returns only a new location for each scene. Narration, timing
+// and design are not touched, so a correct script is not thrown away for this one rule.
+const REPAIR_ATTEMPTS = 3;
+async function repairLocations(draft, reason, { chat = nvidiaChat, log = console } = {}) {
+  const list = draft.scenes.map((s, i) => `${i + 1}. "${s.text}" → ${JSON.stringify(s.location)}`).join('\n');
+  const n = draft.scenes.length;
+  const min = draft.duration ? minLocations(draft.duration, draft.scenes) : LOC.MIN_LOCATIONS;
+  const messages = [
+    { role: 'system', content: ['Eğitici bir videonun sahne mekânlarını düzelten bir asistansın. Yalnızca JSON döndür.', ...locationRules(min)].join('\n') },
+    { role: 'user', content: [
+      `Sahneler ve şu anki mekânları:\n${list}`,
+      '',
+      `Sorun: ${reason}.`,
+      `Anlatıma dokunmadan mekânları kurallara göre yeniden dağıt: TAM OLARAK ${n} öğe (her sahneye bir mekân, sırayla), en az ${min} en fazla ${LOC.MAX_LOCATIONS} farklı "id", art arda iki öğe asla aynı "id" değil. Gerekirse konuya uyan yeni bir mekân ekle.`,
+      `Yalnızca şunu döndür: { "locations": [ ${Array.from({ length: n }, (_, i) => `<${i + 1}. sahnenin mekânı>`).join(', ')} ] }; her mekân { "id", "name", "props", "lighting", "time_of_day" }.`,
+    ].join('\n') },
+  ];
+  const r = await requestJson(messages, (o) => {
+    if (!o || !Array.isArray(o.locations) || o.locations.length !== draft.scenes.length) throw new Error(`"locations" listesi ${draft.scenes.length} öğe olmalı`);
+    const scenes = draft.scenes.map((s, i) => ({ ...s, location: LOC.normalizeLocation({ description: s.location.description, ...o.locations[i] }, `${i + 1}. sahne`, { strict: true }) }));
+    return { script: { ...draft, scenes: withLocationRules(scenes, min) } };
+  }, { chat, log, maxAttempts: REPAIR_ATTEMPTS });
+  log.warn?.('[senaryo] mekânlar ayrıca düzeltildi');
+  return r;
+}
+
+// --- API çağrısı -------------------------------------------------------------
+
+async function nvidiaChat(messages) {
+  const key = process.env.NVIDIA_API_KEY;
+  if (!key) throw Object.assign(new Error('NVIDIA_API_KEY .env dosyasında tanımlı değil.'), { userMessage: 'API anahtarı girilmemiş. Ayarlar > Yapay zekâ modeli bölümünden anahtarı girin.' });
+  const base = (process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/$/, '');
+  const model = process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-bolt-e4b';
+  const res = await fetch(`${base}/chat/completions`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      model, messages, temperature: 0.6, top_p: 0.9, max_tokens: 3072, stream: false,
+      // "Düşünme" modunu kapatır: daha hızlı ve doğrudan JSON yanıt (.env'de NVIDIA_THINKING=true ile açılır)
+      ...(process.env.NVIDIA_THINKING === 'true' ? {} : { chat_template_kwargs: { enable_thinking: false } }),
+    }),
+    signal: AbortSignal.timeout(90_000),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    const err = new Error(`NVIDIA API hatası ${res.status}: ${body.slice(0, 300)}`);
+    err.userMessage =
+      res.status === 401 || res.status === 403
+        ? 'API anahtarı geçersiz görünüyor. Ayarlar > Yapay zekâ modeli bölümünden anahtarı kontrol edin.'
+        : res.status === 404
+          ? 'Seçili model bulunamadı. Ayarlar > Yapay zekâ modeli bölümünden model adını kontrol edin.'
+          : res.status === 429
+            ? 'Senaryo servisi şu an yoğun (istek sınırı). Lütfen bir dakika sonra tekrar deneyin.'
+            : 'Senaryo servisine ulaşılamadı. Lütfen biraz sonra tekrar deneyin.';
+    throw err;
+  }
+  const text = await res.text();
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    // ör. API adresi yerine bir web sayfası (build.nvidia.com) girilmiş: HTML döner
+    throw Object.assign(new Error(`NVIDIA API JSON yerine başka bir yanıt döndürdü (${base}): ${text.slice(0, 80)}`), {
+      userMessage: 'Senaryo servisi beklenmeyen bir yanıt verdi (JSON yerine web sayfası). Ayarlar > Yapay zekâ modeli > Gelişmiş bölümündeki API adresini kontrol edin; boş bırakırsanız varsayılan adres kullanılır.',
+    });
+  }
+  return json?.choices?.[0]?.message?.content ?? '';
+}
+
+// LLM'den yanıt ister; doğrulanamazsa hatayı söyleyerek bir kez daha ister.
+// maxAttempts: first request + retries (creation: 2; revision: 3 = at most 2 re-asks)
+const ATTEMPT_WORDS = { 2: 'iki', 3: 'üç' };
+// stopOnLocations: a reply whose only problem is its locations (e.locationPlan) ends the loop at once, so the
+// caller can ask for the locations alone (createScript: 1 script request + at most 3 location requests).
+async function requestJson(messages, validate, { chat = nvidiaChat, log = console, maxAttempts = 2, stopOnLocations = false } = {}) {
+  let lastError;
+  let msgs = messages;
+  let used = 0;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const raw = await chat(msgs);
+    used = attempt;
+    try {
+      return { ...validate(extractJson(raw)), attempts: attempt };
+    } catch (e) {
+      lastError = e;
+      log.warn?.(`[senaryo] ${attempt}. deneme geçersiz: ${e.message}`);
+      if (stopOnLocations && (e.locationPlan || e.textPlan)) break;
+      msgs = [
+        ...messages,
+        { role: 'assistant', content: String(raw).slice(0, 6000) },
+        { role: 'user', content: `Bu yanıt geçersiz: ${e.message}. Lütfen YALNIZCA şemaya uyan geçerli JSON döndür.` },
+      ];
+    }
+  }
+  const err = new Error(`Geçersiz JSON (${maxAttempts} deneme): ${lastError?.message}`);
+  err.lastError = lastError;
+  err.attempts = used;
+  err.userMessage = `Senaryo oluşturulamadı: yapay zekâ ${ATTEMPT_WORDS[maxAttempts] || maxAttempts} denemede de geçerli bir yanıt vermedi. Lütfen konuyu biraz farklı yazıp tekrar deneyin.`;
+  throw err;
+}
+
+// Düzeltme yanıtını uygular. Tasarım isteğinde anlatım metni, açıklamalar ve süreler korunur.
+function applyRevision(resp, { current, design, audience, duration }) {
+  if (!resp || typeof resp !== 'object' || Array.isArray(resp)) throw new Error('JSON bir nesne değil');
+  const respDesign = resp.design && typeof resp.design === 'object' ? { ...resp.design } : {};
+  // Ses ayarlarını yalnızca açık ses komutları değiştirir (sunucu tarafında), yapay zekâ değil.
+  // Dil de değişmez: videonun dili oluşturulurken seçilir.
+  for (const k of ['narration', 'sfx', 'voice', 'language', 'engine']) delete respDesign[k];
+  // Stil değişiyorsa koyuluk ve efektler yeni stilin varsayılanlarından başlar (açıkça istenmedikçe).
+  const base = { ...design };
+  if (respDesign.style && respDesign.style !== design.style) {
+    for (const k of ['darkness', 'grain', 'vignette', 'pixel', 'characters']) delete base[k];
+  }
+  const newDesign = normalizeDesign({ ...base, ...respDesign }, audience);
+  const curPlan = current.plan || legacyPlan(current);
+  // Plan alanları ayrı ayrı: geçerli gelen alan değişir, gelmeyen veya bozuk olan korunur.
+  const plan = validatePlan(resp.plan, { strict: false, fallback: curPlan });
+
+  const scope = ['tasarim', 'icerik', 'ikisi'].includes(resp.scope) ? resp.scope : Array.isArray(resp.scenes) ? 'ikisi' : 'tasarim';
+  let script;
+  if (scope === 'tasarim') {
+    const rs = Array.isArray(resp.scenes) ? resp.scenes : [];
+    script = {
+      title: current.title,
+      plan,
+      scenes: current.scenes.map((sc, i) => {
+        const r = rs[i] && typeof rs[i] === 'object' ? rs[i] : {};
+        const out = { ...sc }; // text, note, seconds aynen kalır
+        if (MOTIONS.includes(r.motion)) out.motion = r.motion;
+        if (POSES.includes(r.character_pose)) out.pose = r.character_pose;
+        if (RIG.HAND_POSE_IDS.includes(r.hand_pose)) out.hand_pose = r.hand_pose;
+        if (cleanSceneManken(r.manken).length) out.manken = cleanSceneManken(r.manken);
+        if (r.location) {
+          try { out.location = LOC.normalizeLocation(r.location, `${i + 1}. sahne`); } catch { /* geçersiz: mevcut mekân kalır */ }
+        }
+        return out;
+      }),
+    };
+    // Mekân isteği kuralları bozuyorsa (ardışık aynı mekân, 3-5 dışı) mekânlar eski hâlinde kalır
+    if (script.scenes.some((s, i) => s.location !== current.scenes[i].location)) {
+      try { script.scenes = withLocationRules(script.scenes); } catch { script.scenes = script.scenes.map((s, i) => ({ ...s, location: current.scenes[i].location })); }
+    }
+  } else {
+    if (!Array.isArray(resp.scenes) || !resp.scenes.length) throw new Error('"scenes" listesi eksik');
+    const title = typeof resp.title === 'string' && resp.title.trim() ? resp.title.trim().slice(0, 120) : current.title;
+    script = { title, plan, scenes: withLocationRules(fitScenesToDuration(resp.scenes.map((sc, i) => validateScene(sc, i, audience, { requireLocation: true })), duration)) };
+  }
+  return { script, design: newDesign, scope };
+}
+
+// "Yeniden çiz" with a note: the LLM rewrites one place of this video from the user's note (the id stays).
+// Returns { description, props, lighting, time_of_day, motif }; validated like a scene location.
+async function reviseLocation({ location, motif, note, topic, texts = [] }, opts = {}) {
+  const messages = [
+    { role: 'system', content: [
+      'Eğitici bir videonun tek bir mekânını kullanıcının notuna göre yeniden tanımlayan bir asistansın. Yalnızca JSON döndür.',
+      `- "background": çizimin temeli, yalnızca şu listeden: ${backgroundList()}.`,
+      '- "description": mekânın tek cümlelik tarifi (8-30 kelime); videonun konusunu ve sahnelerin anlatımını yansıtsın. Yüz, insan ya da karakter yok.',
+      `- "props": 0-${LOC.MAX_PROPS} nesne, YALNIZCA şu listeden: ${propList()}. Konu dışı nesne ekleme.`,
+      `- "lighting": ${Object.values(LOC.LIGHTINGS).map((l) => l.label).join(', ')}. "time_of_day": ${Object.values(LOC.TIMES).map((l) => l.label).join(', ')}.`,
+      'Notta istenmeyen alanları olduğu gibi bırak.',
+    ].join('\n') },
+    { role: 'user', content: [
+      `Videonun konusu: ${topic || '-'}`,
+      texts.length ? `Bu mekândaki sahnelerin anlatımı: ${texts.map((t) => `"${t}"`).join(' ')}` : null,
+      `Mekânın şu anki tanımı: ${JSON.stringify({ background: motif, ...location })}`,
+      `Kullanıcının notu: ${note}`,
+      'Döndür: { "background": "...", "description": "...", "props": ["..."], "lighting": "...", "time_of_day": "..." }',
+    ].filter(Boolean).join('\n') },
+  ];
+  const r = await requestJson(messages, (o) => {
+    if (!o || typeof o !== 'object') throw new Error('JSON bir nesne değil');
+    const loc = LOC.normalizeLocation({ ...location, ...o, id: location.id, name: location.name }, 'mekân', { strict: true });
+    return { location: { description: loc.description, props: loc.props, lighting: loc.lighting, time_of_day: loc.time_of_day, motif: BACKGROUNDS[o.background] ? o.background : motif } };
+  }, { ...opts, maxAttempts: 2 });
+  return r.location;
+}
+
+// Süreye sığmayan metni sığdırır; sahnelerin mekânı, hareketi ve sırası korunur. Sırayla:
+//   1) yapay zekâ: "şu sahneleri kısalt, hedef X kelime" (shortenNarration, en fazla 2 deneme)
+//   2) kod: uzun sahnelerin son cümleleri çıkarılır (her sahnede en az bir tam cümle kalır)
+//   3) kod: hâlâ uzun sahneler kelime sınırında kesilip noktayla bitirilir (son çare)
+// Hedef: Türkçe süre × 2,5 × 0,9 kelime (İngilizce süre × 2,5); her sahne en fazla 3 kelime/sn × 10 sn.
+const sentencesOf = (t) => String(t).match(/[^.!?…]+[.!?…]+["'”»)]*|\S[^.!?…]*$/g)?.map((x) => x.trim()).filter(Boolean) || [String(t)];
+function trimToWords(scenes, total) {
+  const out = scenes.map((s) => ({ ...s, parts: sentencesOf(s.text) }));
+  const count = () => out.reduce((a, s) => a + wordCount(s.parts.join(' ')), 0);
+  const perScene = MAX_SCENE * WORDS_PER_SEC.max;
+  // 1) son cümleleri çıkar: en uzun (birden çok cümleli) sahneden başla
+  for (;;) {
+    const over = count() > total || out.some((s) => wordCount(s.parts.join(' ')) > perScene);
+    if (!over) break;
+    const cand = out.filter((s) => s.parts.length > 1).sort((a, b) => wordCount(b.parts.join(' ')) - wordCount(a.parts.join(' ')))[0];
+    if (!cand) break;
+    cand.parts.pop();
+  }
+  // 2) hâlâ uzunsa: en uzun sahneyi kelime sınırında kısalt (en az MIN_SENTENCE_WORDS kelime)
+  let guard = 500;
+  while ((count() > total || out.some((s) => wordCount(s.parts.join(' ')) > perScene)) && guard-- > 0) {
+    const s = [...out].sort((a, b) => wordCount(b.parts.join(' ')) - wordCount(a.parts.join(' ')))[0];
+    const w = s.parts.join(' ').split(/\s+/);
+    if (w.length <= MIN_SENTENCE_WORDS) break;
+    s.parts = [`${w.slice(0, w.length - 1).join(' ').replace(/[,;:–-]+$/, '')}.`];
+  }
+  return out.map(({ parts, ...s }) => ({ ...s, text: parts.join(' ') }));
+}
+async function fitTextToDuration(scenes, duration, opts = {}) {
+  const total = targetWords(duration, opts.language) || Math.round(duration * TR_WPS);
+  try {
+    const r = await shortenNarration({ scenes }, { duration, targetWords: total, language: opts.language || 'tr' }, { chat: opts.chat, log: opts.log || console });
+    opts.log?.warn?.('[senaryo] metin süreye sığmadığı için yapay zekâya kısaltıldı');
+    return r.script.scenes;
+  } catch (err) {
+    opts.log?.warn?.(`[senaryo] yapay zekâ metni kısaltamadı (${err.message}); fazla cümleler kodla çıkarılıyor`);
+  }
+  const trimmed = trimToWords(scenes, total);
+  return fitScenesToDuration(trimmed.map((s) => ({ ...s })), duration);
+}
+
+// --- Cümle yapısı düzeltmesi -------------------------------------------------------------------------
+// Senaryo geçerli olduktan sonra her cümle src/sentenceCheck.js ile (sezgisel) denetlenir. Başarısız cümlesi
+// olan sahneler için yapay zekâdan yalnızca o sahnelerin metni yeniden istenir (en fazla SENTENCE_FIX_ROUNDS tur).
+// Yeni metin süre kuralını (fitScenesToDuration) bozuyorsa o tur kabul edilmez. Hâlâ başarısız cümle varsa senaryo
+// reddedilmez; sonuç "sentenceCheck.warning" olarak döner (sunucu bunu videonun uyarılarına ekler).
+const SENTENCE_FIX_ROUNDS = 2;
+
+function sentenceFixMessages({ topic, language, scenes, failed, check }) {
+  const lang = langOf(language);
+  const list = failed.map((i) => {
+    const bad = check.results[i].sentences.filter((c) => !c.ok).map((c) => `"${c.text}" (${c.problems.join(', ')})`).join('; ');
+    return `- sahne ${i + 1} (yaklaşık ${wordCount(scenes[i].text)} kelime, ${scenes[i].seconds} sn): "${scenes[i].text}" → sorunlu: ${bad}`;
+  });
+  return [
+    {
+      role: 'system',
+      content: [
+        `Sen eğitici video senaryolarının seslendirme metnini düzelten bir editörsün. Metinler ${langName(language)}.`,
+        ...sentenceRules(language),
+        '- Anlamı ve bilgiyi koru, yeni bilgi ekleme. Her sahnenin kelime sayısı yaklaşık aynı kalsın (en fazla 3 kelime fazla); süre değişmez.',
+        lang === 'en' ? '- Write ONLY in English.' : '- YALNIZCA Türkçe yaz; İngilizce kelime kullanma.',
+        'Yanıtın yalnızca şu JSON olsun: {"fixes": [{"scene": <sahne numarası>, "narration": "düzeltilmiş metin"}]}',
+      ].join('\n'),
+    },
+    { role: 'user', content: `Konu: ${topic}\nTüm metin (bağlam):\n${scenes.map((s, i) => `${i + 1}. ${s.text}`).join('\n')}\n\nDüzeltilecek sahneler:\n${list.join('\n')}` },
+  ];
+}
+
+async function repairSentences(script, { topic, duration, language = 'tr' }, opts = {}) {
+  const lang = langOf(language);
+  let scenes = script.scenes;
+  let check = SENTENCE.checkScenes(scenes, lang);
+  const initialFailed = check.failedSentences;
+  let rounds = 0;
+  while (check.failed.length && rounds < SENTENCE_FIX_ROUNDS) {
+    rounds += 1;
+    const failed = check.failed;
+    try {
+      const { fixes } = await requestJson(sentenceFixMessages({ topic, language, scenes, failed, check }), (o) => {
+        if (!o || !Array.isArray(o.fixes)) throw new Error('"fixes" listesi yok');
+        const map = new Map();
+        for (const f of o.fixes) {
+          const i = Number(f && f.scene) - 1;
+          if (!failed.includes(i) || typeof f.narration !== 'string') continue;
+          const text = f.narration.trim().replace(/\s+/g, ' ');
+          if (!isFullSentence(text)) throw new Error(`${i + 1}. sahne: tam bir cümle değil`);
+          map.set(i, text);
+        }
+        if (!map.size) throw new Error('düzeltilen sahne yok');
+        const next = scenes.map((s, i) => (map.has(i) ? { ...s, text: map.get(i) } : s));
+        fitScenesToDuration(next.map((s) => ({ ...s })), duration); // süre kuralı aynen geçerli
+        return { fixes: next };
+      }, { ...opts, maxAttempts: 1 });
+      const fitted = fitScenesToDuration(fixes.map((s) => ({ ...s })), duration);
+      scenes = scenes.map((s, i) => ({ ...s, text: fitted[i].text, seconds: fitted[i].seconds }));
+    } catch (e) {
+      opts.log?.warn?.(`[senaryo] cümle düzeltmesi ${rounds}. tur kabul edilmedi: ${e.lastError ? e.lastError.message : e.message}`);
+    }
+    check = SENTENCE.checkScenes(scenes, lang);
+  }
+  const failedSentences = check.results.flatMap((r) => r.sentences.filter((c) => !c.ok).map((c) => ({ scene: r.scene + 1, text: c.text, problems: c.problems })));
+  const report = {
+    total: check.total, initialFailed, failed: failedSentences.length, rounds,
+    sentences: check.results.flatMap((r) => r.sentences.map((c) => ({ scene: r.scene + 1, text: c.text, words: c.words, hasVerb: c.hasVerb, hasSubject: c.hasSubject, ok: c.ok }))),
+    warning: failedSentences.length ? `${failedSentences.length} cümle tam cümle kuralına uymuyor olabilir (${failedSentences.map((f) => `sahne ${f.scene}: ${f.problems.join(', ')}`).join('; ')}).` : null,
+  };
+  if (report.warning) opts.log?.warn?.(`[senaryo] ${report.warning}`);
+  return { script: { ...script, scenes }, sentenceCheck: report };
+}
+
+async function createScript(params, opts = {}) {
+  const r = await createScriptDraft(params, opts);
+  const fixed = await repairSentences(r.script, params, opts);
+  return { ...r, script: fixed.script, sentenceCheck: fixed.sentenceCheck };
+}
+
+async function createScriptDraft(params, opts = {}) {
+  const audience = normalizeAudience(params.audience);
+  try {
+    return await requestJson(buildCreateMessages({ ...params, audience }), (o) => ({ script: validateScript(o, params.duration, audience, { sceneCount: params.sceneCount }) }), { maxAttempts: 3, ...opts, stopOnLocations: true });
+  } catch (e) {
+    let draft = e.lastError && (e.lastError.locationPlan || e.lastError.textPlan);
+    if (!draft) throw e;
+    let used = e.attempts || 1;
+    let reason = e.lastError.message;
+    if (e.lastError.textPlan) {
+      // Metin seçilen süreye sığmıyor: senaryo atılmaz, metin kısaltılır (önce yapay zekâ, olmazsa kod)
+      const scenes = await fitTextToDuration(draft.scenes, params.duration, { ...opts, language: params.language });
+      used += 1;
+      const min = minLocations(params.duration, scenes);
+      try {
+        return { script: { title: draft.title, plan: draft.plan, scenes: withLocationRules(scenes, min) }, attempts: used };
+      } catch (le) {
+        draft = { title: draft.title, plan: draft.plan, scenes, duration: params.duration };
+        reason = le.message;
+      }
+    }
+    // Mekânlar eksik/ardışık: senaryonun geri kalanı geçerli; yalnızca mekânlar en fazla 3 kez yeniden istenir
+    try {
+      const fixed = await repairLocations(draft, reason, opts);
+      const { duration: _d, ...script } = fixed.script;
+      return { ...fixed, script, attempts: used + fixed.attempts };
+    } catch { /* the LLM could not reorder the places either */ }
+    const min = minLocations(params.duration, draft.scenes);
+    const attempts = used + REPAIR_ATTEMPTS;
+    const { duration: _d, ...plain } = draft;
+    // keep the LLM's places, move only the scenes that repeat the previous place
+    const moved = LOC.separateRepeats(draft.scenes, { min });
+    if (moved) {
+      try {
+        const script = { ...plain, scenes: withLocationRules(moved, min) };
+        opts.log?.warn?.('[senaryo] mekânlar LLM mekânlarıyla, sahne sırası korunarak düzeltildi');
+        return { script, attempts };
+      } catch { /* too few places: distribute below */ }
+    }
+    // last resort: too few places after 4 tries → the code adds the missing ones; the video does not fail
+    const dist = LOC.distributeLocations(draft.scenes, { min });
+    if (!dist) throw e;
+    try {
+      const script = { ...plain, scenes: withLocationRules(dist.scenes, min) };
+      opts.log?.warn?.(`[senaryo] mekân sayısı tutturulamadı; ${dist.added.length} mekân kodla dağıtıldı (en az ${min})`);
+      return { script, attempts, locationFix: { min, added: dist.added.length, count: LOC.distinctLocations(script.scenes).length } };
+    } catch {
+      throw e;
+    }
+  }
+}
+
+// params: { topic, audience, duration, current (senaryo), design (mevcut tasarım), request }
+// The LLM gets the current script JSON and the request and must return only the updated JSON.
+// If the answer breaks the schema it is asked again at most twice (3 attempts in total).
+const REVISE_ATTEMPTS = 3;
+function reviseScript(params, opts = {}) {
+  return requestJson(buildReviseMessages(params), (o) => applyRevision(o, params), { ...opts, maxAttempts: REVISE_ATTEMPTS });
+}
+
+// Which scenes a revision touched: index list of scenes whose text, note, pose, motion or effect changed
+// (added scenes count as changed). Unchanged scenes keep their cached narration and are not redrawn from new data.
+// charactersChanged: the plan's cast changed (a character approval step must be passed again).
+function changedScenes(prev, next) {
+  const key = (s) => (s ? JSON.stringify([s.text, s.note || '', s.pose || '', s.hand_pose || '', s.motion || '', s.sfx || '', s.location ? JSON.stringify(s.location) : '']) : null);
+  const scenes = next.scenes.map((s, i) => (key(s) !== key(prev.scenes[i]) ? i : -1)).filter((i) => i >= 0);
+  const cast = (p) => JSON.stringify(((p && p.plan && p.plan.characters) || []).map((c) => String(c).toLocaleLowerCase('tr')).sort());
+  return { scenes, removed: Math.max(0, prev.scenes.length - next.scenes.length), charactersChanged: cast(prev) !== cast(next) };
+}
+
+// --- Storyboard ------------------------------------------------------------------------------------
+// The user edits scenes in the panel (text, note, motion, pose, order). Edited scenes are validated with the
+// same rules as LLM output and fitted to the chosen duration; errors carry a plain Turkish userMessage.
+function storyboardScript(current, edited, { audience, duration }) {
+  if (!Array.isArray(edited) || !edited.length) throw Object.assign(new Error('scenes missing'), { userMessage: 'En az bir sahne olmalı.' });
+  if (edited.length > 15) throw Object.assign(new Error('too many scenes'), { userMessage: 'En fazla 15 sahne olabilir.' });
+  try {
+    const scenes = edited.map((s, i) => validateScene({
+      seconds: Number(s && s.seconds) || 5,
+      narration: String((s && s.text) || '').slice(0, 400),
+      note: s && s.note,
+      motion: s && s.motion,
+      character_pose: s && s.pose,
+      hand_pose: s && s.hand_pose,
+      manken: s && s.manken,
+      sfx: s && s.sfx,
+      location: s && s.location,
+    }, i, audience));
+    return { title: current.title, plan: current.plan, scenes: fitScenesToDuration(scenes, duration) };
+  } catch (e) {
+    throw Object.assign(e, { userMessage: `Storyboard kaydedilemedi: ${e.message}.` });
+  }
+}
+
+// Topic ideas for the panel's first step: 6 short, concrete educational topics.
+const TOPICS_PROMPT = (language) => [
+  'Sen eğitici kısa videolar için konu öneren bir asistansın.',
+  `Verilen kitleye uygun, 15-60 saniyede anlatılabilecek, somut ve merak uyandıran 6 ${langOf(language) === 'en' ? 'İngilizce (English) yazılmış' : 'Türkçe'} konu öner.`,
+  'Başlangıç fikri verilmişse konular onunla ilgili olsun. Her konu en fazla 12 kelime olsun, soru biçiminde olabilir.',
+  'Yanıtın yalnızca şu JSON olsun: {"topics": ["...", "...", "...", "...", "...", "..."]}',
+].join('\n');
+function suggestTopics({ seed, audience, language = 'tr' }, opts) {
+  const validate = (o) => {
+    const list = Array.isArray(o && o.topics) ? o.topics.filter((t) => typeof t === 'string').map((t) => t.trim().replace(/\s+/g, ' ')).filter((t) => t.length >= 6 && t.length <= 120) : [];
+    const uniq = [...new Set(list)];
+    if (uniq.length < 3) throw new Error('"topics" en az 3 konu içermeli');
+    return { topics: uniq.slice(0, 6) };
+  };
+  const user = `Kitle: ${audience}\n${seed ? `Başlangıç fikri: ${seed}` : 'Başlangıç fikri yok; farklı alanlardan (bilim, doğa, tarih, günlük hayat) seç.'}`;
+  return requestJson([{ role: 'system', content: TOPICS_PROMPT(language) }, { role: 'user', content: user }], validate, opts);
+}
+
+// Rewrites one scene's narration with the LLM (a suggestion only; nothing is rendered).
+const SCENE_PROMPT = (language) => [
+  `Sen eğitici kısa videolar için ${langName(language)} senaryo yazan bir asistansın.`,
+  langOf(language) === 'en' ? 'Anlatımı ve açıklamayı YALNIZCA İngilizce (English) yaz.' : null,
+  'Sana videonun konusu, bütün sahnelerin metni ve yeniden yazılacak sahnenin numarası verilecek.',
+  'Yalnızca o sahne için yeni bir anlatım yaz: önceki ve sonraki sahneyle akıcı bağlansın, aynı bilgiyi tekrarlamasın.',
+  'Yanıtın yalnızca şu JSON olsun: {"narration": "tam ve noktalama ile biten cümle(ler)", "note": "en fazla 10 kelimelik kısa açıklama veya boş"}',
+].filter(Boolean).join('\n');
+function suggestScene({ topic, audience, scenes, index, hint, language = 'tr' }, opts) {
+  const sc = scenes[index];
+  const maxWords = Math.max(MIN_SENTENCE_WORDS + 2, Math.round(sc.seconds * WORDS_PER_SEC.max));
+  const minWords = Math.min(maxWords, Math.max(MIN_SENTENCE_WORDS, Math.round(sc.seconds * WORDS_PER_SEC.min)));
+  const user = [
+    `Konu: ${topic}`, `Kitle: ${audience}`,
+    'Sahneler:', ...scenes.map((s, i) => `${i + 1}. ${s.text}`),
+    `Yeniden yazılacak sahne: ${index + 1} (${sc.seconds} sn, ${minWords}-${maxWords} kelime)`,
+    hint ? `Kullanıcının isteği: ${hint}` : 'Kullanıcının özel bir isteği yok; daha açık ve ilgi çekici yaz.',
+  ].join('\n');
+  const validate = (o) => {
+    if (!o || typeof o !== 'object') throw new Error('JSON bir nesne değil');
+    const text = typeof o.narration === 'string' ? o.narration.trim().replace(/\s+/g, ' ') : '';
+    if (!isFullSentence(text)) throw new Error('"narration" tam bir cümle değil');
+    if (wordCount(text) > maxWords + 3) throw new Error(`"narration" çok uzun (${wordCount(text)} kelime, en fazla ${maxWords})`);
+    const note = typeof o.note === 'string' ? o.note.trim().split(/\s+/).slice(0, MAX_NOTE_WORDS).join(' ') : '';
+    return { text, note };
+  };
+  return requestJson([{ role: 'system', content: SCENE_PROMPT(language) }, { role: 'user', content: user }], validate, opts);
+}
+
+// Seslendirme seçilen süreye sığmadığında: şu sahnelerin metnini kısalt, toplam hedef kelime sayısı X.
+// Sahne başına hedef, sahnenin mevcut kelime payına göre dağıtılır; yalnızca hedefi aşan sahneler istenir.
+// Diğer sahneler (ve tüm sahnelerin mekânı, hareketi, notu) aynen kalır; süreler yeniden dağıtılır.
+const SHORTEN_PROMPT = (language) => [
+  `Sen eğitici kısa videoların ${langName(language)} anlatım metnini kısaltan bir asistansın.`,
+  'Seslendirme seçilen süreye sığmadı. Sana verilen sahnelerin metnini, anlamı ve akışı koruyarak, verilen kelime sınırına kısalt.',
+  'Her metin tam ve akıcı cümle(ler) olsun, nokta/soru işareti/ünlemle bitsin. Yeni bilgi ekleme.',
+  'ANLAMI KORU: sahnenin anahtar kavramlarını (konu kelimesi, sahnenin nesnesi/konusu; "Anahtar kavramlar" satırında verilir) mutlaka metinde tut; yalnızca dolgu kelimelerini (zarflar, tekrarlar, giriş kalıpları) at. Anlamı boşaltan, konusunu kaybeden kısaltma kabul edilmez.',
+  'Yanıtın yalnızca şu JSON olsun: {"scenes": [{"index": <sahne numarası>, "narration": "kısaltılmış metin"}]}',
+].join('\n');
+// Kısa sahneler (≤ SHORTEN_KEEP_WORDS kelime) kısaltma isteğine hiç girmez: bütçe tabanı (MIN_SENTENCE_WORDS) zaten
+// kendi uzunluklarına yakın olduğundan yapay zekâ onları 3 kelimeye indirip "tam cümle değil" hatası doğuruyordu.
+// Hedef kelime sayısı yalnızca kısaltılabilir sahnelere kalan paydan dağıtılır.
+// Doğrulama sahne başınadır: bozuk/çok uzun dönen sahne ORİJİNAL metniyle kalır, diğerlerinin kısaltması kabul edilir;
+// hiçbir sahne düzelmediyse tur reddedilir (requestJson yeniden dener).
+const SHORTEN_KEEP_WORDS = 5;
+function shortenNarration(script, { duration, language = 'tr', targetWords: total, audience = DEFAULT_AUDIENCE, topic = '' }, opts = {}) {
+  const topics = [topic, script.title].filter(Boolean);
+  const words = script.scenes.map((s) => wordCount(s.text));
+  const cand = script.scenes.map((s, i) => i).filter((i) => words[i] > SHORTEN_KEEP_WORDS);
+  const keptWords = words.reduce((a, w, i) => a + (cand.includes(i) ? 0 : w), 0);
+  const candSum = cand.reduce((a, i) => a + words[i], 0) || 1;
+  const pool = Math.max(0, total - keptWords);
+  const budget = words.map((w, i) => (cand.includes(i) ? Math.max(MIN_SENTENCE_WORDS + 2, Math.floor((w * pool) / candSum)) : w));
+  const targets = cand.filter((i) => words[i] > budget[i]);
+  if (!targets.length) throw Object.assign(new Error('kısaltılacak sahne yok'), { noTargets: true });
+  const user = [
+    `Toplam hedef kelime sayısı: ${total}. Videonun süresi: ${duration} sn.`,
+    'Bütün sahneler (bağlam için):', ...script.scenes.map((s, i) => `${i + 1}. ${s.text}`),
+    'Kısaltılacak sahneler:', ...targets.map((i) => {
+      const keys = keyConcepts(script.scenes[i], topics).map((k) => k.label);
+      return `${i + 1}. sahne: en fazla ${budget[i]} kelime (şu an ${words[i]})${keys.length ? `; Anahtar kavramlar (korunmalı): ${keys.join(', ')}` : ''}`;
+    }),
+  ].join('\n');
+  // Kavram ölçütü yüzünden TÜM sahneler reddedilen tur sonrası ikinci turda yedek (en uzun kelime) anahtarlar devre dışı kalır:
+  // kısaltma tıkanıp DURATION_EXCEEDED'e dönmesin (İş 14 regresyonu).
+  let primaryOnly = false;
+  const validate = (o) => {
+    let conceptRejects = 0;
+    const list = Array.isArray(o && o.scenes) ? o.scenes : [];
+    const byIndex = new Map(list.map((x) => [Number(x && x.index) - 1, x]));
+    const problems = [];
+    let accepted = 0;
+    const scenes = script.scenes.map((s, i) => {
+      if (!targets.includes(i)) return { ...s };
+      const x = byIndex.get(i);
+      const text = x && typeof x.narration === 'string' ? x.narration.trim().replace(/\s+/g, ' ') : '';
+      if (!isFullSentence(text)) { problems.push(`${i + 1}. sahne: "narration" tam bir cümle değil`); return { ...s }; }
+      if (wordCount(text) > budget[i] + 1 || wordCount(text) >= words[i]) { problems.push(`${i + 1}. sahne çok uzun (${wordCount(text)} kelime, en fazla ${budget[i]})`); return { ...s }; }
+      const kc = keepsKeyConcepts(s, text, topics, { primaryOnly });
+      if (!kc.ok) {
+        conceptRejects++;
+        problems.push(kc.ascii ? `${i + 1}. sahne: Türkçe karakterler kaybolmuş (${kc.ascii.join(', ')}); orijinal korundu` : `${i + 1}. sahne: anahtar kavram düştü (${kc.keys.join(', ')}); orijinal korundu`);
+        return { ...s };
+      }
+      accepted++;
+      return { ...s, text };
+    });
+    if (!accepted) {
+      if (conceptRejects) primaryOnly = true;
+      throw new Error(problems[0] || 'kısaltılan sahne yok');
+    }
+    return { script: { ...script, scenes: fitScenesToDuration(scenes, duration) }, shortened: targets.map((i) => i + 1), rejected: problems };
+  };
+  return requestJson([{ role: 'system', content: SHORTEN_PROMPT(language) }, { role: 'user', content: user }], validate, { maxAttempts: 2, ...opts });
+}
+
+// Seslendirme için ayrılan alan: her sahnenin metni, başlangıcı ve süresi ayrı tutulur.
+function buildNarration(script) {
+  let start = 0;
+  return {
+    segments: script.scenes.map((sc, index) => {
+      const seg = { index, start, seconds: sc.seconds, text: sc.text, note: sc.note || null, audioFile: null };
+      start += sc.seconds;
+      return seg;
+    }),
+    totalSeconds: start,
+  };
+}
+
+module.exports = {
+  AUDIENCES, DEFAULT_AUDIENCE, DURATIONS, LANGUAGES, STYLES, MOTIONS, POSES, WORDS_PER_SEC, MIN_SCENE, MAX_SCENE,
+  normalizeAudience, sceneCountFor, buildSystemPrompt, buildReviseMessages, validateScript, validatePlan,
+  extractJson, fitDurations, isFullSentence, wordCount, applyRevision, createScript, reviseScript, changedScenes, REVISE_ATTEMPTS,
+  storyboardScript, suggestScene, suggestTopics, shortenNarration, targetWords,
+  buildNarration, nvidiaChat, reviseLocation, requestJson, locationIdsOf: (script) => LOC.distinctLocations((script && script.scenes) || []), normalizeDesign, expandTopic, briefText, validateBrief,
+};

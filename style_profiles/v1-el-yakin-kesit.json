@@ -1,0 +1,30 @@
+{
+  "schema": "reference-style-profile/1",
+  "id": "ref-v1-el-yakin-kesit",
+  "code": "V1",
+  "slug": "el-yakin-kesit",
+  "name": "V1 · El yakın kesit",
+  "base": "sade",
+  "topic_kinds": ["bilim"],
+  "measured": {
+    "lum_mean": 0.58,
+    "sat_mean": 0.41,
+    "motion_mean": 0.031,
+    "hard_cut_spikes": 18,
+    "dark_pixel_share": null,
+    "reference_seconds": 28.1,
+    "cuts_per_10s": 6.4
+  },
+  "palette_base": "#f2c6a5",
+  "palette": ["#f2c6a5", "#8b5a3c", "#e8798a", "#c8413b", "#f2c94c"],
+  "palette_notes": ["ten rengi (açık şeftali)", "ahşap kahve", "kesit için pembe", "kesit için kırmızı", "kesit için sarı"],
+  "style": {
+    "art_style": "Aydınlık, yakın plan el çizimi; nesnelerin içini gösteren kesit görünümleri",
+    "mood": "Sakin, öğretici, merak uyandıran",
+    "composition": "Yakın plan; nesne ve kesit kadrajın ortasında, ahşap zemin",
+    "character_style": "Sıcak ten tonlu eller ve yuvarlak hatlı basit karakterler",
+    "motion_style": "Yavaş kaydırma ve yakınlaştırma"
+  },
+  "cutting": "Az kesim; her sahne bir kesiti sakin bir kamera hareketiyle gösterir",
+  "texture": { "grain": 0, "vignette": 0, "pixel_or_halftone": false, "scanlines": false }
+}

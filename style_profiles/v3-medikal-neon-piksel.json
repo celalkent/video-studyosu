@@ -1,0 +1,30 @@
+{
+  "schema": "reference-style-profile/1",
+  "id": "ref-v3-medikal-neon-piksel",
+  "code": "V3",
+  "slug": "medikal-neon-piksel",
+  "name": "V3 · Medikal neon piksel",
+  "base": "sinematik",
+  "topic_kinds": ["bilim", "saglik"],
+  "measured": {
+    "lum_mean": 0.26,
+    "sat_mean": 0.49,
+    "motion_mean": 0.056,
+    "hard_cut_spikes": 25,
+    "dark_pixel_share": null,
+    "reference_seconds": 26.1,
+    "cuts_per_10s": 9.6
+  },
+  "palette_base": "#0d1117",
+  "palette": ["#0d1117", "#22d3ee", "#facc15", "#f05a7e", "#b8325a"],
+  "palette_notes": ["koyu zemin", "cyan vurgu", "sarı vurgu", "pembe-kırmızı anatomik katman", "koyu pembe-kırmızı anatomik katman"],
+  "style": {
+    "art_style": "Koyu zemin üzerinde neon renkli, pikselli medikal çizim",
+    "mood": "Enerjik, teknolojik, dikkat çekici",
+    "composition": "Ortada anatomik katmanlar, çevrede cyan ve sarı işaretler",
+    "character_style": "Sade, neon çizgili figürler",
+    "motion_style": "Sinyal animasyonu, hızlı yakınlaştırma"
+  },
+  "cutting": "Orta sıklıkta kesim; vurgu anlarında hızlı yakınlaştırma",
+  "texture": { "grain": 0, "vignette": 0.3, "pixel_or_halftone": true, "scanlines": false }
+}

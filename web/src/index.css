@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/* Panel font: Rubik (SIL OFL), the same family as the video subtitles. Served by the panel server at /fonts. */
+@font-face {
+  font-family: "PanelRubik";
+  src: url("/fonts/Rubik.ttf") format("truetype");
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+/* Brand tokens: kept from the classic panel (dark green sidebar, light content, one vivid green accent). */
+@theme {
+  --font-sans: "PanelRubik", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  --color-forest-950: #0a221d;
+  --color-forest-900: #0f2e28;
+  --color-forest-800: #173f37;
+  --color-forest-700: #1f4c43;
+  --color-forest-600: #2b5f54;
+  --color-side-ink: #e6f2ee;
+  --color-side-muted: #a3c2b8;
+
+  --color-canvas: #f4f7f6;
+  --color-surface: #ffffff;
+  --color-surface-2: #f7faf9;
+  --color-ink: #13231f;
+  --color-muted: #4f625d;
+  --color-line: #dfe7e3;
+  --color-line-strong: #a9b9b3;
+
+  --color-brand-50: #eef8f4;
+  --color-brand-100: #dbf0e8;
+  --color-brand-200: #b5e2d2;
+  --color-brand-400: #3fb593;
+  --color-brand-500: #13906f;
+  --color-brand-600: #0b7a62;
+  --color-brand-700: #08624f;
+  --color-brand-800: #065443;
+
+  --color-warn-50: #fff5d6;
+  --color-warn-300: #e9c869;
+  --color-warn-800: #5c4000;
+  --color-danger-50: #fdeeec;
+  --color-danger-300: #f1b8b1;
+  --color-danger-600: #b42318;
+  --color-info-50: #e8f1fb;
+  --color-info-300: #b7d0ee;
+  --color-info-800: #173f6b;
+
+  --shadow-soft: 0 1px 2px rgb(15 46 40 / 0.04), 0 2px 10px -4px rgb(15 46 40 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(15 46 40 / 0.06), 0 16px 40px -12px rgb(15 46 40 / 0.22);
+  --shadow-glow: 0 0 0 4px rgb(11 122 98 / 0.14);
+
+  --radius-card: 16px;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-canvas font-sans text-[15px] leading-normal text-ink antialiased;
+  }
+  ::selection { background: var(--color-brand-200); }
+  :focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; border-radius: 6px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+@layer utilities {
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+  .scrollbar-side { scrollbar-width: thin; scrollbar-color: var(--color-forest-600) transparent; }
+  .bg-grid {
+    background-image: linear-gradient(to right, rgb(15 46 40 / 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(15 46 40 / 0.04) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+}
+
+/* Shimmer for skeletons and the indeterminate progress bar */
+@keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+.skeleton {
+  background: linear-gradient(90deg, var(--color-surface-2) 25%, var(--color-line) 50%, var(--color-surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+.indeterminate { animation: slide 1.3s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton, .indeterminate { animation: none; }
+}

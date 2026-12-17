@@ -1,0 +1,1246 @@
+{
+  "audience": {
+    "kids": {
+      "label": "Children",
+      "hint": "Ages 6-12 · short, simple sentences"
+    },
+    "teens": {
+      "label": "Teens",
+      "hint": "Ages 13-18 · casual, energetic language"
+    },
+    "adults": {
+      "label": "Adults",
+      "hint": "Mature, detailed narration"
+    },
+    "all": {
+      "label": "General audience",
+      "hint": "Balanced language everyone understands"
+    },
+    "kidsStyleChanged": "The style was changed to Minimal for a children's audience.",
+    "title": "Who is it for?",
+    "description": "The audience sets the language, sentence length, colours and the default narrator voice.",
+    "focus": "Video focus",
+    "focusHint": "Sets the tone of the script.",
+    "level": "Explanation level",
+    "levelHint": "Sets how much terms are explained.",
+    "purpose": "Video purpose",
+    "purposeHint": "Sets how the script is structured.",
+    "note": "Focus, level and purpose are sent to the AI as script instructions."
+  },
+  "focus": {
+    "edu": {
+      "label": "Educational",
+      "hint": "Knowledge and concepts come first"
+    },
+    "fun": {
+      "label": "Entertaining",
+      "hint": "Humour and curiosity come first"
+    }
+  },
+  "level": {
+    "beginner": {
+      "label": "Beginner"
+    },
+    "intermediate": {
+      "label": "Intermediate"
+    },
+    "advanced": {
+      "label": "Advanced"
+    }
+  },
+  "purpose": {
+    "explain": {
+      "label": "Explain the topic"
+    },
+    "curiosity": {
+      "label": "Spark curiosity"
+    },
+    "summary": {
+      "label": "Summary / review"
+    },
+    "howto": {
+      "label": "How-to"
+    },
+    "comedy": {
+      "label": "Comedy story"
+    }
+  },
+  "style": {
+    "minimal": {
+      "label": "Minimal",
+      "sub": "Clean",
+      "hint": "Flat colours, crisp shapes, vivid palette"
+    },
+    "cinematic": {
+      "label": "Cinematic",
+      "sub": "Cinematic",
+      "hint": "Dark tones, film grain, vignette"
+    },
+    "speedSlow": "slow",
+    "speedMedium": "medium-paced",
+    "speedFast": "fast",
+    "measured": "Camera {speed}, ~{cuts} cuts per minute.",
+    "studioProfile": "Style Studio profile",
+    "recommended": "Recommended",
+    "measuredProfile": "Measured profile",
+    "profile": "Style profile",
+    "title": "Choose a style profile",
+    "description": "The video is created with a style profile. Measured profiles also set the camera speed and how often scenes change. You can create your own profiles in Style Studio.",
+    "pickToContinue": "Choose a profile to continue.",
+    "notForKids": "Not available for a children's audience",
+    "fromReference": "Create a style profile from a reference video",
+    "engineNote": "Realistic or anime images cannot be drawn with this video engine; in 2D mode characters and scenes are original drawings made in code.",
+    "quality": "Image quality (2.5D depth)",
+    "extra": "Extra visual settings",
+    "secondLine": "Note line under the caption",
+    "secondLineDesc": "Shows a short note in each scene.",
+    "uiDetails": "Camera interface details",
+    "uiDetailsDesc": "REC dot, timestamp and a thin progress bar (Cinematic only)."
+  },
+  "videoLanguage": {
+    "tr": {
+      "hint": "Script, captions and narration in Turkish"
+    },
+    "en": {
+      "hint": "Script, captions and narration in English"
+    }
+  },
+  "quality": {
+    "auto": {
+      "label": "Automatic",
+      "hint": "Follows the style: Minimal → Standard, Cinematic → Cinematic"
+    },
+    "standard": {
+      "label": "Standard",
+      "hint": "Clean drawing, soft shadows, simple depth"
+    },
+    "cinematic": {
+      "label": "Cinematic 2.5D",
+      "hint": "Multi-layer depth, lighting, atmosphere, camera moves"
+    },
+    "premium": {
+      "label": "Premium 2.5D",
+      "hint": "Strongest depth, depth of field, material and light detail"
+    },
+    "classic": {
+      "label": "Classic 2D",
+      "hint": "The old flat drawing engine"
+    }
+  },
+  "format": {
+    "vertical": {
+      "label": "9:16 Vertical",
+      "hint": "Reels, Shorts, TikTok"
+    },
+    "horizontal": {
+      "label": "16:9 Landscape",
+      "hint": "YouTube, presentations"
+    },
+    "square": {
+      "label": "1:1 Square",
+      "hint": "Instagram feed"
+    }
+  },
+  "duration": {
+    "density15": "One idea, fast pace",
+    "density30": "One concept and an example",
+    "density45": "Concept, example and a short recap",
+    "density60": "Detailed explanation, several examples"
+  },
+  "provider": {
+    "edge": {
+      "note": "Free · no key needed"
+    },
+    "elevenlabs": {
+      "note": "Paid · very natural"
+    },
+    "azure": {
+      "note": "Paid · monthly free quota"
+    },
+    "google": {
+      "note": "Paid · monthly free quota"
+    },
+    "piper": {
+      "note": "Free · offline"
+    }
+  },
+  "voiceProfile": {
+    "kids": {
+      "label": "Cheerful narrator",
+      "hint": "For children's videos"
+    },
+    "teens": {
+      "label": "Energetic narrator",
+      "hint": "For a young audience"
+    },
+    "adults": {
+      "label": "Mature narrator",
+      "hint": "For an adult audience"
+    },
+    "all": {
+      "label": "Balanced narrator",
+      "hint": "For a general audience"
+    }
+  },
+  "gender": {
+    "auto": {
+      "label": "Match the character"
+    },
+    "female": {
+      "label": "Female"
+    },
+    "male": {
+      "label": "Male"
+    }
+  },
+  "voice": {
+    "undefined": "Not set",
+    "femaleVoice": "Female voice",
+    "maleVoice": "Male voice"
+  },
+  "motion": {
+    "zoom-in": {
+      "label": "Zoom in"
+    },
+    "zoom-out": {
+      "label": "Zoom out"
+    },
+    "pan-left": {
+      "label": "Pan left"
+    },
+    "pan-right": {
+      "label": "Pan right"
+    },
+    "static": {
+      "label": "Static"
+    }
+  },
+  "pose": {
+    "talk": {
+      "label": "Talking"
+    },
+    "gesture": {
+      "label": "Gesturing"
+    },
+    "idle": {
+      "label": "Idle"
+    }
+  },
+  "stage": {
+    "script": "Writing the script",
+    "locations": "Drawing the locations",
+    "narration": "Recording the narration",
+    "sfx": "Adding sound effects",
+    "queued": "Waiting in the queue",
+    "plan3d": "Writing the 3D shot plan",
+    "render3d": "Rendering the 3D scenes on the graphics card",
+    "render": "Rendering the video",
+    "done": "Done"
+  },
+  "topicExample": {
+    "sky": {
+      "title": "Why is the sky blue?",
+      "cat": "Science"
+    },
+    "bees": {
+      "title": "How do bees make honey?",
+      "cat": "Nature"
+    },
+    "magnets": {
+      "title": "How do magnets work?",
+      "cat": "Physics"
+    },
+    "volcanoes": {
+      "title": "Why do volcanoes erupt?",
+      "cat": "Earth science"
+    },
+    "water": {
+      "title": "What is the water cycle?",
+      "cat": "Nature"
+    },
+    "pyramids": {
+      "title": "How were the pyramids built?",
+      "cat": "History"
+    }
+  },
+  "topic": {
+    "tip1": "Explain photosynthesis from a leaf's point of view",
+    "tip2": "Explain in 3 steps why black holes are \"black\"",
+    "tip3": "Explain how sleep helps our brain with everyday examples",
+    "writeFirst": "Write a topic first.",
+    "title": "What should your video explain?",
+    "description": "Write a topic or pick one of the suggestions below. The clearer you write, the more accurate the script.",
+    "videoLanguage": "Video language",
+    "anyLanguage": "You can write the topic in Turkish or English.",
+    "label": "Video topic",
+    "placeholder": "E.g. How does a rainbow form? Explain light refraction in a way children understand.",
+    "expand": "Improve with AI",
+    "suggest": "Suggest topics",
+    "ideasAria": "AI topic suggestions",
+    "ideas": "AI suggestions",
+    "closeIdeas": "Close suggestions",
+    "hideBrief": "Hide topic details",
+    "briefAdded": "Topic details added · edit",
+    "addBrief": "+ Add points to cover (optional)",
+    "briefHint": "The AI includes these points in the script. Write each point on its own line.",
+    "briefPlaceholder": "- Light is not white, it is a mix of colours\n- A raindrop acts like a prism",
+    "examples": "Ready-made topics",
+    "tips": "Sample prompts",
+    "history": "Topic history"
+  },
+  "character": {
+    "anne": "Mother",
+    "baba": "Father",
+    "cocuk": "Child",
+    "dede": "Grandfather",
+    "nine": "Grandmother",
+    "ogretmen": "Teacher",
+    "bilimci": "Scientist",
+    "doktor": "Doctor",
+    "astronot": "Astronaut",
+    "robot": "Robot",
+    "ari": "Bee",
+    "kus": "Bird",
+    "balik": "Fish",
+    "kedi": "Cat",
+    "kopek": "Dog",
+    "kelebek": "Butterfly",
+    "agac": "Tree",
+    "gunes": "Sun",
+    "dunya": "Earth",
+    "damla": "Water drop"
+  },
+  "background": {
+    "sinif": "Classroom",
+    "laboratuvar": "Laboratory",
+    "sehir": "City",
+    "doga": "Nature",
+    "deniz": "Sea",
+    "gokyuzu": "Sky",
+    "uzay": "Space",
+    "antik": "Ancient",
+    "sade": "Plain"
+  },
+  "app": {
+    "name": "Video Studio",
+    "tagline": "Educational videos with AI"
+  },
+  "nav": {
+    "home": "Home",
+    "videos": "Projects",
+    "templates": "Templates",
+    "assets": "Assets",
+    "analytics": "Analytics",
+    "styles": "Style Studio",
+    "voices": "Voice Studio",
+    "settings": "Settings",
+    "new": "New Video",
+    "newVideo": "New video",
+    "mainMenu": "Main menu",
+    "pages": "Pages",
+    "studio": "Studio",
+    "preparing": "In progress: {stage}",
+    "videoPreparing": "Preparing video",
+    "logout": "Log out",
+    "expand": "Expand menu",
+    "collapse": "Collapse menu",
+    "wizardSteps": "New video steps",
+    "stepDone": "(done)",
+    "skipToContent": "Skip to content",
+    "openMenu": "Open menu",
+    "breadcrumb": "Breadcrumb",
+    "characters": "Characters"
+  },
+  "stepNav": {
+    "topic": "Topic",
+    "audience": "Audience",
+    "style": "Style",
+    "format": "Format",
+    "duration": "Duration",
+    "voice": "Voice",
+    "create": "Preview & Final"
+  },
+  "step": {
+    "topic": "Topic",
+    "audience": "Target audience",
+    "style": "Visual style",
+    "format": "Format",
+    "duration": "Duration",
+    "voice": "Voice studio",
+    "create": "Create"
+  },
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "phonePreview": "Phone preview",
+    "dismiss": "Dismiss notification",
+    "loading": "Loading",
+    "all": "All",
+    "delete": "Delete",
+    "retry": "Try again",
+    "refresh": "Refresh",
+    "on": "On",
+    "off": "Off",
+    "edit": "Edit",
+    "save": "Save"
+  },
+  "toast": {
+    "videoReadyResume": "Video ready: {title}. You can open it in Projects.",
+    "newVersion": "new version"
+  },
+  "apiError": {
+    "network": "Could not reach the server. Is the panel running and are you online?",
+    "networkShort": "Could not reach the server.",
+    "sessionExpired": "Your session has ended. Please log in again.",
+    "sessionExpiredShort": "Your session has ended.",
+    "unexpected": "Something went wrong. Please try again.",
+    "sampleFailed": "The voice sample could not be generated right now.",
+    "uploadDisconnected": "The connection dropped during the upload.",
+    "uploadCancelled": "Upload cancelled.",
+    "uploadFailed": "The upload failed.",
+    "TOO_MANY_LOGINS": "Too many failed login attempts. Please try again in 15 minutes.",
+    "INVALID_CREDENTIALS": "Wrong username or password.",
+    "SESSION_FAILED": "Could not start the session.",
+    "LOGIN_REQUIRED": "Please log in first.",
+    "TOPIC_REQUIRED": "Please enter a topic.",
+    "TOPIC_TOO_LONG": "The topic can be at most 300 characters.",
+    "INVALID_DURATION": "The duration must be 15, 30, 45 or 60 seconds.",
+    "STYLE_PROFILE_REQUIRED": "Please choose a style profile in the Style step. A video cannot be created without one.",
+    "STYLE_PROFILE_NOT_FOUND": "The selected style profile was not found. Choose another option in the Style step.",
+    "BLENDER_NOT_FOUND": "Blender was not found for 3D video. Run detection in Settings > Blender or choose the 2D engine.",
+    "BLENDER_GPU_UNVERIFIED": "The graphics card could not be verified for 3D video. Run \"Test render\" in Settings > Blender.",
+    "VIDEO_NOT_FOUND": "This video was not found.",
+    "VIDEO_BUSY": "This video is being prepared right now. Try again when it is done.",
+    "REQUEST_REQUIRED": "Please describe what should change.",
+    "REQUEST_TOO_LONG": "A change request can be at most 500 characters.",
+    "JOB_NOT_FOUND": "Job not found. The server may have restarted; please try again.",
+    "JOB_FINISHED": "This job has already finished and cannot be cancelled.",
+    "BAD_REQUEST": "Invalid request.",
+    "ALREADY_LATEST": "This is already the latest version.",
+    "NOT_FOUND": "Not found.",
+    "INVALID_VOICE": "The selected voice provider has no English voice set up.",
+    "CONSENT_REQUIRED": "Tick the confirmation box: the image must be a drawn or generated character, not a photo of a real person.",
+    "NAME_REQUIRED": "A character name is required.",
+    "POSE_REQUIRED": "Add at least one pose image.",
+    "UPLOAD_NOT_FOUND": "Pose image not found or expired. Upload it again.",
+    "CHARACTER_NOT_FOUND": "Character not found (it may have been deleted).",
+    "CHARACTERS_TOO_MANY": "A video can use at most 2 characters.",
+    "CHARACTER_FORBIDDEN": "Only the person who added this character or an admin can delete it."
+  },
+  "validation": {
+    "topicRequired": "Please enter a topic.",
+    "topicTooShort": "The topic must be at least 3 characters.",
+    "topicTooLong": "The topic can be at most 300 characters.",
+    "briefTooLong": "The topic details can be at most 1100 characters.",
+    "styleRequired": "Please choose a style profile. A video cannot be created without one.",
+    "kidsCinematic": "The Cinematic style is not available for a children's audience.",
+    "durationRequired": "Please choose a duration."
+  },
+  "drafts": {
+    "untitled": "Untitled draft",
+    "title": "Drafts",
+    "description": "Selections of your unfinished or failed videos. Stored in this browser.",
+    "emptyTitle": "No drafts",
+    "emptyText": "When you press “Save draft” while creating, or when a production fails, your selections are kept here.",
+    "stoppedAt": "Stopped at {step}",
+    "failed": "Failed",
+    "badge": "Draft",
+    "continue": "Continue",
+    "deleteTitle": "Delete this draft?",
+    "deleted": "Draft deleted.",
+    "deleteText": "The draft “{name}” will be deleted."
+  },
+  "job": {
+    "busy": "Please wait for the video in progress to finish first.",
+    "lost": "The status of this job was not found (the server may have restarted).",
+    "failed": "The video could not be created.",
+    "cancelled": "Cancelled."
+  },
+  "estimate": {
+    "narrationOff": "Narration off",
+    "narrationOffDetail": "Silent video: no voice credits are used.",
+    "free": "Free",
+    "freeDetail": "The selected voice provider does not use credits.",
+    "chars": "≈ {lo}–{hi} characters",
+    "charsDetail": "Deducted from your {provider} quota.",
+    "minutes": "≈ {a}–{b} minutes",
+    "minutesDetail": "{scenes} scenes · script, narration and rendering"
+  },
+  "units": {
+    "sec": "{n} s",
+    "min": "{n} min",
+    "minSec": "{m} min {s} s"
+  },
+  "template": {
+    "videoLanguage": "en",
+    "bilim-kisa": {
+      "category": "Science",
+      "title": "Science short",
+      "description": "A vertical video that explains a natural phenomenon in 30 seconds and sparks curiosity.",
+      "topic": "How does a rainbow form?"
+    },
+    "cocuk-masal": {
+      "category": "Kids",
+      "title": "Discovery for kids",
+      "description": "A short explanation for ages 6-12 with simple sentences and a cheerful narrator.",
+      "topic": "How do bees make honey?"
+    },
+    "tarih-belgesel": {
+      "category": "History",
+      "title": "Mini documentary",
+      "description": "A one-minute history story with a cinematic look and a mature narrator.",
+      "topic": "How were the pyramids built?"
+    },
+    "nasil-yapilir": {
+      "category": "How-to",
+      "title": "Step-by-step guide",
+      "description": "A 45-second square video that shows how something is done, step by step.",
+      "topic": "How do you make a paper plane?"
+    },
+    "ders-ozeti": {
+      "category": "Lesson",
+      "title": "Lesson summary",
+      "description": "A 45-second video with the essence of a topic for review before an exam.",
+      "topic": "What is photosynthesis?"
+    },
+    "komik-hikaye": {
+      "category": "Fun",
+      "title": "Funny story",
+      "description": "A lovable hero, a silly problem and a punchline: a 45-second video that teaches through a scripted story.",
+      "topic": "Why do cats keep knocking things off tables?"
+    },
+    "hizli-bilgi": {
+      "category": "Social media",
+      "title": "Quick fact",
+      "description": "One idea, fast pace: a 15-second video for Reels and Shorts.",
+      "topic": "How many hearts does an octopus have?"
+    }
+  },
+  "login": {
+    "required": "Username and password are required.",
+    "hero": "Write your topic, and your educational video is ready in minutes.",
+    "feature1": "AI writes the script and the scenes",
+    "feature2": "Turkish and English narration with word-by-word captions",
+    "feature3": "Edit on the storyboard, render a new version",
+    "privacy": "Videos are stored only in your account.",
+    "title": "Log in",
+    "subtitle": "Log in with your account to continue.",
+    "username": "Username",
+    "password": "Password",
+    "hidePassword": "Hide password",
+    "showPassword": "Show password",
+    "submit": "Log in"
+  },
+  "home": {
+    "greetNight": "Good night",
+    "greetMorning": "Good morning",
+    "greetDay": "Good afternoon",
+    "greetEvening": "Good evening",
+    "title": "What would you like to teach today?",
+    "subtitle": "Write a topic and let AI prepare the script, narration and video. Start with one click from a ready-made template.",
+    "continue": "Continue:",
+    "create": "Create a new video",
+    "stats": "Production statistics",
+    "totalVideos": "Total videos",
+    "draftsWaiting": "{n} drafts waiting",
+    "totalProductions": "Total productions",
+    "revisionVersions": "{n} revised versions",
+    "content": "Content produced",
+    "contentNote": "Total length of all versions",
+    "last30": "Last 30 days",
+    "thisWeek": "{n} productions this week",
+    "recent": "Recent projects",
+    "recentDesc": "Videos you worked on most recently",
+    "seeAll": "See all",
+    "emptyText": "Your first video will appear here when it is ready.",
+    "draftsDesc": "Your unfinished selections",
+    "draftsHint": "Press “Save draft” while creating.",
+    "templates": "Ready-made video templates",
+    "templatesDesc": "Start with one click using tested settings",
+    "allTemplates": "All templates"
+  },
+  "projects": {
+    "description": "Your videos with all their versions, and your unfinished selections as drafts.",
+    "type": "Project type",
+    "tabVideos": "My videos ({n})",
+    "tabDrafts": "Drafts ({n})"
+  },
+  "videos": {
+    "title": "My videos",
+    "description": "{n} videos · each is kept with all its versions",
+    "deleted": "Video deleted.",
+    "search": "Search videos",
+    "searchPlaceholder": "Search by title or topic",
+    "sort": "Sort",
+    "sort_recent": "Newest",
+    "sort_oldest": "Oldest",
+    "sort_title": "By title",
+    "emptyTitle": "No videos yet",
+    "createFirst": "Create your first video",
+    "emptyText": "Write a topic and let the script, narration and video be prepared for you.",
+    "noResults": "No results",
+    "noResultsText": "No video matches “{q}”.",
+    "actions": "Video actions",
+    "open": "Open",
+    "downloadMp4": "Download MP4",
+    "deleteTitle": "Delete this video?",
+    "deleteConfirm": "Delete permanently",
+    "deleteText": "“{title}” and all files of its {n} versions will be deleted. This cannot be undone."
+  },
+  "templates": {
+    "description": "Each template sets the audience, style, format and duration together. You can change every step after applying it.",
+    "category": "Template category",
+    "styleTitle": "Visual style templates",
+    "styleDesc": "Measure the look of a reference video and create your own style profile.",
+    "styleText": "Profiles with a colour palette, camera speed and cut rhythm; chosen in the style step of each video.",
+    "openStyles": "Open style profiles",
+    "applied": "Template \"{title}\" applied. Change the topic and continue.",
+    "useAria": "Use the {title} template",
+    "use": "Use"
+  },
+  "wizard": {
+    "ready": "Your video is ready!",
+    "cancelled": "Production cancelled.",
+    "title": "Create a new video",
+    "subtitle": "From topic to a publish-ready video in seven steps.",
+    "reset": "Reset",
+    "resetDone": "Selections reset.",
+    "saveDraft": "Save draft",
+    "draftSaved": "Draft saved.",
+    "back": "Back",
+    "shortcut": "Press Ctrl + Enter to continue",
+    "toSummary": "Go to summary",
+    "next": "Continue",
+    "summaryAria": "Summary of your selections",
+    "yourChoices": "Your selections",
+    "createTitle": "Everything is ready",
+    "createDesc": "Check your selections and play the preview. When you press Create video, the script is written, narrated and rendered; you can leave this page meanwhile.",
+    "savedToDrafts": "Your selections were saved to Drafts.",
+    "stepOf": "Step {n} / {total}",
+    "step": "Step {n}"
+  },
+  "formatStep": {
+    "title": "Video format",
+    "description": "Choose the aspect ratio for where the video will be published. The layout is calculated separately for each format."
+  },
+  "engine": {
+    "checking": "Checking Blender status…",
+    "notFound": "Blender not found (Settings > Blender)",
+    "gpuFailed": "Graphics card test failed (Settings > Blender)",
+    "2d": "2D animation",
+    "2dHint": "Illustrated scenes, characters and locations. Fast.",
+    "3d": "3D (Blender)",
+    "3dHintGpu": "Real 3D scenes, lighting and camera moves. Each scene is rendered on {gpu}; takes a few minutes.",
+    "3dHint": "Real 3D scenes, lighting and camera moves. Each scene is rendered on the graphics card; takes a few minutes.",
+    "title": "Render engine",
+    "description": "In 3D mode the AI writes the setting, character actions and camera plan for each scene; narration and captions stay the same."
+  },
+  "durationStep": {
+    "title": "Video length",
+    "description": "The narration is fitted to this length. If it turns out a little long or short, the video card says so.",
+    "seconds": "seconds",
+    "approxScenes": "≈ {n} scenes",
+    "duration": "Length",
+    "nSeconds": "{n} seconds",
+    "estScenes": "Estimated scenes",
+    "scenesEach": "{n} scenes · ~{s} s",
+    "narration": "Narration",
+    "words": "{a}–{b} words",
+    "density": "Content density"
+  },
+  "voiceStep": {
+    "rateNormal": "Normal",
+    "rateSlow": "Slow",
+    "rateFast": "Fast",
+    "description": "Choose the narrator, voice and speed. You can listen to a short sample first.",
+    "narration": "Narration",
+    "narrationOnTr": "The narration is spoken in Turkish; captions follow the voice.",
+    "narrationOnEn": "The narration is spoken in English; captions follow the voice.",
+    "narrationOff": "The video is silent; captions follow the scene length.",
+    "statusError": "Could not load voice information",
+    "configError": "Voice configuration error",
+    "provider": "Voice provider",
+    "providerHint": "Paid services are used only if you choose them. Providers that are not installed are disabled.",
+    "paid": "Paid",
+    "default": "Default",
+    "paidService": "Paid service",
+    "paidNotice": "This service is billed per use.",
+    "character": "Narrator character",
+    "characterHint": "Each character's voice depends on the provider. Press ▶ to listen.",
+    "gender": "Voice gender",
+    "fitsAudience": "Fits the audience",
+    "loadingVoice": "Loading voice…",
+    "playSample": "Listen to the {name} voice",
+    "stopSample": "Stop the {name} voice",
+    "rate": "Speaking speed",
+    "rateNote": "If the video does not fit its length, the narration is sped up by at most another 25%.",
+    "language": "Language",
+    "languageNote": "The script, captions and narration are prepared in this language.",
+    "enVoices": "English voices: Edge (Jenny, Guy, Andrew, Ana) and Piper (Bryce, offline).",
+    "toneNote": "Tone and emotion controls are not offered because the selected providers do not support them; the tone comes from the audience and focus.",
+    "sfx": "Sound effects",
+    "sfxReady": "{n} effects ready: {list}",
+    "sfxEmpty": "The assets/sfx folder is empty. See the README to add effects.",
+    "musicNote": "There is no background music in this version. Effects play about −18 dB under the narration.",
+    "quota": "Remaining character quota: {n}"
+  },
+  "summary": {
+    "notSelected": "Not selected",
+    "styleProfile": "{name} (style profile)",
+    "defaultNamed": "{name} (default)",
+    "defaultProvider": "Default provider",
+    "rate": "speed ×{r}",
+    "silent": "Off (silent video)",
+    "language": "Language: {lang}",
+    "briefAdded": "Points to cover added",
+    "sfxOn": "Sound effects on",
+    "sfxOff": "Sound effects off",
+    "editAria": "Edit {label}"
+  },
+  "progress": {
+    "eyebrow": "Production",
+    "title": "Your video is being prepared",
+    "cancelling": "Cancelling",
+    "cancel": "Cancel",
+    "awaitingLocations": "Locations are waiting for your approval",
+    "ok": "Done",
+    "barLabel": "Video preparation status",
+    "elapsed": "Elapsed: {time}",
+    "eta": "Estimated remaining: {time}",
+    "etaAlmost": "Almost done…",
+    "hint3d": "3D videos take a few minutes",
+    "hint2d": "Usually takes 1–3 minutes",
+    "canLeave": "You can leave this page; production continues in the background and shows in the left menu.",
+    "previewLater": "The preview appears when the video is ready"
+  },
+  "final": {
+    "summary": "Video summary",
+    "summaryDesc": "You can change any setting by going back to its step.",
+    "preview": "Live preview",
+    "previewDesc": "A sample view in your chosen style and format",
+    "previewOf": "{format} preview",
+    "captionPlaceholder": "Your topic appears here",
+    "sceneOf": "Scene {n}/{total}",
+    "pausePreview": "Pause preview",
+    "playPreview": "Play preview",
+    "position": "Preview position",
+    "stopVoice": "Stop voice",
+    "playVoice": "Listen to the narrator",
+    "previewFormat": "Preview format",
+    "sampleNote": "Sample view. The real scenes, characters and captions are drawn for your topic during production.",
+    "calculating": "calculating…",
+    "providerLoading": "Loading voice provider information.",
+    "choices": "Selections",
+    "autoSaved": "Saved automatically",
+    "storedHere": "Stored in this browser.",
+    "keepAsDraft": "Keep as draft",
+    "estCredit": "Estimated credits",
+    "remaining": "Remaining: {n}",
+    "estTime": "Estimated production time",
+    "allSaved": "All your selections are saved",
+    "generate": "Create video"
+  },
+  "player": {
+    "play": "Play",
+    "pause": "Pause",
+    "restart": "Play from start",
+    "fileMissing": "Video file not found",
+    "fileMissingText": "The MP4 file of this version is not on disk. The preview cannot be shown.",
+    "aria": "Video player: {title}. Space plays or pauses.",
+    "unmute": "Unmute",
+    "mute": "Mute",
+    "volume": "Volume",
+    "captions": "Caption preview",
+    "fullscreen": "Full screen",
+    "captionsHint": "Caption preview: when playing, the narration advances here word by word.",
+    "noWordTimes": "This version has no word timings (silent video).",
+    "captionsOff": "Caption preview is off."
+  },
+  "locations": {
+    "aria": "Location approval",
+    "title": "Approve the locations",
+    "description": "This video takes place in {n} different locations, drawn for this video. Approve one candidate for each location. The video continues once every location is approved.",
+    "approvedCount": "{a}/{n} approved",
+    "approved": "Approved",
+    "pending": "Awaiting approval",
+    "approvedDrawing": "approved drawing",
+    "candidate": "candidate {n}",
+    "approveCandidate": "Candidate {n}: Approve",
+    "redraw": "Redraw",
+    "redrawWithNote": "Redraw with a note",
+    "redrawsLeft": "Redraws left: {left}/{max}",
+    "notePlaceholder": "E.g. make it night, put a microscope on the table",
+    "noteAria": "Note for {name}",
+    "redrawNote": "Redraw with note",
+    "noRedraws": "No redraws left for this location ({max}/{max}). Approve one of the candidates."
+  },
+  "workspace": {
+    "otherJob": "Another video is being prepared. Try again when it is done.",
+    "versionReady": "New version ready (v{v}).",
+    "notFound": "Video not found",
+    "notFoundText": "This video was deleted or does not belong to you.",
+    "topic": "Topic: {topic}",
+    "copied": "Text copied.",
+    "copyFailed": "Could not copy.",
+    "copyText": "Copy text",
+    "storyboardJob": "Processing storyboard changes",
+    "revisionJob": "Preparing a new version",
+    "view": "View",
+    "storyboard": "Storyboard",
+    "script": "Script text",
+    "goLatest": "Go to the latest version (v{v})"
+  },
+  "versions": {
+    "restored": "v{v} restored (new version: v{nv}).",
+    "history": "Version history",
+    "historyDesc": "{n} versions · old versions are never deleted",
+    "restoredFrom": "Restored to v{v}",
+    "first": "First version",
+    "scenesChanged": "{n} scenes changed",
+    "current": "Current",
+    "restoreAria": "Restore v{v}",
+    "restore": "Restore",
+    "scenes": "{n} scenes",
+    "locations": "{n} locations",
+    "withAudio": "With audio",
+    "silent": "Silent",
+    "locationInfo": "This video uses {n} different locations (at least {min} for this length).",
+    "locationsAdded": "Because the AI could not suggest enough locations, {n} locations were added as variations of existing ones.",
+    "srt": "Captions (SRT)"
+  },
+  "revision": {
+    "title": "Request a change",
+    "description": "Describe what should change; the AI prepares a new version.",
+    "label": "Change request",
+    "placeholder": "E.g. give an example in the second scene, make the colours warmer",
+    "chips": "Quick suggestions",
+    "submit": "Request a new version",
+    "chip1": "Make the captions bigger",
+    "chip2": "Make the background darker",
+    "chip3": "Switch to landscape format",
+    "chip4": "Make the narration simpler",
+    "chip5": "Add a robot to the characters",
+    "chip6": "Turn the sound off"
+  },
+  "projectCard": {
+    "openAria": "Open the video {title}",
+    "busy": "In progress",
+    "versions": "{n} versions"
+  },
+  "scene": {
+    "nth": "Scene {n}",
+    "imageAlt": "Image of scene {n}",
+    "newScene": "New scene · the image is drawn in the new version",
+    "imageFailed": "Image could not be prepared",
+    "dragAria": "Move scene {n}. Hold with Space, move with the arrow keys.",
+    "edited": "Edited",
+    "previewAria": "Open scene {n} in the preview",
+    "preview": "Preview",
+    "noText": "No narration text",
+    "auto": "Automatic",
+    "words": "{n} words",
+    "rewrite": "Regenerate",
+    "deleteAria": "Delete scene {n}"
+  },
+  "timeline": {
+    "aria": "Video timeline",
+    "transition": "Transition ({s})",
+    "summary": "{n} scenes · transitions {s}"
+  },
+  "storyboard": {
+    "scene": "Scene",
+    "aScene": "a scene",
+    "picked": "{scene} picked up.",
+    "over": "{scene} moved over {target}.",
+    "dropped": "{scene} dropped.",
+    "dragCancelled": "Move cancelled.",
+    "readOnly": "Scenes of version v{v}. Select the latest version to edit.",
+    "help": "Drag scenes to reorder them, edit them, or let the AI rewrite them.",
+    "add": "Add scene",
+    "instructions": "Press Space to pick up a scene, use the arrow keys to move it, and press Space again to drop it. Press Escape to cancel.",
+    "orderChanged": "Scene order changed",
+    "orderToo": "order changed too",
+    "saveNote": "Saving renders a new version; unchanged scenes are not re-narrated.",
+    "undo": "Undo",
+    "createVersion": "Create new version",
+    "changes": "{n} changes",
+    "deleteTitle": "Delete this scene?",
+    "deleteConfirm": "Delete scene",
+    "deleteText": "The scene “{text}” is removed from the storyboard. You can bring it back with “Undo” before creating a new version."
+  },
+  "sceneEditor": {
+    "description": "Changes are rendered as a new video version when saved.",
+    "update": "Update scene",
+    "text": "Narration text",
+    "textHint": "It must be a full sentence ending with punctuation. About {a}–{b} words fit this scene.",
+    "textError": "Write a sentence of at least 4 words that ends with a full stop, question mark or exclamation mark.",
+    "rewriteTitle": "Regenerate with AI",
+    "rewriteNote": "Only this scene's text is rewritten; nothing changes until you accept the suggestion.",
+    "hintLabel": "Rewrite request",
+    "hintPlaceholder": "Optional: explain more simply, give an example…",
+    "suggest": "Suggest",
+    "suggestion": "Suggestion",
+    "noteLabel": "Note: {note}",
+    "note": "Scene note",
+    "noteKids": "The note line is not shown for a children's audience.",
+    "noteHint": "Short note shown under the caption (at most 10 words; visible when the note line is on).",
+    "visual": "Visual direction",
+    "camera": "Camera motion",
+    "pose": "Character pose",
+    "plan": "Visual plan of the video (shared by all scenes)",
+    "characters": "Characters:",
+    "background": "Background:",
+    "colors": "Colours:",
+    "planNote": "To change the characters or colours, use the “Request a change” box on the right."
+  },
+  "settings": {
+    "description": "AI model, account details and preferences for this browser.",
+    "account": "Account",
+    "signedInAs": "Signed in as:",
+    "passwordBefore": "To change the password, run",
+    "newPasswordArg": "newpassword",
+    "passwordAfter": "on the server.",
+    "defaults": "New video defaults",
+    "defaultsDesc": "The creation wizard opens with these values.",
+    "defaultFormat": "Default format",
+    "defaultDuration": "Default length",
+    "appearance": "Appearance and accessibility",
+    "uiLanguage": "Interface language",
+    "uiLanguageDesc": "Menus, buttons and messages are shown in this language. Video content is not changed.",
+    "reduceMotion": "Reduce motion",
+    "reduceMotionDesc": "Turns off page and card animations (the operating system setting is also respected).",
+    "collapseSidebar": "Collapse sidebar",
+    "collapseSidebarDesc": "Shows only icons on desktop.",
+    "other": "Other",
+    "classic": "Open classic panel",
+    "clearLocal": "Clear local data",
+    "clearTitle": "Delete local data?",
+    "clear": "Clear",
+    "cleared": "Drafts and topic history cleared.",
+    "clearText": "{n} drafts and the topic history in this browser are deleted. Your videos are not affected."
+  },
+  "analytics": {
+    "description": "Your production statistics. Every created or revised version counts as one production.",
+    "summary": "Summary",
+    "last7": "Last 7 days",
+    "in30": "{n} in the last 30 days",
+    "empty": "No data yet",
+    "emptyText": "Monthly production and breakdown charts appear here as you make videos.",
+    "byFormat": "By format",
+    "byAudience": "By audience",
+    "byDuration": "By length",
+    "monthly": "Monthly production",
+    "monthlyDesc": "Versions created in the last 6 months",
+    "chart": "Chart",
+    "table": "Table",
+    "tableCaption": "Monthly production counts",
+    "month": "Month",
+    "productions": "Productions",
+    "nProductions": "{n} productions"
+  },
+  "assets": {
+    "description": "All the video and caption files you have made, and the sound effects available to videos.",
+    "type": "Media type",
+    "videoFiles": "Video files ({n})",
+    "sfxTab": "Sound effects ({n})",
+    "empty": "No files yet",
+    "emptyText": "The MP4 and caption file of every version you make is listed here.",
+    "caption": "Video files",
+    "file": "File",
+    "date": "Date",
+    "download": "Download",
+    "downloadAria": "Download {name}",
+    "srtAria": "Download captions of v{v}",
+    "noSfx": "No sound effects",
+    "noSfxBefore": "Put MP3 files you downloaded from Pixabay Sound Effects in the server's",
+    "noSfxAfter": "folder (e.g. rain.mp3). The file name becomes the effect's label.",
+    "sfxNote": "The AI only adds effects from this list to suitable scenes. The Pixabay licence does not allow sharing the files on their own; they are not added to the repository."
+  },
+  "voicesPage": {
+    "description": "Choices here become the defaults for new videos. Listen to the samples to compare.",
+    "refresh": "Refresh status",
+    "status": "Provider status",
+    "statusDesc": "Keys are kept only in the server's .env file.",
+    "ready": "Ready",
+    "unavailable": "Unavailable"
+  },
+  "ai": {
+    "saved": "Settings saved and written to the .env file. New videos use them right away.",
+    "noChanges": "Nothing changed.",
+    "keyDeleted": "API key deleted.",
+    "title": "AI model",
+    "description": "The model that writes the script and its API key. Saving updates the .env file; no restart is needed.",
+    "adminOnly": "Only an administrator can change these settings.",
+    "model": "Model",
+    "modelHint": "If left empty, the default is {model}. Enter the model name from build.nvidia.com.",
+    "key": "API key",
+    "keyHintSaved": "Type a new key to replace the saved one; leave it empty to keep the current key.",
+    "keyHintNew": "Get a key at build.nvidia.com > API Keys (it starts with nvapi-).",
+    "keySaved": "Saved: {hint}",
+    "noKey": "No key",
+    "keyPlaceholder": "Paste a new key to replace it",
+    "hideKey": "Hide key",
+    "showKey": "Show key",
+    "hide": "Hide",
+    "show": "Show",
+    "advanced": "Advanced",
+    "baseUrl": "API address",
+    "baseUrlHint": "Change this to use another OpenAI-compatible service. If empty: {url}",
+    "vision": "Vision model (Style Studio)",
+    "visionHint": "Describes frames of the video. If empty, analysis uses measurements only.",
+    "visionPlaceholder": "Empty · e.g. meta/llama-3.2-11b-vision-instruct",
+    "thinking": "Thinking mode",
+    "thinkingDesc": "On some models it answers more carefully but noticeably slower. Off is recommended.",
+    "testOk": "Connection works",
+    "testFail": "Could not connect",
+    "testOkText": "{model} answered in {time}.",
+    "test": "Test connection",
+    "deleteKey": "Delete key",
+    "deleteKeyTitle": "Delete the API key?",
+    "deleteKeyText": "The key is removed from the .env file. Videos cannot be made until a new key is entered."
+  },
+  "blender": {
+    "preset": {
+      "PREVIEW": "Preview",
+      "STANDARD": "Standard",
+      "CINEMATIC": "Cinematic"
+    },
+    "engine": {
+      "EEVEE": "EEVEE (fast, GPU)",
+      "CYCLES": "Cycles (ray tracing, OptiX)"
+    },
+    "status": {
+      "queued": "Queued",
+      "running": "Rendering",
+      "done": "Done",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "step": {
+      "executable": "Blender program",
+      "python": "Blender Python",
+      "gpu": "NVIDIA graphics card",
+      "optix": "OptiX",
+      "cuda": "CUDA fallback",
+      "eevee": "EEVEE render",
+      "cycles_gpu": "Cycles GPU render",
+      "output": "Output files",
+      "remotion": "Remotion compositing"
+    },
+    "skipped": "skipped",
+    "passed": "passed",
+    "failed": "failed",
+    "title": "Blender Status",
+    "loadError": "Could not get the status",
+    "description": "3D scenes are rendered with Blender on this computer's graphics card.",
+    "notFound": "Not found",
+    "install": "Installation",
+    "manual": "(chosen manually)",
+    "notDetected": "Blender was not detected.",
+    "version": "Version",
+    "gpu": "Graphics card",
+    "load": "load {p}",
+    "noDriver": "NVIDIA driver not found",
+    "gpuRender": "GPU render",
+    "notTested": "Not tested yet. “Test render” verifies it with a real render.",
+    "verified": "Verified:",
+    "speedup": "{x}× faster than the CPU",
+    "gpuFailed": "GPU render did not work; Cycles runs on the CPU (very slow).",
+    "engineRow": "Render engine",
+    "defaultPreset": "Default render preset",
+    "presetSaved": "Default render preset saved.",
+    "samples": "{n} samples",
+    "current": "Current render",
+    "frames": "{done}/{total} frames",
+    "cancelled": "Render cancelled.",
+    "progress": "Render progress",
+    "device": "Device:",
+    "queued": "{n} jobs queued",
+    "idle": "No render running",
+    "lastError": "Last render error",
+    "requeued": "Render queued again.",
+    "none": "None",
+    "testRunning": "Hardware test running…",
+    "lastTest": "Last hardware test: {result} · {date} · {time}",
+    "allPassed": "all steps passed",
+    "someFailed": "some steps failed",
+    "nextStep": "Next step…",
+    "testImage": "{name} test render image",
+    "testStarted": "Test render started. It takes about 2 minutes.",
+    "testRender": "Test render",
+    "redetected": "Blender detected again.",
+    "redetect": "Detect again",
+    "choosePath": "Choose path manually",
+    "adminOnly": "Only an administrator can run tests and change settings.",
+    "pathSaved": "Blender path saved and verified.",
+    "pathLabel": "Full path to blender.exe",
+    "pathHint": "E.g. D:\\Programs\\Blender 5.3\\blender.exe",
+    "verifySave": "Verify and save"
+  },
+  "styleStudio": {
+    "field": {
+      "art_style": "Art style",
+      "mood": "Mood",
+      "composition": "Composition",
+      "character_style": "Character style",
+      "motion_style": "Motion style"
+    },
+    "source": {
+      "upload": "Video analysis",
+      "link": "Link (info only)",
+      "manual": "Manual"
+    },
+    "stage": {
+      "upload": "Uploading",
+      "cuts": "Measuring the edit",
+      "colors": "Extracting colours",
+      "describe": "Describing the style"
+    },
+    "motion": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "metric": {
+      "cuts": "Cut rate",
+      "brightness": "Brightness",
+      "saturation": "Saturation",
+      "motion": "Motion",
+      "loudness": "Loudness"
+    },
+    "copied": "“{name}” copied.",
+    "deleted": "Profile deleted.",
+    "description": "Measure the visual style, editing rhythm and sound of a reference video and use the result as a style profile in your videos.",
+    "newProfile": "New style profile",
+    "notCopy": "This is not a copying tool: a profile holds only measurements and a general style description. Characters, scene content, logos and text are not taken; the uploaded video is deleted after analysis.",
+    "builtin": "Built-in",
+    "profile": "Profile",
+    "noStyle": "No style description",
+    "cutsPerMin": "{n} cuts/min",
+    "motionLabel": "Motion: {v}",
+    "base": "Base: {v}",
+    "copy": "Copy",
+    "deleteAria": "Delete profile {name}",
+    "empty": "You have no profiles of your own yet",
+    "create": "Create profile",
+    "emptyText": "Upload your own video, add a link or describe the style by hand.",
+    "deleteTitle": "Delete this profile?",
+    "deleteText": "The profile “{name}” is deleted permanently.",
+    "deleteTextArchived": "The profile “{name}” and its archived video are deleted permanently.",
+    "badType": "Only mp4, mov or webm files are accepted.",
+    "tooBig": "File too large: at most 200 MB.",
+    "pickFirst": "Select a video first.",
+    "needConsent": "Tick the consent box to start the analysis.",
+    "errorRef": "(Error code: {ref})",
+    "analysisCancelled": "Analysis cancelled. The uploaded video and temporary frames were deleted.",
+    "pickSource": "Choose a source.",
+    "analysisStatus": "Analysis status",
+    "oneAtATime": "Only one analysis runs at a time; it is stopped after 5 minutes.",
+    "sourceLabel": "Source",
+    "tabUpload": "Upload video",
+    "tabLink": "Add link",
+    "tabManual": "Create manually",
+    "dropAria": "Select a video or drag and drop it",
+    "dropText": "Drag and drop the video, or click to select it",
+    "dropHint": "mp4, mov, webm · at most 200 MB and 3 minutes",
+    "name": "Profile name",
+    "consent": "I have the right to use this content.",
+    "keep": "Keep the video (it stays only in my own archive). If unticked, it is deleted after analysis.",
+    "start": "Start analysis",
+    "link": "Video link",
+    "linkHint": "Allowed domains: youtube.com, youtu.be, instagram.com. Only the title, channel and thumbnail address are fetched; the video is not downloaded or analysed.",
+    "linkConsent": "I will not download this content and will follow the platform's terms of use.",
+    "fetch": "Fetch details",
+    "manualText": "You describe the style, colours and texture yourself, without measurements.",
+    "startManual": "Start describing",
+    "nameRequired": "The profile name cannot be empty.",
+    "titleRequired": "Enter a title for the link entry.",
+    "saved": "“{name}” saved.",
+    "perMin": "{n} / min",
+    "avg": "avg. {s}",
+    "editTitle": "Edit profile",
+    "reviewTitle": "Review profile",
+    "saveProfile": "Save profile",
+    "title": "Title",
+    "manualTitle": "No details could be fetched; enter the title manually.",
+    "palette": "Colour palette",
+    "measured": "(measured, read-only)",
+    "colorN": "Colour {n}",
+    "metrics": "Measurements",
+    "grain": "Film grain",
+    "vignette": "Vignette",
+    "halftone": "Pixel / halftone pattern",
+    "scanlines": "Scanlines",
+    "notes": "Notes",
+    "excluded": "Not included in the profile: {list}.",
+    "unsavedEdit": "Changes not saved",
+    "unsaved": "Profile not saved",
+    "discardEdit": "Discard changes",
+    "discard": "Leave without saving",
+    "loseEdit": "If you leave without saving, your changes are lost.",
+    "lose": "If you leave without saving, this analysis result is lost."
+  },
+  "characters": {
+    "description": "Drawn or generated characters for your videos. Pick up to 2 characters for a video in the Visual style step.",
+    "add": "Add character",
+    "addDescription": "Name, tags, a short description and up to 4 pose images. Uploaded images are never changed.",
+    "empty": "No characters yet",
+    "emptyText": "Add your first character; pose images can be PNG (transparent background preferred), JPG or WEBP.",
+    "previewAlt": "Preview of {name}",
+    "poseCount": "{n} poses",
+    "deleteAria": "Delete character {name}",
+    "saved": "\"{name}\" saved.",
+    "deleted": "\"{name}\" deleted.",
+    "deleteTitle": "Delete \"{name}\"?",
+    "delete": "Delete",
+    "deleteText": "The character leaves the library and is not offered for new videos. Videos already made with it do not change.",
+    "badType": "Unsupported file type. Only PNG, JPG and WEBP are accepted.",
+    "tooBig": "File too large. The limit is {mb} MB.",
+    "tooSmall": "Image too small ({w}×{h} px). The shorter side must be at least 512 px.",
+    "needConsent": "Tick the confirmation box first.",
+    "needName": "A character name is required.",
+    "needPose": "Add at least one pose image.",
+    "waitUpload": "Wait for the uploads to finish.",
+    "cropTooSmall": "The cropped area is too small: the shorter side must stay at least 256 px.",
+    "poseDefault": "Pose {n}",
+    "save": "Save",
+    "consentTitle": "Confirmation (required)",
+    "consent": "This image is a drawn or generated character, not a photo of a real person.",
+    "name": "Name",
+    "namePlaceholder": "E.g. Doctor Elif",
+    "tags": "Tags",
+    "tagsHint": "Click a suggestion or type, separated by commas (up to 8).",
+    "tagsPlaceholder": "E.g. woman, doctor",
+    "descriptionLabel": "Short description",
+    "descriptionPlaceholder": "E.g. A friendly young doctor in a white coat.",
+    "poses": "Pose images",
+    "posesHint": "Up to {n} images · PNG, JPG, WEBP · up to {mb} MB · shorter side 512 px",
+    "addPose": "Add pose image",
+    "formats": "PNG (transparent preferred), JPG, WEBP",
+    "consentFirst": "Tick the confirmation box first",
+    "removePose": "Remove pose {n}",
+    "uploading": "Uploading",
+    "poseNamePlaceholder": "Pose name (e.g. explaining) · empty: \"Pose {n}\"",
+    "poseName": "Name of pose {n}",
+    "croppedTo": "cropped area {w}×{h} px",
+    "notTransparent": "The background is not transparent. It is not removed automatically; you can crop the character to reduce it.",
+    "crop": "Crop",
+    "cropHide": "Hide crop",
+    "cropSide": {
+      "left": "From left",
+      "right": "From right",
+      "top": "From top",
+      "bottom": "From bottom"
+    }
+  },
+  "wizardCharacters": {
+    "title": "Characters",
+    "count": "{n}/{max} selected",
+    "description": "Pick up to 2 characters from the Characters library. Without a pick the video uses the built-in drawn characters.",
+    "empty": "Add characters on the Characters page",
+    "limit": "A video can use at most {max} characters.",
+    "note3dTitle": "Limited in the 3D engine",
+    "note3d": "In 3D (Blender) videos the chosen characters are placed only as flat images (planes), without mouth or hand movement. The 3D-from-image character option is turned off at this stage. In 2D videos the character breathes, sways slightly and slowly zooms in."
+  }
+}

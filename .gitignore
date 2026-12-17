@@ -1,0 +1,35 @@
+# Gizli ayarlar
+.env
+.env.*
+!.env.example
+
+# Bağımlılıklar ve üretilen dosyalar
+node_modules/
+out/
+cache/
+data/
+# Kullanıcı stil profilleri (style_profiles/<kullanıcı>/) depoya girmez; ölçülmüş referans profiller (v1-…, v2-…, v3-….json) girer
+style_profiles/*
+!style_profiles/v[0-9]-*.json
+*.log
+.DS_Store
+Thumbs.db
+
+# Ses efektleri: Pixabay lisansı dosyaların tek başına yeniden dağıtılmasına izin vermez; herkes kendisi indirir
+assets/sfx/*
+!assets/sfx/README.txt
+
+# Built studio UI (npm run build)
+web/dist/
+
+# Piper (npm run piper:setup indirir): program ve ses modelleri büyük dosyalardır
+tools/piper-bin/
+models/
+# Local secrets written by `elevenlabs onboard`
+/.env
+
+# Yerel dosyalar
+/video_v1*.mp4
+.claude/settings.local.json
+__pycache__/
+*.pyc

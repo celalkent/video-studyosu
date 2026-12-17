@@ -1,0 +1,126 @@
+// ElevenLabs provider (optional, paid). Official SDK: @elevenlabs/elevenlabs-js (the old "elevenlabs" package
+// is deprecated and points here). Used only when chosen explicitly (TTS_PROVIDER or the panel).
+// The key lives only in .env (ELEVENLABS_API_KEY) and is never logged or sent to the browser.
+// Word timings come from the "with timestamps" endpoint (character alignment -> words).
+// Voice cloning is NOT implemented. VOICE_* may hold a voice ID you created from your own voice only.
+const fs = require('fs');
+const { mediaDuration } = require('../media');
+const { NETWORK_MESSAGE, userError, requireText, wordsFromChars } = require('./common');
+
+const key = () => process.env.ELEVENLABS_API_KEY || '';
+
+// Default Turkish voices from the ElevenLabs Voice Library (VOICE_* is shared with the other providers,
+// so ElevenLabs gets its own: ELEVENLABS_VOICE_* in .env overrides each one).
+// Picked from the most used studio-quality ("high_quality") Turkish voices of the Voice Library.
+const DEFAULT_VOICES = {
+  VOICE_CHILD: 'oPC5I9GKjMReiaM29gjY', // Gökçe Deniz: young, energetic, clear storyteller (female)
+  VOICE_TEEN: '7VqWGAWwo2HMrylfKrcm', // Fatih Yıldırım: young, dynamic, charismatic (male)
+  VOICE_ADULT: 'IuRRIAcbQK5AQk1XevPj', // Doğa: deep, clear, professional (male)
+  VOICE_ALL: 'uvU9jrgGLWNPeNA4NgNT', // İrem: premium broadcast-style narrator (female)
+  VOICE_FEMALE: 'uvU9jrgGLWNPeNA4NgNT', // İrem
+  VOICE_MALE: 'IuRRIAcbQK5AQk1XevPj', // Doğa
+};
+// Default English voices: ElevenLabs premade voices (usable over the API on the free plan too).
+// ELEVENLABS_EN_VOICE_* in .env overrides each one; EN_VOICE_* (shared by all providers) comes first.
+const DEFAULT_VOICES_EN = {
+  VOICE_CHILD: 'hpp4J3VqNfWAUOO0d1Us', // Bella: bright, warm, professional (female, American)
+  VOICE_TEEN: 'TX3LPaxmHKxFdv7VOQHJ', // Liam: energetic, warm young adult (male, American)
+  VOICE_ADULT: 'onwK4e9ZLuTAKqWW03F9', // Daniel: steady broadcaster (male, British)
+  VOICE_ALL: 'XrExE9yKIg1WjnnlVkGX', // Matilda: knowledgeable, professional (female, American)
+  VOICE_FEMALE: 'Xb7hH8MSUJpSbSDYk0k2', // Alice: clear, engaging educator (female, British)
+  VOICE_MALE: 'onwK4e9ZLuTAKqWW03F9', // Daniel
+};
+const withOverrides = (defs, prefix) => Object.fromEntries(Object.entries(defs).map(([k, v]) => [k, process.env[`${prefix}${k}`] || v]));
+const voiceDefaults = () => withOverrides(DEFAULT_VOICES, 'ELEVENLABS_');
+const voiceDefaultsEn = () => withOverrides(DEFAULT_VOICES_EN, 'ELEVENLABS_EN_');
+const isFreePlan = () => String(process.env.ELEVENLABS_PLAN || 'free').toLowerCase() !== 'paid';
+
+let clientFactory = (apiKey) => {
+  const { ElevenLabsClient } = require('@elevenlabs/elevenlabs-js');
+  return new ElevenLabsClient({ apiKey, timeoutInSeconds: 60, maxRetries: 0 });
+};
+
+function needKey() {
+  if (!key()) throw userError('ElevenLabs seçili ama .env dosyasında ELEVENLABS_API_KEY boş.', 'ELEVENLABS_API_KEY tanımlı değil', 'NOT_CONFIGURED');
+}
+
+// SDK errors -> plain messages; key and quota problems get their own message
+function mapError(e, voice) {
+  const status = e.statusCode;
+  const body = (() => { try { return JSON.stringify(e.body || '').slice(0, 200); } catch { return ''; } })();
+  const detail = `ElevenLabs ${status || ''}: ${e.message} ${body}`;
+  if (!status) return userError(NETWORK_MESSAGE, detail, 'NETWORK');
+  // Checked before the auth branch: ElevenLabs answers an exhausted quota with 401 too.
+  // ElevenLabs puts the reason in body.detail.status. Only a real quota problem stops narration for good:
+  // 429 also means "too many concurrent requests" or "system busy", which pass in seconds and are retried.
+  const reason = (e.body && e.body.detail && typeof e.body.detail === 'object' && e.body.detail.status) || '';
+  if (/quota_exceeded|insufficient_credits|quota/i.test(reason || body)) return userError(`ElevenLabs karakter kotanız doldu (${reason || status}). Video sessiz üretildi; kota yenilenince tekrar deneyin veya Edge sağlayıcısını seçin.`, detail, 'QUOTA');
+  // A valid key whose permissions were restricted when it was created (ElevenLabs > Developers > API Keys)
+  const perm = /missing the permission (\w+)/.exec(body);
+  if ((status === 401 || status === 403) && (perm || /missing_permissions/.test(body))) {
+    const name = perm ? perm[1] : 'text_to_speech';
+    return userError(`ElevenLabs API anahtarınız geçerli ama "${name}" izni kapalı. elevenlabs.io > Developers > API Keys sayfasında anahtarı düzenleyip Text to Speech, Voices ve User izinlerini açın.`, detail, 'AUTH');
+  }
+  if (status === 401 || status === 403) return userError('ElevenLabs API anahtarı geçersiz ya da bu işlem için yetkisi yok. .env dosyasındaki ELEVENLABS_API_KEY değerini kontrol edin.', detail, 'AUTH');
+  if (status === 429) {
+    const after = Number(e.rawResponse && e.rawResponse.headers && typeof e.rawResponse.headers.get === 'function' ? e.rawResponse.headers.get('retry-after') : NaN);
+    return Object.assign(userError(`ElevenLabs şu an çok yoğun ya da aynı anda çok fazla istek aldı (${reason || '429'}). Birkaç kez beklenip denendi ama ses alınamadı.`, detail, 'RATE_LIMIT'), Number.isFinite(after) && after > 0 ? { retryAfterSec: after } : {});
+  }
+  if (status === 402) return userError(`ElevenLabs bu isteği ödeme ya da plan nedeniyle reddetti (${reason || '402'}). Seçili ses ücretli plan gerektiriyor olabilir veya hesabınızda ödeme sorunu vardır; elevenlabs.io > Subscription sayfasını kontrol edin.`, detail, 'PLAN');
+  if (status === 404 || /voice_not_found/i.test(body)) return userError(`Geçersiz ElevenLabs ses kimliği: "${voice}".`, detail, 'INVALID_VOICE');
+  return userError('ElevenLabs ses servisi hata verdi.', detail, 'FAILED');
+}
+
+// Remaining character quota; null if unknown
+async function quota() {
+  needKey();
+  try {
+    const s = await clientFactory(key()).user.subscription.get();
+    if (typeof s.characterLimit !== 'number' || typeof s.characterCount !== 'number') return null;
+    return { remaining: Math.max(0, s.characterLimit - s.characterCount), limit: s.characterLimit };
+  } catch {
+    return null;
+  }
+}
+
+async function synthesize({ text, voice, rate = 1, outPath }) {
+  requireText(text);
+  needKey();
+  if (!voice) throw userError('ElevenLabs için .env dosyasında VOICE_… ses kimliklerini doldurun.', 'ElevenLabs ses kimliği yok', 'INVALID_VOICE');
+  const request = { text, modelId: process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2', outputFormat: process.env.ELEVENLABS_OUTPUT_FORMAT || 'mp3_44100_128' }; // 64 kbps sounded muffled
+  // ElevenLabs accepts speed between 0.7 and 1.2
+  if (typeof rate === 'number' && rate !== 1) request.voiceSettings = { speed: Math.min(1.2, Math.max(0.7, rate)) };
+  let r;
+  try {
+    r = await clientFactory(key()).textToSpeech.convertWithTimestamps(voice, request);
+  } catch (e) {
+    throw mapError(e, voice);
+  }
+  if (!r || !r.audioBase64) throw userError('ElevenLabs ses servisi boş yanıt verdi.', 'ElevenLabs: audioBase64 yok', 'FAILED');
+  fs.writeFileSync(outPath, Buffer.from(r.audioBase64, 'base64'));
+  return { path: outPath, durationSec: mediaDuration(outPath), wordTimings: wordsFromChars(r.alignment || r.normalizedAlignment) };
+}
+
+async function available() {
+  return key() ? { ok: true } : { ok: false, reason: 'ElevenLabs API anahtarı .env dosyasında tanımlı değil.' };
+}
+
+module.exports = {
+  name: 'elevenlabs',
+  label: 'ElevenLabs (ücretli)',
+  ext: 'mp3',
+  paid: true,
+  costNotice: 'ElevenLabs ücretli bir servistir: her seslendirme hesabınızdaki karakter kotasından düşer.',
+  get defaults() { return voiceDefaults(); },
+  get defaultsEn() { return voiceDefaultsEn(); },
+  // eleven_multilingual_v2 can read English with the Turkish voices too (fallback when no English voice is set)
+  multilingual: true,
+  synthesize,
+  quota,
+  available,
+  isFreePlan,
+  // Free plan: published content must credit ElevenLabs in its title
+  credit: () => (isFreePlan() ? 'Ses: elevenlabs.io' : null),
+  freePlanNotice: 'ElevenLabs ücretsiz planı: ticari yayın yapılamaz ve yayınlanan içeriğin başlığında "elevenlabs.io" veya "11.ai" yer almalıdır.',
+  _setClientFactory: (fn) => { clientFactory = fn; }, // tests only
+};

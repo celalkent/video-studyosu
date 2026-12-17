@@ -1,0 +1,30 @@
+{
+  "schema": "reference-style-profile/1",
+  "id": "ref-v2-hikaye-diyalog",
+  "code": "V2",
+  "slug": "hikaye-diyalog",
+  "name": "V2 · Hikâye diyalog",
+  "base": "sinematik",
+  "topic_kinds": ["hikaye"],
+  "measured": {
+    "lum_mean": 0.24,
+    "sat_mean": 0.28,
+    "motion_mean": 0.023,
+    "hard_cut_spikes": 38,
+    "dark_pixel_share": 0.63,
+    "reference_seconds": 87.1,
+    "cuts_per_10s": 4.4
+  },
+  "palette_base": "#2b1d16",
+  "palette": ["#2b1d16", "#8c3b2a", "#b5553a", "#4a5a6a", "#2e3a46"],
+  "palette_notes": ["koyu kahve", "kırmızımsı sıcak ton", "sıcak kiremit", "mavi-gri köşe", "koyu mavi-gri köşe"],
+  "style": {
+    "art_style": "Koyu, sıcak ışıklı hikâye anlatımı",
+    "mood": "Samimi, gerilimli, duygusal",
+    "composition": "Yakın plan yüzler; kenarlar mavi-gri karanlıkta",
+    "character_style": "Karşılıklı konuşan iki karakter",
+    "motion_style": "Karşılıklı çekim, yakın plan; kamera az hareket eder, anlatımı kesimler taşır"
+  },
+  "cutting": "Karşılıklı çekim (shot / reverse shot), sık kesim, yakın plan",
+  "texture": { "grain": 0.3, "vignette": 0.6, "pixel_or_halftone": false, "scanlines": false }
+}

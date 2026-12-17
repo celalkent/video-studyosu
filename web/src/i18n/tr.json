@@ -1,0 +1,1246 @@
+{
+  "audience": {
+    "kids": {
+      "label": "Çocuklar",
+      "hint": "6-12 yaş · kısa, sade cümleler"
+    },
+    "teens": {
+      "label": "Gençler",
+      "hint": "13-18 yaş · günlük, enerjik dil"
+    },
+    "adults": {
+      "label": "Yetişkinler",
+      "hint": "Olgun ve ayrıntılı anlatım"
+    },
+    "all": {
+      "label": "Genel izleyici",
+      "hint": "Herkesin anlayacağı dengeli dil"
+    },
+    "kidsStyleChanged": "Çocuk kitlesi için stil Minimal olarak değiştirildi.",
+    "title": "Kimin için hazırlıyoruz?",
+    "description": "Kitle; dili, cümle uzunluğunu, renkleri ve varsayılan anlatıcı sesini belirler.",
+    "focus": "Video odağı",
+    "focusHint": "Senaryonun tonunu belirler.",
+    "level": "Anlatım seviyesi",
+    "levelHint": "Terimlerin ne kadar açıklanacağını belirler.",
+    "purpose": "Video amacı",
+    "purposeHint": "Senaryonun nasıl kurgulanacağını belirler.",
+    "note": "Odak, seviye ve amaç yapay zekâya senaryo talimatı olarak gönderilir."
+  },
+  "focus": {
+    "edu": {
+      "label": "Eğitim odaklı",
+      "hint": "Bilgi ve kavram öne çıkar"
+    },
+    "fun": {
+      "label": "Eğlence odaklı",
+      "hint": "Mizah ve merak öne çıkar"
+    }
+  },
+  "level": {
+    "beginner": {
+      "label": "Başlangıç"
+    },
+    "intermediate": {
+      "label": "Orta"
+    },
+    "advanced": {
+      "label": "İleri"
+    }
+  },
+  "purpose": {
+    "explain": {
+      "label": "Konu anlatımı"
+    },
+    "curiosity": {
+      "label": "Merak uyandırma"
+    },
+    "summary": {
+      "label": "Özet / tekrar"
+    },
+    "howto": {
+      "label": "Nasıl yapılır?"
+    },
+    "comedy": {
+      "label": "Mizahi hikâye"
+    }
+  },
+  "style": {
+    "minimal": {
+      "label": "Minimal",
+      "sub": "Sade",
+      "hint": "Düz renkler, net şekiller, canlı palet"
+    },
+    "cinematic": {
+      "label": "Sinematik",
+      "sub": "Sinematik",
+      "hint": "Koyu tonlar, film greni, kenar karartma"
+    },
+    "speedSlow": "yavaş",
+    "speedMedium": "orta hızlı",
+    "speedFast": "hızlı",
+    "measured": "Kamera {speed}, dakikada ~{cuts} kesim.",
+    "studioProfile": "Stil Stüdyosu profili",
+    "recommended": "Önerilen",
+    "measuredProfile": "Ölçülmüş profil",
+    "profile": "Stil profili",
+    "title": "Stil profilini seçin",
+    "description": "Video bir stil profiliyle oluşturulur. Ölçülmüş profiller kamera hızını ve sahne değişim sıklığını da belirler. Kendi profillerinizi Stil Stüdyosu'nda oluşturabilirsiniz.",
+    "pickToContinue": "Devam etmek için bir profil seçin.",
+    "notForKids": "Çocuk kitlesi için kullanılamaz",
+    "fromReference": "Referans videodan stil profili oluştur",
+    "engineNote": "Gerçekçi veya anime görüntü bu video motoruyla çizilemez; 2B modda karakterler ve sahneler kodla çizilen özgün çizimlerdir.",
+    "quality": "Görüntü kalitesi (2.5D derinlik)",
+    "extra": "Ek görsel ayarlar",
+    "secondLine": "Altyazı altında açıklama satırı",
+    "secondLineDesc": "Her sahnede kısa bir not gösterir.",
+    "uiDetails": "Kamera arayüzü detayları",
+    "uiDetailsDesc": "REC işareti, zaman damgası ve ince ilerleme çubuğu (yalnızca Sinematik)."
+  },
+  "videoLanguage": {
+    "tr": {
+      "hint": "Senaryo, altyazı ve seslendirme Türkçe"
+    },
+    "en": {
+      "hint": "Senaryo, altyazı ve seslendirme İngilizce"
+    }
+  },
+  "quality": {
+    "auto": {
+      "label": "Otomatik",
+      "hint": "Stile göre: Minimal → Standart, Sinematik → Sinematik"
+    },
+    "standard": {
+      "label": "Standart",
+      "hint": "Temiz çizim, hafif gölge, sade derinlik"
+    },
+    "cinematic": {
+      "label": "Sinematik 2.5D",
+      "hint": "Çok katmanlı derinlik, ışık, atmosfer, kamera hareketi"
+    },
+    "premium": {
+      "label": "Premium 2.5D",
+      "hint": "En güçlü derinlik, alan derinliği, malzeme ve ışık detayı"
+    },
+    "classic": {
+      "label": "Klasik 2D",
+      "hint": "Eski düz çizim motoru"
+    }
+  },
+  "format": {
+    "vertical": {
+      "label": "9:16 Dikey",
+      "hint": "Reels, Shorts, TikTok"
+    },
+    "horizontal": {
+      "label": "16:9 Yatay",
+      "hint": "YouTube, sunum"
+    },
+    "square": {
+      "label": "1:1 Kare",
+      "hint": "Instagram akışı"
+    }
+  },
+  "duration": {
+    "density15": "Tek fikir, hızlı tempo",
+    "density30": "Bir kavram ve örneği",
+    "density45": "Kavram, örnek ve kısa özet",
+    "density60": "Ayrıntılı anlatım, birkaç örnek"
+  },
+  "provider": {
+    "edge": {
+      "note": "Ücretsiz · anahtar gerekmez"
+    },
+    "elevenlabs": {
+      "note": "Ücretli · çok doğal"
+    },
+    "azure": {
+      "note": "Ücretli · aylık ücretsiz kota"
+    },
+    "google": {
+      "note": "Ücretli · aylık ücretsiz kota"
+    },
+    "piper": {
+      "note": "Ücretsiz · çevrimdışı"
+    }
+  },
+  "voiceProfile": {
+    "kids": {
+      "label": "Neşeli anlatıcı",
+      "hint": "Çocuk videoları için"
+    },
+    "teens": {
+      "label": "Enerjik anlatıcı",
+      "hint": "Genç izleyici için"
+    },
+    "adults": {
+      "label": "Olgun anlatıcı",
+      "hint": "Yetişkin izleyici için"
+    },
+    "all": {
+      "label": "Dengeli anlatıcı",
+      "hint": "Genel izleyici için"
+    }
+  },
+  "gender": {
+    "auto": {
+      "label": "Karaktere göre"
+    },
+    "female": {
+      "label": "Kadın"
+    },
+    "male": {
+      "label": "Erkek"
+    }
+  },
+  "voice": {
+    "undefined": "Tanımlı değil",
+    "femaleVoice": "Kadın ses",
+    "maleVoice": "Erkek ses"
+  },
+  "motion": {
+    "zoom-in": {
+      "label": "Yaklaş"
+    },
+    "zoom-out": {
+      "label": "Uzaklaş"
+    },
+    "pan-left": {
+      "label": "Sola kay"
+    },
+    "pan-right": {
+      "label": "Sağa kay"
+    },
+    "static": {
+      "label": "Sabit"
+    }
+  },
+  "pose": {
+    "talk": {
+      "label": "Konuşuyor"
+    },
+    "gesture": {
+      "label": "Eliyle anlatıyor"
+    },
+    "idle": {
+      "label": "Bekliyor"
+    }
+  },
+  "stage": {
+    "script": "Senaryo yazılıyor",
+    "locations": "Mekânlar çiziliyor",
+    "narration": "Seslendiriliyor",
+    "sfx": "Efektler ekleniyor",
+    "queued": "Sırada bekliyor",
+    "plan3d": "3B çekim planı yazılıyor",
+    "render3d": "3B sahneler ekran kartında render ediliyor",
+    "render": "Video oluşturuluyor",
+    "done": "Tamamlandı"
+  },
+  "topicExample": {
+    "sky": {
+      "title": "Gökyüzü neden mavi?",
+      "cat": "Bilim"
+    },
+    "bees": {
+      "title": "Arılar bal nasıl yapar?",
+      "cat": "Doğa"
+    },
+    "magnets": {
+      "title": "Mıknatıslar nasıl çalışır?",
+      "cat": "Fizik"
+    },
+    "volcanoes": {
+      "title": "Yanardağlar neden patlar?",
+      "cat": "Yer bilimi"
+    },
+    "water": {
+      "title": "Su döngüsü nedir?",
+      "cat": "Doğa"
+    },
+    "pyramids": {
+      "title": "Piramitler nasıl inşa edildi?",
+      "cat": "Tarih"
+    }
+  },
+  "topic": {
+    "tip1": "Fotosentezi bir yaprağın gözünden anlat",
+    "tip2": "Kara deliklerin neden \"kara\" olduğunu 3 adımda açıkla",
+    "tip3": "Uykunun beynimize faydalarını günlük örneklerle anlat",
+    "writeFirst": "Önce bir konu yazın.",
+    "title": "Videonuz ne anlatsın?",
+    "description": "Bir konu yazın ya da aşağıdaki önerilerden birini seçin. Ne kadar net yazarsanız senaryo o kadar isabetli olur.",
+    "videoLanguage": "Video dili",
+    "anyLanguage": "Konuyu Türkçe ya da İngilizce yazabilirsiniz.",
+    "label": "Video konusu",
+    "placeholder": "Örn: Gökkuşağı nasıl oluşur? Işığın kırılmasını çocukların anlayacağı şekilde anlat.",
+    "expand": "AI ile geliştir",
+    "suggest": "Konu öner",
+    "ideasAria": "Yapay zekâ konu önerileri",
+    "ideas": "Yapay zekâ önerileri",
+    "closeIdeas": "Önerileri kapat",
+    "hideBrief": "Konu ayrıntısını gizle",
+    "briefAdded": "Konu ayrıntısı eklendi · düzenle",
+    "addBrief": "+ Anlatılacak noktaları ekle (isteğe bağlı)",
+    "briefHint": "Yapay zekâ bu noktaları senaryoya dahil eder. Her noktayı ayrı satıra yazın.",
+    "briefPlaceholder": "- Işık beyaz değil, renklerin karışımıdır\n- Yağmur damlası prizma gibi davranır",
+    "examples": "Hazır konular",
+    "tips": "Örnek promptlar",
+    "history": "Konu geçmişi"
+  },
+  "character": {
+    "anne": "Anne",
+    "baba": "Baba",
+    "cocuk": "Çocuk",
+    "dede": "Dede",
+    "nine": "Nine",
+    "ogretmen": "Öğretmen",
+    "bilimci": "Bilim insanı",
+    "doktor": "Doktor",
+    "astronot": "Astronot",
+    "robot": "Robot",
+    "ari": "Arı",
+    "kus": "Kuş",
+    "balik": "Balık",
+    "kedi": "Kedi",
+    "kopek": "Köpek",
+    "kelebek": "Kelebek",
+    "agac": "Ağaç",
+    "gunes": "Güneş",
+    "dunya": "Dünya",
+    "damla": "Su damlası"
+  },
+  "background": {
+    "sinif": "Sınıf",
+    "laboratuvar": "Laboratuvar",
+    "sehir": "Şehir",
+    "doga": "Doğa",
+    "deniz": "Deniz",
+    "gokyuzu": "Gökyüzü",
+    "uzay": "Uzay",
+    "antik": "Antik",
+    "sade": "Sade"
+  },
+  "app": {
+    "name": "Video Stüdyosu",
+    "tagline": "Yapay zekâ ile eğitici video"
+  },
+  "nav": {
+    "home": "Ana Sayfa",
+    "videos": "Projeler",
+    "templates": "Şablonlar",
+    "assets": "Varlıklar",
+    "analytics": "Analitik",
+    "styles": "Stil Stüdyosu",
+    "voices": "Ses Stüdyosu",
+    "settings": "Ayarlar",
+    "new": "Yeni Video",
+    "newVideo": "Yeni video",
+    "mainMenu": "Ana menü",
+    "pages": "Sayfalar",
+    "studio": "Stüdyo",
+    "preparing": "Hazırlanıyor: {stage}",
+    "videoPreparing": "Video hazırlanıyor",
+    "logout": "Çıkış yap",
+    "expand": "Menüyü genişlet",
+    "collapse": "Menüyü daralt",
+    "wizardSteps": "Yeni video adımları",
+    "stepDone": "(tamamlandı)",
+    "skipToContent": "İçeriğe geç",
+    "openMenu": "Menüyü aç",
+    "breadcrumb": "Konum",
+    "characters": "Mankenler"
+  },
+  "stepNav": {
+    "topic": "Konu",
+    "audience": "Kitle",
+    "style": "Stil",
+    "format": "Format",
+    "duration": "Süre",
+    "voice": "Ses",
+    "create": "Önizleme & Final"
+  },
+  "step": {
+    "topic": "Konu",
+    "audience": "Hedef kitle",
+    "style": "Görsel stil",
+    "format": "Format",
+    "duration": "Süre",
+    "voice": "Ses stüdyosu",
+    "create": "Oluştur"
+  },
+  "common": {
+    "close": "Kapat",
+    "cancel": "Vazgeç",
+    "confirm": "Onayla",
+    "phonePreview": "Telefon önizlemesi",
+    "dismiss": "Bildirimi kapat",
+    "loading": "Yükleniyor",
+    "all": "Tümü",
+    "delete": "Sil",
+    "retry": "Tekrar dene",
+    "refresh": "Yenile",
+    "on": "Açık",
+    "off": "Kapalı",
+    "edit": "Düzenle",
+    "save": "Kaydet"
+  },
+  "toast": {
+    "videoReadyResume": "Video hazır: {title}. Projeler'de açabilirsiniz.",
+    "newVersion": "yeni sürüm"
+  },
+  "apiError": {
+    "network": "Sunucuya ulaşılamadı. Panel açık mı ve internet bağlantınız var mı?",
+    "networkShort": "Sunucuya ulaşılamadı.",
+    "sessionExpired": "Oturumunuz kapandı. Lütfen yeniden giriş yapın.",
+    "sessionExpiredShort": "Oturumunuz kapandı.",
+    "unexpected": "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.",
+    "sampleFailed": "Ses örneği şu an üretilemedi.",
+    "uploadDisconnected": "Yükleme sırasında bağlantı kesildi.",
+    "uploadCancelled": "Yükleme iptal edildi.",
+    "uploadFailed": "Yükleme başarısız oldu.",
+    "TOO_MANY_LOGINS": "Çok fazla hatalı giriş denemesi. Lütfen 15 dakika sonra tekrar deneyin.",
+    "INVALID_CREDENTIALS": "Kullanıcı adı veya şifre hatalı.",
+    "SESSION_FAILED": "Oturum açılamadı.",
+    "LOGIN_REQUIRED": "Lütfen önce giriş yapın.",
+    "TOPIC_REQUIRED": "Lütfen bir konu yazın.",
+    "TOPIC_TOO_LONG": "Konu en fazla 300 karakter olabilir.",
+    "INVALID_DURATION": "Süre 15, 30, 45 veya 60 saniye olmalı.",
+    "STYLE_PROFILE_REQUIRED": "Lütfen Stil adımında bir stil profili seçin. Profil seçilmeden video oluşturulamaz.",
+    "STYLE_PROFILE_NOT_FOUND": "Seçilen stil profili bulunamadı. Stil adımında başka bir seçenek seçin.",
+    "BLENDER_NOT_FOUND": "3B video için Blender bulunamadı. Ayarlar > Blender bölümünden kurulumu algılatın ya da 2B motoru seçin.",
+    "BLENDER_GPU_UNVERIFIED": "3B video için ekran kartı doğrulanamadı. Ayarlar > Blender bölümünden \"Test render\" çalıştırın.",
+    "VIDEO_NOT_FOUND": "Bu video bulunamadı.",
+    "VIDEO_BUSY": "Bu video şu an hazırlanıyor. Bitince tekrar deneyin.",
+    "REQUEST_REQUIRED": "Lütfen ne değişsin yazın.",
+    "REQUEST_TOO_LONG": "Değişiklik isteği en fazla 500 karakter olabilir.",
+    "JOB_NOT_FOUND": "İş bulunamadı. Sunucu yeniden başlatılmış olabilir; lütfen tekrar deneyin.",
+    "JOB_FINISHED": "Bu iş zaten bitti; iptal edilemez.",
+    "BAD_REQUEST": "Geçersiz istek.",
+    "ALREADY_LATEST": "Bu zaten en son sürüm.",
+    "NOT_FOUND": "Bulunamadı.",
+    "INVALID_VOICE": "Seçili ses sağlayıcısında İngilizce ses tanımlı değil.",
+    "CONSENT_REQUIRED": "Onay kutusunu işaretleyin: görsel çizilmiş ya da üretilmiş bir karakter olmalı, gerçek bir insanın fotoğrafı değil.",
+    "NAME_REQUIRED": "Karakter adı zorunlu.",
+    "POSE_REQUIRED": "En az bir poz görseli ekleyin.",
+    "UPLOAD_NOT_FOUND": "Poz görseli bulunamadı ya da süresi doldu. Görseli yeniden yükleyin.",
+    "CHARACTER_NOT_FOUND": "Karakter bulunamadı (silinmiş olabilir).",
+    "CHARACTERS_TOO_MANY": "Bir videoda en fazla 2 karakter seçilebilir.",
+    "CHARACTER_FORBIDDEN": "Bu karakteri yalnızca ekleyen kişi ya da yönetici silebilir."
+  },
+  "validation": {
+    "topicRequired": "Lütfen bir konu yazın.",
+    "topicTooShort": "Konu en az 3 karakter olmalı.",
+    "topicTooLong": "Konu en fazla 300 karakter olabilir.",
+    "briefTooLong": "Konu ayrıntısı en fazla 1100 karakter olabilir.",
+    "styleRequired": "Lütfen bir stil profili seçin. Profil seçilmeden video oluşturulamaz.",
+    "kidsCinematic": "Çocuk kitlesi için Sinematik stil kullanılamaz.",
+    "durationRequired": "Lütfen bir süre seçin."
+  },
+  "drafts": {
+    "untitled": "Adsız taslak",
+    "title": "Taslaklar",
+    "description": "Yarım kalan ya da üretimi başarısız olan videolarınızın seçimleri. Bu tarayıcıda saklanır.",
+    "emptyTitle": "Taslak yok",
+    "emptyText": "Oluşturma sırasında “Taslak kaydet”e bastığınızda ya da bir üretim başarısız olduğunda seçimleriniz burada saklanır.",
+    "stoppedAt": "{step} adımında kaldı",
+    "failed": "Başarısız",
+    "badge": "Taslak",
+    "continue": "Devam et",
+    "deleteTitle": "Taslak silinsin mi?",
+    "deleted": "Taslak silindi.",
+    "deleteText": "“{name}” taslağı silinir."
+  },
+  "job": {
+    "busy": "Önce hazırlanan videonun bitmesini bekleyin.",
+    "lost": "Bu işin durumu bulunamadı (sunucu yeniden başlatılmış olabilir).",
+    "failed": "Video oluşturulamadı.",
+    "cancelled": "İptal edildi."
+  },
+  "estimate": {
+    "narrationOff": "Seslendirme kapalı",
+    "narrationOffDetail": "Sessiz video: ses kredisi harcanmaz.",
+    "free": "Ücretsiz",
+    "freeDetail": "Seçili ses sağlayıcısı kredi harcamaz.",
+    "chars": "≈ {lo}–{hi} karakter",
+    "charsDetail": "{provider} kotanızdan düşer.",
+    "minutes": "≈ {a}–{b} dakika",
+    "minutesDetail": "{scenes} sahne · senaryo, seslendirme ve video oluşturma"
+  },
+  "units": {
+    "sec": "{n} sn",
+    "min": "{n} dk",
+    "minSec": "{m} dk {s} sn"
+  },
+  "template": {
+    "videoLanguage": "tr",
+    "bilim-kisa": {
+      "category": "Bilim",
+      "title": "Bilim kısası",
+      "description": "Bir doğa olayını 30 saniyede, merak uyandırarak anlatan dikey video.",
+      "topic": "Gökkuşağı nasıl oluşur?"
+    },
+    "cocuk-masal": {
+      "category": "Çocuk",
+      "title": "Çocuklar için keşif",
+      "description": "Sade cümleler ve neşeli anlatıcıyla 6-12 yaşa uygun kısa anlatım.",
+      "topic": "Arılar bal nasıl yapar?"
+    },
+    "tarih-belgesel": {
+      "category": "Tarih",
+      "title": "Mini belgesel",
+      "description": "Sinematik görünüm ve olgun anlatıcıyla bir dakikalık tarih anlatımı.",
+      "topic": "Piramitler nasıl inşa edildi?"
+    },
+    "nasil-yapilir": {
+      "category": "Nasıl yapılır",
+      "title": "Adım adım rehber",
+      "description": "Bir işin nasıl yapıldığını sırayla gösteren 45 saniyelik kare video.",
+      "topic": "Kâğıttan uçak nasıl yapılır?"
+    },
+    "ders-ozeti": {
+      "category": "Ders",
+      "title": "Ders özeti",
+      "description": "Sınav öncesi tekrar için konunun özünü veren 45 saniyelik video.",
+      "topic": "Fotosentez nedir?"
+    },
+    "komik-hikaye": {
+      "category": "Eğlence",
+      "title": "Komik hikâye",
+      "description": "Sevimli bir kahraman, komik bir dert ve esprili bir son: bilgiyi kurgulu bir hikâyeyle anlatan 45 saniyelik video.",
+      "topic": "Bir kedi neden hep masadan bir şeyler düşürür?"
+    },
+    "hizli-bilgi": {
+      "category": "Sosyal medya",
+      "title": "Hızlı bilgi",
+      "description": "Tek fikir, hızlı tempo: Reels ve Shorts için 15 saniyelik video.",
+      "topic": "Ahtapotların kaç kalbi vardır?"
+    }
+  },
+  "login": {
+    "required": "Kullanıcı adı ve şifre gerekli.",
+    "hero": "Konunu yaz, eğitici videon birkaç dakikada hazır.",
+    "feature1": "Yapay zekâ senaryoyu ve sahneleri yazar",
+    "feature2": "Türkçe ve İngilizce seslendirme, kelime kelime altyazı",
+    "feature3": "Storyboard üzerinde düzenle, yeni sürüm üret",
+    "privacy": "Videolar yalnızca sizin hesabınızda saklanır.",
+    "title": "Giriş yapın",
+    "subtitle": "Devam etmek için hesabınızla giriş yapın.",
+    "username": "Kullanıcı adı",
+    "password": "Şifre",
+    "hidePassword": "Şifreyi gizle",
+    "showPassword": "Şifreyi göster",
+    "submit": "Giriş yap"
+  },
+  "home": {
+    "greetNight": "İyi geceler",
+    "greetMorning": "Günaydın",
+    "greetDay": "İyi günler",
+    "greetEvening": "İyi akşamlar",
+    "title": "Bugün ne öğretmek istersiniz?",
+    "subtitle": "Bir konu yazın; senaryo, seslendirme ve video yapay zekâ ile hazırlansın. Hazır şablonlarla tek tıkla başlayabilirsiniz.",
+    "continue": "Devam et:",
+    "create": "Yeni Video oluştur",
+    "stats": "Üretim istatistikleri",
+    "totalVideos": "Toplam video",
+    "draftsWaiting": "{n} taslak bekliyor",
+    "totalProductions": "Toplam üretim",
+    "revisionVersions": "{n} düzeltme sürümü",
+    "content": "Üretilen içerik",
+    "contentNote": "Tüm sürümlerin toplam süresi",
+    "last30": "Son 30 gün",
+    "thisWeek": "Bu hafta {n} üretim",
+    "recent": "Son projeler",
+    "recentDesc": "En son üzerinde çalıştığınız videolar",
+    "seeAll": "Tümünü gör",
+    "emptyText": "İlk videonuz hazır olduğunda burada görünür.",
+    "draftsDesc": "Yarım kalan seçimleriniz",
+    "draftsHint": "Oluştururken “Taslak kaydet”e basın.",
+    "templates": "Hazır video şablonları",
+    "templatesDesc": "Denenmiş ayarlarla tek tıkla başlayın",
+    "allTemplates": "Tüm şablonlar"
+  },
+  "projects": {
+    "description": "Ürettiğiniz videolar tüm sürümleriyle, yarım kalan seçimleriniz taslak olarak burada.",
+    "type": "Proje türü",
+    "tabVideos": "Videolarım ({n})",
+    "tabDrafts": "Taslaklar ({n})"
+  },
+  "videos": {
+    "title": "Videolarım",
+    "description": "{n} video · her biri tüm sürümleriyle saklanır",
+    "deleted": "Video silindi.",
+    "search": "Videolarda ara",
+    "searchPlaceholder": "Başlık veya konuya göre ara",
+    "sort": "Sıralama",
+    "sort_recent": "En yeni",
+    "sort_oldest": "En eski",
+    "sort_title": "Ada göre",
+    "emptyTitle": "Henüz video yok",
+    "createFirst": "İlk videonu oluştur",
+    "emptyText": "Bir konu yazın; senaryo, seslendirme ve video sizin için hazırlansın.",
+    "noResults": "Sonuç yok",
+    "noResultsText": "“{q}” için eşleşen video bulunamadı.",
+    "actions": "Video işlemleri",
+    "open": "Aç",
+    "downloadMp4": "MP4 indir",
+    "deleteTitle": "Video silinsin mi?",
+    "deleteConfirm": "Kalıcı olarak sil",
+    "deleteText": "“{title}” ve {n} sürümünün tüm dosyaları silinir. Bu işlem geri alınamaz."
+  },
+  "templates": {
+    "description": "Her şablon kitle, stil, format ve süreyi birlikte ayarlar. Uyguladıktan sonra her adımı değiştirebilirsiniz.",
+    "category": "Şablon kategorisi",
+    "styleTitle": "Görsel stil şablonları",
+    "styleDesc": "Bir referans videonun görünümünü ölçüp kendi stil profilinizi oluşturun.",
+    "styleText": "Renk paleti, kamera hızı ve kesim sıklığını içeren profiller; her videoda stil adımında seçilir.",
+    "openStyles": "Stil profillerini aç",
+    "applied": "\"{title}\" şablonu uygulandı. Konuyu değiştirip devam edebilirsiniz.",
+    "useAria": "{title} şablonunu kullan",
+    "use": "Kullan"
+  },
+  "wizard": {
+    "ready": "Videonuz hazır!",
+    "cancelled": "Üretim iptal edildi.",
+    "title": "Yeni video oluştur",
+    "subtitle": "Yedi adımda konudan yayına hazır videoya.",
+    "reset": "Sıfırla",
+    "resetDone": "Seçimler sıfırlandı.",
+    "saveDraft": "Taslak kaydet",
+    "draftSaved": "Taslak kaydedildi.",
+    "back": "Geri",
+    "shortcut": "Ctrl + Enter ile ilerleyin",
+    "toSummary": "Özete geç",
+    "next": "Devam",
+    "summaryAria": "Seçimlerin özeti",
+    "yourChoices": "Seçimleriniz",
+    "createTitle": "Her şey hazır",
+    "createDesc": "Seçimlerinizi kontrol edin ve önizlemeyi oynatın. Videoyu Oluştur'a bastığınızda senaryo yazılır, seslendirilir ve video oluşturulur; bu sırada sayfadan ayrılabilirsiniz.",
+    "savedToDrafts": "Seçimleriniz Taslaklar'a kaydedildi.",
+    "stepOf": "Adım {n} / {total}",
+    "step": "Adım {n}"
+  },
+  "formatStep": {
+    "title": "Video formatı",
+    "description": "Videonun nerede yayınlanacağına göre en-boy oranını seçin. Yerleşim her format için ayrı hesaplanır."
+  },
+  "engine": {
+    "checking": "Blender durumu kontrol ediliyor…",
+    "notFound": "Blender bulunamadı (Ayarlar > Blender)",
+    "gpuFailed": "Ekran kartı testi başarısız (Ayarlar > Blender)",
+    "2d": "2B animasyon",
+    "2dHint": "Çizim tarzı sahneler, karakterler ve mekânlar. Hızlı.",
+    "3d": "3B (Blender)",
+    "3dHintGpu": "Gerçek 3B sahneler, ışık ve kamera hareketi. Her sahne {gpu} üzerinde render edilir; birkaç dakika sürer.",
+    "3dHint": "Gerçek 3B sahneler, ışık ve kamera hareketi. Her sahne ekran kartında render edilir; birkaç dakika sürer.",
+    "title": "Görüntü motoru",
+    "description": "3B modda yapay zekâ her sahne için ortam, karakter hareketi ve kamera planı yazar; seslendirme ve altyazı aynı kalır."
+  },
+  "durationStep": {
+    "title": "Video süresi",
+    "description": "Seslendirme bu süreye göre ayarlanır. Anlatım biraz uzun ya da kısa çıkarsa video kartında belirtilir.",
+    "seconds": "saniye",
+    "approxScenes": "≈ {n} sahne",
+    "duration": "Süre",
+    "nSeconds": "{n} saniye",
+    "estScenes": "Tahmini sahne",
+    "scenesEach": "{n} sahne · ~{s} sn",
+    "narration": "Anlatım",
+    "words": "{a}–{b} kelime",
+    "density": "İçerik yoğunluğu"
+  },
+  "voiceStep": {
+    "rateNormal": "Normal",
+    "rateSlow": "Yavaş",
+    "rateFast": "Hızlı",
+    "description": "Anlatıcıyı, sesi ve hızı seçin. Seçimden önce kısa bir örnek dinleyebilirsiniz.",
+    "narration": "Seslendirme",
+    "narrationOnTr": "Anlatım Türkçe seslendirilir, altyazı sesle eşzamanlı ilerler.",
+    "narrationOnEn": "Anlatım İngilizce seslendirilir, altyazı sesle eşzamanlı ilerler.",
+    "narrationOff": "Video sessiz üretilir; altyazı sahne süresine göre ilerler.",
+    "statusError": "Ses bilgisi alınamadı",
+    "configError": "Ses ayarı hatası",
+    "provider": "Ses sağlayıcısı",
+    "providerHint": "Ücretli servisler yalnızca siz seçerseniz kullanılır. Kurulu olmayanlar pasiftir.",
+    "paid": "Ücretli",
+    "default": "Varsayılan",
+    "paidService": "Ücretli servis",
+    "paidNotice": "Bu servis kullanım başına ücretlendirilir.",
+    "character": "Seslendirme karakteri",
+    "characterHint": "Her karakterin sesi sağlayıcıya göre değişir. Dinlemek için ▶ düğmesine basın.",
+    "gender": "Ses cinsiyeti",
+    "fitsAudience": "Kitleye uygun",
+    "loadingVoice": "Ses yükleniyor…",
+    "playSample": "{name} sesini dinle",
+    "stopSample": "{name} sesini durdur",
+    "rate": "Konuşma hızı",
+    "rateNote": "Video süreye sığmazsa anlatım ayrıca en fazla %25 hızlandırılır.",
+    "language": "Dil",
+    "languageNote": "Senaryo, altyazı ve seslendirme bu dilde hazırlanır.",
+    "enVoices": "İngilizce sesler: Edge (Jenny, Guy, Andrew, Ana) ve Piper (Bryce, çevrimdışı).",
+    "toneNote": "Ses tonu ve duygu ayarı seçili sağlayıcılarda desteklenmediği için sunulmuyor; ton, kitle ve odak seçiminden gelir.",
+    "sfx": "Ses efektleri",
+    "sfxReady": "{n} efekt hazır: {list}",
+    "sfxEmpty": "assets/sfx klasörü boş. Efekt eklemek için README'ye bakın.",
+    "musicNote": "Arka plan müziği bu sürümde yok. Efektler anlatımın altında yaklaşık −18 dB seviyesinde çalar.",
+    "quota": "Kalan karakter kotası: {n}"
+  },
+  "summary": {
+    "notSelected": "Seçilmedi",
+    "styleProfile": "{name} (stil profili)",
+    "defaultNamed": "{name} (varsayılan)",
+    "defaultProvider": "Varsayılan sağlayıcı",
+    "rate": "hız ×{r}",
+    "silent": "Kapalı (sessiz video)",
+    "language": "Dil: {lang}",
+    "briefAdded": "Anlatılacak noktalar eklendi",
+    "sfxOn": "Ses efektleri açık",
+    "sfxOff": "Ses efektleri kapalı",
+    "editAria": "{label} düzenle"
+  },
+  "progress": {
+    "eyebrow": "Üretim",
+    "title": "Videonuz hazırlanıyor",
+    "cancelling": "İptal ediliyor",
+    "cancel": "İptal",
+    "awaitingLocations": "Mekânlar onayınızı bekliyor",
+    "ok": "Tamam",
+    "barLabel": "Video hazırlanma durumu",
+    "elapsed": "Geçen süre: {time}",
+    "eta": "Tahmini kalan: {time}",
+    "etaAlmost": "Bitmek üzere…",
+    "hint3d": "3B videolar birkaç dakika sürer",
+    "hint2d": "Genellikle 1–3 dakika sürer",
+    "canLeave": "Bu sayfadan ayrılabilirsiniz; üretim arka planda sürer ve sol menüde görünür.",
+    "previewLater": "Önizleme video hazır olunca görünür"
+  },
+  "final": {
+    "summary": "Video özeti",
+    "summaryDesc": "Her ayarı ilgili adıma dönerek değiştirebilirsiniz.",
+    "preview": "Canlı önizleme",
+    "previewDesc": "Seçtiğiniz stil ve formatta örnek görünüm",
+    "previewOf": "{format} önizlemesi",
+    "captionPlaceholder": "Konu başlığınız burada görünür",
+    "sceneOf": "Sahne {n}/{total}",
+    "pausePreview": "Önizlemeyi duraklat",
+    "playPreview": "Önizlemeyi oynat",
+    "position": "Önizleme konumu",
+    "stopVoice": "Sesi durdur",
+    "playVoice": "Anlatıcı sesini dinle",
+    "previewFormat": "Önizleme formatı",
+    "sampleNote": "Örnek görünüm. Asıl sahneler, karakterler ve altyazı üretimde konunuza göre çizilir.",
+    "calculating": "hesaplanıyor…",
+    "providerLoading": "Ses sağlayıcısı bilgisi yükleniyor.",
+    "choices": "Seçimler",
+    "autoSaved": "Otomatik kaydedildi",
+    "storedHere": "Bu tarayıcıda saklanır.",
+    "keepAsDraft": "Taslak olarak sakla",
+    "estCredit": "Tahmini kredi",
+    "remaining": "Kalan: {n}",
+    "estTime": "Tahmini üretim süresi",
+    "allSaved": "Tüm seçimleriniz kaydedildi",
+    "generate": "Videoyu Oluştur"
+  },
+  "player": {
+    "play": "Oynat",
+    "pause": "Duraklat",
+    "restart": "Baştan oynat",
+    "fileMissing": "Video dosyası bulunamadı",
+    "fileMissingText": "Bu sürümün MP4 dosyası diskte yok. Önizleme gösterilemiyor.",
+    "aria": "Video oynatıcı: {title}. Boşluk tuşu oynatır veya duraklatır.",
+    "unmute": "Sesi aç",
+    "mute": "Sesi kapat",
+    "volume": "Ses düzeyi",
+    "captions": "Altyazı önizlemesi",
+    "fullscreen": "Tam ekran",
+    "captionsHint": "Altyazı önizlemesi: oynatınca anlatım burada kelime kelime ilerler.",
+    "noWordTimes": "Bu sürümde kelime zamanları yok (sessiz video).",
+    "captionsOff": "Altyazı önizlemesi kapalı."
+  },
+  "locations": {
+    "aria": "Mekân onayı",
+    "title": "Mekânları onaylayın",
+    "description": "Bu video {n} farklı mekânda geçiyor; mekânlar bu video için çizildi. Her mekân için bir adayı onaylayın. Tüm mekânlar onaylanınca video oluşturulmaya devam eder.",
+    "approvedCount": "{a}/{n} onaylı",
+    "approved": "Onaylandı",
+    "pending": "Onay bekliyor",
+    "approvedDrawing": "onaylanan çizim",
+    "candidate": "aday {n}",
+    "approveCandidate": "Aday {n}: Onayla",
+    "redraw": "Yeniden çiz",
+    "redrawWithNote": "Not ile yeniden çiz",
+    "redrawsLeft": "Kalan yeniden çizim hakkı: {left}/{max}",
+    "notePlaceholder": "Ör. gece olsun, masada bir mikroskop dursun",
+    "noteAria": "{name} için not",
+    "redrawNote": "Notla yeniden çiz",
+    "noRedraws": "Bu mekân için yeniden çizim hakkı doldu ({max}/{max}). Adaylardan birini onaylayın."
+  },
+  "workspace": {
+    "otherJob": "Başka bir video hazırlanıyor. Bitince tekrar deneyin.",
+    "versionReady": "Yeni sürüm hazır (v{v}).",
+    "notFound": "Video bulunamadı",
+    "notFoundText": "Bu video silinmiş ya da size ait değil.",
+    "topic": "Konu: {topic}",
+    "copied": "Metin kopyalandı.",
+    "copyFailed": "Kopyalanamadı.",
+    "copyText": "Metni kopyala",
+    "storyboardJob": "Storyboard değişiklikleri işleniyor",
+    "revisionJob": "Yeni sürüm hazırlanıyor",
+    "view": "Görünüm",
+    "storyboard": "Storyboard",
+    "script": "Senaryo metni",
+    "goLatest": "En son sürüme git (v{v})"
+  },
+  "versions": {
+    "restored": "v{v} geri getirildi (yeni sürüm: v{nv}).",
+    "history": "Sürüm geçmişi",
+    "historyDesc": "{n} sürüm · eski sürümler silinmez",
+    "restoredFrom": "v{v} sürümüne dönüldü",
+    "first": "İlk sürüm",
+    "scenesChanged": "{n} sahne değişti",
+    "current": "Güncel",
+    "restoreAria": "v{v} sürümüne dön",
+    "restore": "Dön",
+    "scenes": "{n} sahne",
+    "locations": "{n} mekân",
+    "withAudio": "Sesli",
+    "silent": "Sessiz",
+    "locationInfo": "Bu videoda {n} farklı mekân kullanıldı (bu süre için en az {min}).",
+    "locationsAdded": "Yapay zekâ yeterli mekân öneremediği için {n} mekân mevcut mekânların çeşitlemesi olarak eklendi.",
+    "srt": "Altyazı (SRT)"
+  },
+  "revision": {
+    "title": "Değişiklik iste",
+    "description": "Ne değişsin yazın; yapay zekâ yeni bir sürüm hazırlar.",
+    "label": "Değişiklik isteği",
+    "placeholder": "Örn: ikinci sahnede bir örnek ver, renkleri daha sıcak yap",
+    "chips": "Hazır öneriler",
+    "submit": "Yeni sürüm iste",
+    "chip1": "Altyazıyı büyüt",
+    "chip2": "Arka planı daha koyu yap",
+    "chip3": "Yatay formata çevir",
+    "chip4": "Anlatımı daha sade yap",
+    "chip5": "Karakterlere bir robot ekle",
+    "chip6": "Sesi kapat"
+  },
+  "projectCard": {
+    "openAria": "{title} videosunu aç",
+    "busy": "Hazırlanıyor",
+    "versions": "{n} sürüm"
+  },
+  "scene": {
+    "nth": "{n}. sahne",
+    "imageAlt": "{n}. sahnenin görseli",
+    "newScene": "Yeni sahne · görsel yeni sürümde çizilir",
+    "imageFailed": "Görsel hazırlanamadı",
+    "dragAria": "{n}. sahneyi taşı. Boşluk tuşuyla tutun, oklarla taşıyın.",
+    "edited": "Düzenlendi",
+    "previewAria": "{n}. sahneyi önizlemede aç",
+    "preview": "Önizle",
+    "noText": "Seslendirme metni yok",
+    "auto": "Otomatik",
+    "words": "{n} kelime",
+    "rewrite": "Yeniden oluştur",
+    "deleteAria": "{n}. sahneyi sil"
+  },
+  "timeline": {
+    "aria": "Video zaman çizelgesi",
+    "transition": "Geçiş ({s})",
+    "summary": "{n} sahne · geçişler {s}"
+  },
+  "storyboard": {
+    "scene": "Sahne",
+    "aScene": "bir sahnenin",
+    "picked": "{scene} tutuldu.",
+    "over": "{scene}, {target} yerine geldi.",
+    "dropped": "{scene} bırakıldı.",
+    "dragCancelled": "Taşıma iptal edildi.",
+    "readOnly": "v{v} sürümünün sahneleri. Düzenlemek için en son sürümü seçin.",
+    "help": "Sahneleri sürükleyerek sıralayın, düzenleyin ya da yapay zekâyla yeniden yazdırın.",
+    "add": "Sahne ekle",
+    "instructions": "Sahneyi taşımak için boşluk tuşuna basın, ok tuşlarıyla yerini değiştirin, bırakmak için yeniden boşluk tuşuna basın. İptal için Escape.",
+    "orderChanged": "Sahne sırası değişti",
+    "orderToo": "sıra da değişti",
+    "saveNote": "Kaydedince yeni sürüm üretilir; değişmeyen sahnelerin sesi yeniden üretilmez.",
+    "undo": "Geri al",
+    "createVersion": "Yeni sürüm oluştur",
+    "changes": "{n} değişiklik",
+    "deleteTitle": "Sahne silinsin mi?",
+    "deleteConfirm": "Sahneyi sil",
+    "deleteText": "“{text}” sahnesi storyboard'dan çıkarılır. Yeni sürüm oluşturmadan önce “Geri al” ile geri getirebilirsiniz."
+  },
+  "sceneEditor": {
+    "description": "Değişiklikler kaydedince yeni bir video sürümü olarak üretilir.",
+    "update": "Sahneyi güncelle",
+    "text": "Seslendirme metni",
+    "textHint": "Tam cümle olmalı ve noktalama ile bitmeli. Bu sahneye yaklaşık {a}–{b} kelime sığar.",
+    "textError": "En az 4 kelimelik, nokta/soru/ünlem ile biten bir cümle yazın.",
+    "rewriteTitle": "Yapay zekâ ile yeniden oluştur",
+    "rewriteNote": "Yalnızca bu sahnenin metni yeniden yazılır; öneriyi kabul etmeden hiçbir şey değişmez.",
+    "hintLabel": "Yeniden yazma isteği",
+    "hintPlaceholder": "İsteğe bağlı: daha basit anlat, örnek ver…",
+    "suggest": "Öner",
+    "suggestion": "Öneri",
+    "noteLabel": "Açıklama: {note}",
+    "note": "Sahne açıklaması",
+    "noteKids": "Çocuk kitlesinde açıklama satırı gösterilmez.",
+    "noteHint": "Altyazının altında görünen kısa not (en fazla 10 kelime; açıklama satırı açıksa görünür).",
+    "visual": "Görsel yönergesi",
+    "camera": "Kamera hareketi",
+    "pose": "Karakter pozu",
+    "plan": "Videonun görsel planı (tüm sahneler için ortak)",
+    "characters": "Karakterler:",
+    "background": "Arka plan:",
+    "colors": "Renkler:",
+    "planNote": "Karakterleri veya renkleri değiştirmek için sağdaki “Değişiklik iste” kutusunu kullanın."
+  },
+  "settings": {
+    "description": "Yapay zekâ modeli, hesap bilgileri ve bu tarayıcıya özel tercihler.",
+    "account": "Hesap",
+    "signedInAs": "Giriş yapan kullanıcı:",
+    "passwordBefore": "Şifre değiştirmek için sunucuda",
+    "newPasswordArg": "yenisifre",
+    "passwordAfter": "komutunu çalıştırın.",
+    "defaults": "Yeni video varsayılanları",
+    "defaultsDesc": "Oluşturma sihirbazı bu değerlerle açılır.",
+    "defaultFormat": "Varsayılan format",
+    "defaultDuration": "Varsayılan süre",
+    "appearance": "Görünüm ve erişilebilirlik",
+    "uiLanguage": "Arayüz dili",
+    "uiLanguageDesc": "Menüler, düğmeler ve mesajlar bu dilde gösterilir. Video içeriği değişmez.",
+    "reduceMotion": "Hareketleri azalt",
+    "reduceMotionDesc": "Sayfa ve kart animasyonlarını kapatır (işletim sistemi ayarı da dikkate alınır).",
+    "collapseSidebar": "Kenar menüsünü daralt",
+    "collapseSidebarDesc": "Masaüstünde yalnızca simgeleri gösterir.",
+    "other": "Diğer",
+    "classic": "Klasik paneli aç",
+    "clearLocal": "Yerel verileri temizle",
+    "clearTitle": "Yerel veriler silinsin mi?",
+    "clear": "Temizle",
+    "cleared": "Taslaklar ve konu geçmişi temizlendi.",
+    "clearText": "Bu tarayıcıdaki {n} taslak ve konu geçmişi silinir. Videolarınız etkilenmez."
+  },
+  "analytics": {
+    "description": "Üretim istatistikleriniz. Her oluşturulan ya da düzeltilen sürüm bir üretim sayılır.",
+    "summary": "Özet",
+    "last7": "Son 7 gün",
+    "in30": "Son 30 günde {n}",
+    "empty": "Henüz veri yok",
+    "emptyText": "Video ürettikçe aylık üretim ve dağılım grafikleri burada oluşur.",
+    "byFormat": "Formata göre",
+    "byAudience": "Kitleye göre",
+    "byDuration": "Süreye göre",
+    "monthly": "Aylık üretim",
+    "monthlyDesc": "Son 6 ayda oluşturulan sürümler",
+    "chart": "Grafik",
+    "table": "Tablo",
+    "tableCaption": "Aylık üretim sayıları",
+    "month": "Ay",
+    "productions": "Üretim",
+    "nProductions": "{n} üretim"
+  },
+  "assets": {
+    "description": "Ürettiğiniz bütün video ve altyazı dosyaları, videolarda kullanılabilen ses efektleri.",
+    "type": "Medya türü",
+    "videoFiles": "Video dosyaları ({n})",
+    "sfxTab": "Ses efektleri ({n})",
+    "empty": "Henüz dosya yok",
+    "emptyText": "Ürettiğiniz her sürümün MP4 ve altyazı dosyası burada listelenir.",
+    "caption": "Video dosyaları",
+    "file": "Dosya",
+    "date": "Tarih",
+    "download": "İndir",
+    "downloadAria": "{name} indir",
+    "srtAria": "v{v} altyazısını indir",
+    "noSfx": "Ses efekti yok",
+    "noSfxBefore": "Pixabay Sound Effects'ten indirdiğiniz MP3 dosyalarını sunucudaki",
+    "noSfxAfter": "klasörüne koyun (ör. rain.mp3). Dosya adı efektin etiketi olur.",
+    "sfxNote": "Yapay zekâ yalnızca bu listedeki efektleri uygun sahnelere ekler. Pixabay lisansı dosyaların tek başına paylaşılmasına izin vermez; dosyalar depoya eklenmez."
+  },
+  "voicesPage": {
+    "description": "Buradaki seçimler yeni videolarda varsayılan olur. Örnekleri dinleyerek karşılaştırın.",
+    "refresh": "Durumu yenile",
+    "status": "Sağlayıcı durumu",
+    "statusDesc": "Anahtarlar yalnızca sunucudaki .env dosyasında durur.",
+    "ready": "Hazır",
+    "unavailable": "Kullanılamıyor"
+  },
+  "ai": {
+    "saved": "Ayarlar kaydedildi ve .env dosyasına yazıldı. Yeni videolarda hemen kullanılır.",
+    "noChanges": "Değişiklik yoktu.",
+    "keyDeleted": "API anahtarı silindi.",
+    "title": "Yapay zekâ modeli",
+    "description": "Senaryoyu yazan model ve API anahtarı. Kaydedince .env dosyası güncellenir, yeniden başlatma gerekmez.",
+    "adminOnly": "Bu ayarları yalnızca yönetici değiştirebilir.",
+    "model": "Model",
+    "modelHint": "Boş bırakılırsa varsayılan: {model}. build.nvidia.com'daki model adını yazın.",
+    "key": "API anahtarı",
+    "keyHintSaved": "Kayıtlı anahtarı değiştirmek için yenisini yazın; boş bırakırsanız mevcut anahtar kalır.",
+    "keyHintNew": "Anahtar build.nvidia.com > API Keys bölümünden alınır (nvapi- ile başlar).",
+    "keySaved": "Kayıtlı: {hint}",
+    "noKey": "Anahtar yok",
+    "keyPlaceholder": "Değiştirmek için yeni anahtarı yapıştırın",
+    "hideKey": "Anahtarı gizle",
+    "showKey": "Anahtarı göster",
+    "hide": "Gizle",
+    "show": "Göster",
+    "advanced": "Gelişmiş",
+    "baseUrl": "API adresi",
+    "baseUrlHint": "OpenAI uyumlu başka bir servis kullanacaksanız değiştirin. Boşsa: {url}",
+    "vision": "Görsel model (Stil Stüdyosu)",
+    "visionHint": "Videodaki kareleri tarif eder. Boşsa analiz yalnızca ölçümlerle yapılır.",
+    "visionPlaceholder": "Boş · örn. meta/llama-3.2-11b-vision-instruct",
+    "thinking": "Düşünme modu",
+    "thinkingDesc": "Bazı modellerde daha dikkatli ama belirgin şekilde yavaş yanıt verir. Kapalı önerilir.",
+    "testOk": "Bağlantı çalışıyor",
+    "testFail": "Bağlantı kurulamadı",
+    "testOkText": "{model} {time} içinde yanıt verdi.",
+    "test": "Bağlantıyı test et",
+    "deleteKey": "Anahtarı sil",
+    "deleteKeyTitle": "API anahtarı silinsin mi?",
+    "deleteKeyText": "Anahtar .env dosyasından kaldırılır. Yeni anahtar girilene kadar video üretilemez."
+  },
+  "blender": {
+    "preset": {
+      "PREVIEW": "Önizleme",
+      "STANDARD": "Standart",
+      "CINEMATIC": "Sinematik"
+    },
+    "engine": {
+      "EEVEE": "EEVEE (hızlı, GPU)",
+      "CYCLES": "Cycles (ışın izleme, OptiX)"
+    },
+    "status": {
+      "queued": "Sırada",
+      "running": "Render ediliyor",
+      "done": "Bitti",
+      "failed": "Başarısız",
+      "cancelled": "İptal edildi"
+    },
+    "step": {
+      "executable": "Blender programı",
+      "python": "Blender Python",
+      "gpu": "NVIDIA ekran kartı",
+      "optix": "OptiX",
+      "cuda": "CUDA yedeği",
+      "eevee": "EEVEE render",
+      "cycles_gpu": "Cycles GPU render",
+      "output": "Çıktı dosyaları",
+      "remotion": "Remotion birleştirme"
+    },
+    "skipped": "atlandı",
+    "passed": "geçti",
+    "failed": "başarısız",
+    "title": "Blender Durumu",
+    "loadError": "Durum alınamadı",
+    "description": "3B sahneler bu bilgisayardaki Blender ile, ekran kartında render edilir.",
+    "notFound": "Bulunamadı",
+    "install": "Kurulum",
+    "manual": "(elle seçildi)",
+    "notDetected": "Blender algılanmadı.",
+    "version": "Sürüm",
+    "gpu": "Ekran kartı",
+    "load": "yük {p}",
+    "noDriver": "NVIDIA sürücüsü bulunamadı",
+    "gpuRender": "GPU render",
+    "notTested": "Henüz test edilmedi. “Test render” ile gerçek bir render yapılarak doğrulanır.",
+    "verified": "Doğrulandı:",
+    "speedup": "işlemciden {x}× hızlı",
+    "gpuFailed": "GPU render çalışmadı; Cycles işlemcide çalışır (çok yavaş).",
+    "engineRow": "Render motoru",
+    "defaultPreset": "Varsayılan render ön ayarı",
+    "presetSaved": "Varsayılan render ön ayarı kaydedildi.",
+    "samples": "{n} örnek",
+    "current": "Mevcut render",
+    "frames": "{done}/{total} kare",
+    "cancelled": "Render iptal edildi.",
+    "progress": "Render ilerlemesi",
+    "device": "Cihaz:",
+    "queued": "{n} iş sırada",
+    "idle": "Çalışan render yok",
+    "lastError": "Son render hatası",
+    "requeued": "Render yeniden sıraya alındı.",
+    "none": "Yok",
+    "testRunning": "Donanım testi çalışıyor…",
+    "lastTest": "Son donanım testi: {result} · {date} · {time}",
+    "allPassed": "tüm adımlar geçti",
+    "someFailed": "bazı adımlar başarısız",
+    "nextStep": "Sonraki adım…",
+    "testImage": "{name} test render görüntüsü",
+    "testStarted": "Test render başladı. Yaklaşık 2 dakika sürer.",
+    "testRender": "Test render",
+    "redetected": "Blender yeniden algılandı.",
+    "redetect": "Yeniden algıla",
+    "choosePath": "Yolu elle seç",
+    "adminOnly": "Test ve ayar değişikliklerini yalnızca yönetici yapabilir.",
+    "pathSaved": "Blender yolu kaydedildi ve doğrulandı.",
+    "pathLabel": "blender.exe tam yolu",
+    "pathHint": "Örn. D:\\Programlar\\Blender 5.3\\blender.exe",
+    "verifySave": "Doğrula ve kaydet"
+  },
+  "styleStudio": {
+    "field": {
+      "art_style": "Çizim tarzı",
+      "mood": "Duygu",
+      "composition": "Kompozisyon",
+      "character_style": "Karakter tarzı",
+      "motion_style": "Hareket tarzı"
+    },
+    "source": {
+      "upload": "Video analizi",
+      "link": "Link (yalnızca bilgi)",
+      "manual": "Elle"
+    },
+    "stage": {
+      "upload": "Yükleniyor",
+      "cuts": "Kurgu ölçülüyor",
+      "colors": "Renkler çıkarılıyor",
+      "describe": "Tarz tarif ediliyor"
+    },
+    "motion": {
+      "low": "Düşük",
+      "medium": "Orta",
+      "high": "Yüksek"
+    },
+    "metric": {
+      "cuts": "Kesim sıklığı",
+      "brightness": "Parlaklık",
+      "saturation": "Doygunluk",
+      "motion": "Hareket",
+      "loudness": "Ses yüksekliği"
+    },
+    "copied": "“{name}” kopyalandı.",
+    "deleted": "Profil silindi.",
+    "description": "Referans bir videonun görsel tarzını, kurgu ritmini ve sesini ölçün; sonucu stil profili olarak videolarınızda kullanın.",
+    "newProfile": "Yeni stil profili",
+    "notCopy": "Bu bir kopyalama aracı değildir: profile yalnızca ölçümler ve genel tarz tanımı girer. Karakterler, sahne içerikleri, logolar ve yazılar alınmaz; yüklenen video analizden sonra silinir.",
+    "builtin": "Yerleşik",
+    "profile": "Profil",
+    "noStyle": "Tarz tanımı yok",
+    "cutsPerMin": "{n} kesim/dk",
+    "motionLabel": "Hareket: {v}",
+    "base": "Taban: {v}",
+    "copy": "Kopyala",
+    "deleteAria": "{name} profilini sil",
+    "empty": "Henüz kendi profiliniz yok",
+    "create": "Profil oluştur",
+    "emptyText": "Kendi videonuzu yükleyin, bir bağlantı ekleyin ya da tarzı elle tanımlayın.",
+    "deleteTitle": "Profil silinsin mi?",
+    "deleteText": "“{name}” profili kalıcı olarak silinir.",
+    "deleteTextArchived": "“{name}” profili ve arşivdeki videosu kalıcı olarak silinir.",
+    "badType": "Yalnızca mp4, mov veya webm dosyaları kabul edilir.",
+    "tooBig": "Dosya çok büyük: en fazla 200 MB.",
+    "pickFirst": "Önce bir video seçin.",
+    "needConsent": "Analizi başlatmak için onay kutusunu işaretleyin.",
+    "errorRef": "(Hata kodu: {ref})",
+    "analysisCancelled": "Analiz iptal edildi. Yüklenen video ve geçici kareler silindi.",
+    "pickSource": "Kaynağı seçin.",
+    "analysisStatus": "Analiz durumu",
+    "oneAtATime": "Aynı anda tek analiz çalışır; 5 dakikayı geçerse durdurulur.",
+    "sourceLabel": "Kaynak",
+    "tabUpload": "Video yükle",
+    "tabLink": "Link ekle",
+    "tabManual": "Elle oluştur",
+    "dropAria": "Video seç ya da sürükleyip bırak",
+    "dropText": "Videoyu sürükleyip bırakın ya da tıklayıp seçin",
+    "dropHint": "mp4, mov, webm · en fazla 200 MB ve 3 dakika",
+    "name": "Profil adı",
+    "consent": "Bu içeriğin kullanım hakkına sahibim.",
+    "keep": "Videoyu sakla (yalnızca kendi arşivimde kalır). İşaretlemezseniz analizden sonra silinir.",
+    "start": "Analizi başlat",
+    "link": "Video bağlantısı",
+    "linkHint": "İzin verilen alan adları: youtube.com, youtu.be, instagram.com. Yalnızca başlık, kanal ve kapak görseli adresi alınır; video indirilmez ve analiz edilmez.",
+    "linkConsent": "Bu içeriği indirmeyeceğim ve platformun kullanım koşullarına uyacağım.",
+    "fetch": "Bilgileri getir",
+    "manualText": "Ölçüm yapmadan tarzı, renkleri ve dokuyu kendiniz tanımlarsınız.",
+    "startManual": "Tanımlamaya başla",
+    "nameRequired": "Profil adı boş bırakılamaz.",
+    "titleRequired": "Link kaydı için bir başlık yazın.",
+    "saved": "“{name}” kaydedildi.",
+    "perMin": "{n} / dk",
+    "avg": "ort. {s}",
+    "editTitle": "Profili düzenle",
+    "reviewTitle": "Profili gözden geçir",
+    "saveProfile": "Profili kaydet",
+    "title": "Başlık",
+    "manualTitle": "Bilgi alınamadı; başlığı elle yazın.",
+    "palette": "Renk paleti",
+    "measured": "(ölçüldü, salt okunur)",
+    "colorN": "{n}. renk",
+    "metrics": "Ölçümler",
+    "grain": "Film greni",
+    "vignette": "Kenar karartma",
+    "halftone": "Piksel / halftone deseni",
+    "scanlines": "Tarama çizgileri",
+    "notes": "Notlar",
+    "excluded": "Profile alınmayanlar: {list}.",
+    "unsavedEdit": "Değişiklikler kaydedilmedi",
+    "unsaved": "Profil kaydedilmedi",
+    "discardEdit": "Değişiklikleri at",
+    "discard": "Kaydetmeden çık",
+    "loseEdit": "Kaydetmeden çıkarsanız yaptığınız değişiklikler kaybolur.",
+    "lose": "Kaydetmeden çıkarsanız bu analiz sonucu kaybolur."
+  },
+  "characters": {
+    "description": "Videolarda kullanılacak çizilmiş ya da üretilmiş karakterler. Görsel stil adımında bir videoya en fazla 2 karakter seçebilirsiniz.",
+    "add": "Karakter ekle",
+    "addDescription": "Ad, etiketler, kısa açıklama ve en fazla 4 poz görseli. Yüklenen görsel değiştirilmez.",
+    "empty": "Henüz karakter yok",
+    "emptyText": "İlk karakterinizi ekleyin; poz görselleri PNG (şeffaf arka plan tercih edilir), JPG ya da WEBP olabilir.",
+    "previewAlt": "{name} önizlemesi",
+    "poseCount": "{n} poz",
+    "deleteAria": "{name} karakterini sil",
+    "saved": "\"{name}\" kaydedildi.",
+    "deleted": "\"{name}\" silindi.",
+    "deleteTitle": "\"{name}\" silinsin mi?",
+    "delete": "Sil",
+    "deleteText": "Karakter kütüphaneden kalkar ve yeni videolarda listede görünmez. Bu karakterle hazırlanmış videolar değişmez.",
+    "badType": "Desteklenmeyen dosya türü. Yalnızca PNG, JPG ve WEBP kabul edilir.",
+    "tooBig": "Dosya çok büyük. En fazla {mb} MB olabilir.",
+    "tooSmall": "Görsel çok küçük ({w}×{h} px). En küçük kenar en az 512 px olmalı.",
+    "needConsent": "Önce onay kutusunu işaretleyin.",
+    "needName": "Karakter adı zorunlu.",
+    "needPose": "En az bir poz görseli ekleyin.",
+    "waitUpload": "Yüklemelerin bitmesini bekleyin.",
+    "cropTooSmall": "Kırpılan alan çok küçük: en küçük kenar en az 256 px kalmalı.",
+    "poseDefault": "Poz {n}",
+    "save": "Kaydet",
+    "consentTitle": "Onay (zorunlu)",
+    "consent": "Bu görsel çizilmiş ya da üretilmiş bir karakterdir, gerçek bir insanın fotoğrafı değildir.",
+    "name": "Ad",
+    "namePlaceholder": "Ör. Doktor Elif",
+    "tags": "Etiketler",
+    "tagsHint": "Önerilere tıklayın ya da virgülle ayırarak yazın (en fazla 8).",
+    "tagsPlaceholder": "Ör. kadın, doktor",
+    "descriptionLabel": "Kısa açıklama",
+    "descriptionPlaceholder": "Ör. Güler yüzlü, beyaz önlüklü genç bir doktor.",
+    "poses": "Poz görselleri",
+    "posesHint": "En fazla {n} görsel · PNG, JPG, WEBP · en fazla {mb} MB · en küçük kenar 512 px",
+    "addPose": "Poz görseli ekle",
+    "formats": "PNG (şeffaf tercih edilir), JPG, WEBP",
+    "consentFirst": "Önce onay kutusunu işaretleyin",
+    "removePose": "{n}. pozu kaldır",
+    "uploading": "Yükleniyor",
+    "poseNamePlaceholder": "Poz adı (ör. anlatıyor) · boşsa \"Poz {n}\"",
+    "poseName": "{n}. pozun adı",
+    "croppedTo": "kırpılan alan {w}×{h} px",
+    "notTransparent": "Arka plan saydam değil. Arka plan otomatik silinmez; karakteri kırparak arka planı azaltabilirsiniz.",
+    "crop": "Kırp",
+    "cropHide": "Kırpmayı gizle",
+    "cropSide": {
+      "left": "Soldan",
+      "right": "Sağdan",
+      "top": "Üstten",
+      "bottom": "Alttan"
+    }
+  },
+  "wizardCharacters": {
+    "title": "Karakterler",
+    "count": "{n}/{max} seçili",
+    "description": "Mankenler kütüphanesinden en fazla 2 karakter seçin. Seçmezseniz video yerleşik çizim karakterleriyle hazırlanır.",
+    "empty": "Mankenler sayfasından karakter ekleyin",
+    "limit": "Bir videoda en fazla {max} karakter seçilebilir.",
+    "note3dTitle": "3B motorda sınırlı",
+    "note3d": "3B (Blender) videolarda seçilen karakterler yalnızca düz görsel (düzlem) olarak yerleşir; ağız ve el hareketi yoktur. Karakter görselli 3B seçeneği (görselden 3B model) bu aşamada kapalıdır. 2B videolarda karakter hafif nefes alır, sallanır ve yavaşça yaklaşır."
+  }
+}
