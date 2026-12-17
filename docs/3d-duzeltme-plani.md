@@ -165,6 +165,9 @@ Kaynak: `out/admin/bfe099924a63/video_v2.mp4` (45 sn, ElevenLabs). Ortam, nesne,
   Bu geometri sınırı: dikey kadraj 3,2 m'de ~3 m genişlik görüyor, 1,8 ölçekli şemsiye 2,2 m; 30-50°'lik yörüngede hiçbir
   konum ya da yarıya kadar küçültme tüm konuşma karelerine uymuyor. Çözüm istenirse: büyük nesneli çekimde orbit yerine
   dolly/push_in seçmek ya da yönetmene şemsiye ölçeğini ≤ 1,2 tutmasını söylemek (karar kullanıcının).
+- [BİTTİ 2026-12-17] Karar: nesne küçültülmez, kamera değişir. `shotSpec.normalizeShot`: sunucunun yakınında ekrandaki
+  genişliği ≥ 2 m olan nesne (yarıçap × ölçek ≥ 1 m: şemsiye ≥ 1,7, masa ≥ 1,25) varsa `orbit` → `push_in` (uyarı yazılır).
+  El şemsiyesi ve uzak ağaçta orbit kalır. Test: blender.test.js "job 19b".
 
 [BİTTİ, Edge sesiyle] **20. Uçtan uca doğrulama**: aynı konuyla yeni senaryo, 45 sn. ElevenLabs kullanılmadı (kullanıcı kota harcanmasın dedi).
 - Sonuç: `out/admin/455584d08fbd/video_v1.mp4` (45,0 sn, 8 sahne, Edge sesi, PREVIEW değil premium; 3B render ~2 sa 20 dk).

@@ -172,6 +172,13 @@ function normalizeShot(input, { assets = null, warnings = null } = {}) {
     lens: num(cam.lens, 18, 85, 26),
     side: cam.side === 'left' ? 'left' : 'right',
   };
+  // Büyük nesne yakındaysa yörünge (orbit) kamera kullanılmaz: dikey kadraj ~3 m genişlik görür, dönen kamera
+  // 2 m'lik bir şemsiyeyi ya da büyük masayı kenardan keser (plan iş 19). Nesne küçültülmez; kamera, kadrajı
+  // sabit tutan yavaş yaklaşmaya (push_in) çevrilir.
+  if (camera.move === 'orbit' && bigPropNear(props, characters)) {
+    camera.move = 'push_in';
+    warn('büyük nesne kadraja sığsın diye yörünge kamera yavaş yaklaşmaya çevrildi');
+  }
   const frames = input.frames == null ? null : Math.round(num(input.frames, 30, 600, 150));
   return {
     seconds: frames ? Math.round((frames / 30) * 1000) / 1000 : num(input.seconds, 3, 12, 5),
@@ -188,6 +195,14 @@ function normalizeShot(input, { assets = null, warnings = null } = {}) {
     characters,
     camera,
   };
+}
+
+// Ekrandaki genişliği ≥ 2 m olan (yarıçap × ölçek ≥ 1 m) ve sunucunun yakınındaki nesne. Yarıçaplar
+// python/builders/props.py RADIUS ile aynı (bulut gökyüzünde, uzak ağaçlar kadrajın derinindedir).
+const BIG_RADIUS = { umbrella: 0.6, table: 0.8, chair: 0.35, tree: 1.6 };
+function bigPropNear(props, characters) {
+  const c = characters[0] ? characters[0].at : [0, 0];
+  return props.some((p) => !p.on && (BIG_RADIUS[p.type] || 0) * p.scale >= 1 && Math.abs(p.at[0] - c[0]) <= 3.5 && p.at[1] - c[1] <= 4);
 }
 
 /**
@@ -239,4 +254,4 @@ const EGYPT_SHOT = {
   camera: { move: 'reveal', subject: 'character:0', reveal: 'landmark:0', lens: 26, side: 'right' },
 };
 
-module.exports = { faceCameraBeforeSpeech, normalizeShot, normalizeWeather, WEATHER, NO_WEATHER, SpecError, EGYPT_SHOT, ENVIRONMENTS, INDOOR, OUTDOOR, TIMES, LANDMARKS, PROPS, OUTDOOR_PROPS, ON_TABLE, HOLDABLE, ACTIONS, MOVES, COSTUMES, MAX };
+module.exports = { bigPropNear, faceCameraBeforeSpeech, normalizeShot, normalizeWeather, WEATHER, NO_WEATHER, SpecError, EGYPT_SHOT, ENVIRONMENTS, INDOOR, OUTDOOR, TIMES, LANDMARKS, PROPS, OUTDOOR_PROPS, ON_TABLE, HOLDABLE, ACTIONS, MOVES, COSTUMES, MAX };

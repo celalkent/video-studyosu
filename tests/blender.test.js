@@ -376,3 +376,16 @@ test('job 22: outdoor night shots get a camera-mounted soft spot fill; rooms kee
   // fill comes after the camera exists
   assert.ok(generic.indexOf('build_night_fill(') > generic.indexOf('cam_path, cam_tgts, tans = build_camera('));
 });
+
+test('job 19b: a big prop near the presenter turns an orbit camera into push_in (the prop keeps its size)', () => {
+  const { normalizeShot } = require('../server/blender/shotSpec');
+  const base = (props, move = 'orbit') => ({ environment: { preset: 'beach' }, props, characters: [{ asset: 'procedural_guide', at: [0, 0], actions: [{ type: 'talk', seconds: 4 }] }], camera: { move, subject: 'character:0' } });
+  const warnings = [];
+  const s = normalizeShot(base([{ type: 'umbrella', at: [1.8, 1], scale: 2 }]), { warnings });
+  assert.strictEqual(s.camera.move, 'push_in');
+  assert.strictEqual(s.props[0].scale, 2, 'the umbrella is not shrunk');
+  assert.ok(warnings.some((w) => /yörünge/.test(w)));
+  assert.strictEqual(normalizeShot(base([{ type: 'umbrella', at: [1.8, 1], scale: 1.2 }])).camera.move, 'orbit', 'a hand umbrella keeps the orbit');
+  assert.strictEqual(normalizeShot(base([{ type: 'tree', at: [2, 20], scale: 1 }])).camera.move, 'orbit', 'a far tree keeps the orbit');
+  assert.strictEqual(normalizeShot(base([{ type: 'umbrella', at: [1.8, 1], scale: 2 }], 'dolly')).camera.move, 'dolly', 'other moves unchanged');
+});
