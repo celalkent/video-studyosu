@@ -4,6 +4,8 @@
 //     pose-N.<png|jpg|webp>  yüklenen görsel, HİÇ değiştirilmeden saklanır
 //     pose-N.render.png      render kopyası: kullanıcının kırpması uygulanmış, en uzun kenarı en fazla 1024 px
 //     pose-N.thumb.png       küçük poz önizlemesi
+//     pose-N.talk.<ext>      isteğe bağlı "ağzı açık" hâli (aynı boyutta ikinci görsel, değiştirilmeden saklanır)
+//     pose-N.talk.render.png aynı kırpmayla render kopyası; konuşurken iki görsel sesin şiddetine göre yer değiştirir
 //     preview.png            karakterin kart önizlemesi (ilk poz)
 // - Yükleme iki adımda: (1) her görsel ham gövdeyle /api/characters/uploads'a gider, denetlenir, geçici tutulur;
 //   (2) form /api/characters ile kaydedilir. Onay kutusu ("gerçek bir insanın fotoğrafı değildir") iki adımda da
@@ -162,7 +164,7 @@ function publicView(m) {
     id: m.id, name: m.name, tags: m.tags, description: m.description, created_at: m.created_at, created_by: m.created_by || null,
     poseCount: m.poses.length,
     previewUrl: `/api/characters/${m.id}/preview`,
-    poses: m.poses.map((p) => ({ id: p.id, name: p.name, width: p.width, height: p.height, format: p.format, transparent: p.transparent, cropped: !!p.crop, thumbUrl: `/api/characters/${m.id}/poses/${p.id}/thumb` })),
+    poses: m.poses.map((p) => ({ id: p.id, name: p.name, width: p.width, height: p.height, format: p.format, transparent: p.transparent, cropped: !!p.crop, talk: !!p.talk, thumbUrl: `/api/characters/${m.id}/poses/${p.id}/thumb` })),
   };
 }
 
@@ -199,10 +201,13 @@ function snapshotForProject(ids, projectDir) {
   for (const m of metas) {
     const dest = path.join(projectDir, 'characters', m.id);
     fs.mkdirSync(dest, { recursive: true });
-    for (const p of m.poses) fs.copyFileSync(path.join(charDir(m.id), p.render), path.join(dest, `${p.id}.png`));
+    for (const p of m.poses) {
+      fs.copyFileSync(path.join(charDir(m.id), p.render), path.join(dest, `${p.id}.png`));
+      if (p.talk) fs.copyFileSync(path.join(charDir(m.id), p.talk.render), path.join(dest, `${p.id}.talk.png`));
+    }
     const entry = {
       id: m.id, name: m.name, description: m.description, tags: m.tags,
-      poses: m.poses.map((p) => ({ id: p.id, name: p.name, width: p.renderWidth, height: p.renderHeight })),
+      poses: m.poses.map((p) => ({ id: p.id, name: p.name, width: p.renderWidth, height: p.renderHeight, ...(p.talk ? { talk: true } : {}) })),
     };
     writeAtomic(path.join(dest, 'cast.json'), JSON.stringify(entry, null, 2));
     cast.push(entry);
@@ -287,6 +292,9 @@ function renderProps(projectDir, script) {
       const file = path.join(projectDir, 'characters', c.id, `${p.id}.png`);
       if (!fs.existsSync(file)) continue;
       poses[p.id] = { src: `data:image/png;base64,${fs.readFileSync(file).toString('base64')}`, width: p.width, height: p.height };
+      // ağzı açık hâli (varsa): konuşurken bu görselle yer değiştirir
+      const talk = path.join(projectDir, 'characters', c.id, `${p.id}.talk.png`);
+      if (p.talk && fs.existsSync(talk)) poses[p.id].talkSrc = `data:image/png;base64,${fs.readFileSync(talk).toString('base64')}`;
     }
     byId[c.id] = { name: c.name, poses };
   }
@@ -392,9 +400,19 @@ function registerCharacterRoutes(app, deps = {}) {
       const picked = poses.map((p, i) => {
         const up = p && UPLOAD_RE.test(String(p.uploadId)) ? uploads.get(String(p.uploadId)) : null;
         if (!up || up.user !== req.session.user || !fs.existsSync(up.file)) throw new CharacterError(400, `${i + 1}. poz görseli bulunamadı ya da süresi doldu. Görseli yeniden yükleyin.`, 'UPLOAD_NOT_FOUND');
-        return { up, name: clean(p.name, 30) || `Poz ${i + 1}`, crop: cleanCrop(p.crop, up.info) };
+        let talk = null;
+        if (p.talkUploadId != null && p.talkUploadId !== '') {
+          talk = UPLOAD_RE.test(String(p.talkUploadId)) ? uploads.get(String(p.talkUploadId)) : null;
+          if (!talk || talk.user !== req.session.user || !fs.existsSync(talk.file)) throw new CharacterError(400, `${i + 1}. pozun ağzı açık görseli bulunamadı ya da süresi doldu. Görseli yeniden yükleyin.`, 'UPLOAD_NOT_FOUND');
+          // Aynı boyut zorunlu: iki görsel üst üste konur, ağız dışında her şey aynı yerde kalmalı
+          if (talk.info.width !== up.info.width || talk.info.height !== up.info.height) {
+            throw new CharacterError(422, `${i + 1}. pozun ağzı açık görseli poz görseliyle aynı boyutta olmalı (${up.info.width}×${up.info.height} px; yüklenen ${talk.info.width}×${talk.info.height} px).`, 'TALK_SIZE_MISMATCH');
+          }
+        }
+        return { up, talk, name: clean(p.name, 30) || `Poz ${i + 1}`, crop: cleanCrop(p.crop, up.info) };
       });
-      if (new Set(poses.map((p) => String(p.uploadId))).size !== poses.length) throw new CharacterError(400, 'Aynı görsel iki kez eklenmiş.', 'POSE_DUPLICATE');
+      const allIds = poses.flatMap((p) => [String(p.uploadId), ...(p.talkUploadId ? [String(p.talkUploadId)] : [])]);
+      if (new Set(allIds).size !== allIds.length) throw new CharacterError(400, 'Aynı görsel iki kez eklenmiş.', 'POSE_DUPLICATE');
       const id = newId(6);
       const dir = charDir(id);
       fs.mkdirSync(dir, { recursive: true });
@@ -413,6 +431,17 @@ function registerCharacterRoutes(app, deps = {}) {
             sha256: crypto.createHash('sha256').update(buf).digest('hex'), transparent: out.transparent, crop: p.crop,
             render: `pose-${i + 1}.render.png`, renderWidth: out.renderWidth, renderHeight: out.renderHeight, thumb: `pose-${i + 1}.thumb.png`,
           });
+          if (p.talk) {
+            const tbuf = fs.readFileSync(p.talk.file);
+            const tout = await processImage(tbuf, p.talk.info, p.crop); // aynı kırpma: iki görsel tam üst üste gelir
+            const tfile = `pose-${i + 1}.talk.${EXT[p.talk.info.format]}`;
+            fs.copyFileSync(p.talk.file, path.join(dir, tfile));
+            fs.writeFileSync(path.join(dir, `pose-${i + 1}.talk.render.png`), tout.render);
+            metaPoses[metaPoses.length - 1].talk = {
+              file: tfile, format: p.talk.info.format, width: p.talk.info.width, height: p.talk.info.height, bytes: p.talk.info.bytes,
+              sha256: crypto.createHash('sha256').update(tbuf).digest('hex'), render: `pose-${i + 1}.talk.render.png`,
+            };
+          }
         }
         fs.copyFileSync(path.join(dir, metaPoses[0].thumb), path.join(dir, 'preview.png'));
         const meta = {
@@ -421,8 +450,8 @@ function registerCharacterRoutes(app, deps = {}) {
           consent: { confirmed: true, text: 'Bu görsel çizilmiş ya da üretilmiş bir karakterdir, gerçek bir insanın fotoğrafı değildir.', at: new Date().toISOString() },
         };
         writeAtomic(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2));
-        for (const p of picked) rm(p.up.file);
-        for (const p of poses) uploads.delete(String(p.uploadId));
+        for (const p of picked) { rm(p.up.file); if (p.talk) rm(p.talk.file); }
+        for (const id of allIds) uploads.delete(id);
         res.status(201).json({ character: publicView(meta) });
       } catch (e) {
         fs.rmSync(dir, { recursive: true, force: true }); // yarım kayıt bırakılmaz

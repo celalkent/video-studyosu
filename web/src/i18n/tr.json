@@ -430,7 +430,8 @@
     "PROPS_UNKNOWN": "Bazı öğeler çizilemiyor; listedeki öğelerden seçin.",
     "PROPS_TOO_MANY": "Çok fazla öğe seçildi.",
     "PROPS_INVALID": "Öğe listesi geçersiz.",
-    "ALREADY_APPROVED": "Onaylanmış mekânın öğeleri değiştirilemez."
+    "ALREADY_APPROVED": "Onaylanmış mekânın öğeleri değiştirilemez.",
+    "TALK_SIZE_MISMATCH": "Ağzı açık görsel, poz görseliyle aynı boyutta olmalı."
   },
   "validation": {
     "topicRequired": "Lütfen bir konu yazın.",
@@ -1236,7 +1237,16 @@
       "right": "Sağdan",
       "top": "Üstten",
       "bottom": "Alttan"
-    }
+    },
+    "talkTitle": "Ağzı açık hâli (isteğe bağlı)",
+    "talkHint": "Aynı pozun ağzı açık çizimi, aynı boyutta ({w}×{h} px). Eklerseniz karakter konuşurken iki görsel sese göre yer değiştirir; eklemezseniz ağız hareket etmez.",
+    "talkReady": "Eklendi: karakter konuşurken ağzı açılıp kapanacak.",
+    "talkPick": "Görsel seç",
+    "talkChange": "Değiştir",
+    "talkRemove": "Kaldır",
+    "talkAdd": "{n}. pozun ağzı açık görselini seç",
+    "talkSize": "Ağzı açık görsel, poz görseliyle aynı boyutta olmalı ({w}×{h} px); seçilen görsel {tw}×{th} px.",
+    "mouthBadge": "Ağız hareketli"
   },
   "wizardCharacters": {
     "title": "Karakterler",
@@ -1245,7 +1255,7 @@
     "empty": "Mankenler sayfasından karakter ekleyin",
     "limit": "Bir videoda en fazla {max} karakter seçilebilir.",
     "note3dTitle": "3B motorda sınırlı",
-    "note3d": "3B (Blender) videolarda seçilen karakterler yalnızca düz görsel (düzlem) olarak yerleşir; ağız ve el hareketi yoktur. Karakter görselli 3B seçeneği (görselden 3B model) bu aşamada kapalıdır. 2B videolarda karakter hafif nefes alır, sallanır ve yavaşça yaklaşır."
+    "note3d": "3B (Blender) videolarda seçilen karakterler yalnızca düz görsel (düzlem) olarak yerleşir; ağız ve el hareketi yoktur. Karakter görselli 3B seçeneği (görselden 3B model) bu aşamada kapalıdır. 2B videolarda karakter hafif nefes alır, sallanır ve yavaşça yaklaşır; pozun \"ağzı açık\" hâli eklendiyse konuşurken ağzı açılıp kapanır."
   },
   "locationProps": {
     "show": "Mekân öğeleri ekle (isteğe bağlı)",

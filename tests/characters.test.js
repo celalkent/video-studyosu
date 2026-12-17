@@ -393,3 +393,66 @@ test('applyToScript: geçersiz karakter/poz atılır, yedekten ya da ilk pozdan 
   assert.deepStrictEqual(out.scenes.map((s) => s.manken), [[{ id: 'aaaaaaaaaaaa', pose: 'p2' }], [{ id: 'aaaaaaaaaaaa', pose: 'p1' }], [{ id: 'aaaaaaaaaaaa', pose: 'p2' }]]);
   assert.strictEqual(chars.applyToScript(script, []), script, 'karakter yoksa senaryo aynen döner');
 });
+
+// --- Ağız: pozun isteğe bağlı "ağzı açık" hâli -------------------------------------------------------
+test('Ağız: ağzı açık görsel pozla aynı boyutta olmalı; kaydedilir, videoya kopyalanır ve render\'a gider', async () => {
+  users.addUser('agiz', 'dogru-sifre-321');
+  const cookie = await login('agiz', 'dogru-sifre-321');
+  const pose = (await upload(makePng(600, 800, { color: [200, 80, 60] }), cookie)).data.uploadId;
+  const wrong = (await upload(makePng(640, 800, { color: [200, 80, 60] }), cookie)).data.uploadId;
+  const talk = (await upload(makePng(600, 800, { color: [40, 80, 200] }), cookie)).data.uploadId;
+  const body = (talkUploadId) => ({ name: 'Konuşan', consent: true, poses: [{ uploadId: pose, name: 'anlatıyor', talkUploadId }] });
+  const before = fs.readdirSync(process.env.CHARACTERS_DIR).length;
+  const bad = await req('POST', '/api/characters', body(wrong), cookie);
+  assert.strictEqual(bad.status, 422);
+  assert.strictEqual(bad.data.code, 'TALK_SIZE_MISMATCH');
+  assert.match(bad.data.error, /600×800/);
+  assert.strictEqual((await req('POST', '/api/characters', body('0123456789abcdef'), cookie)).data.code, 'UPLOAD_NOT_FOUND');
+  assert.strictEqual((await req('POST', '/api/characters', body(pose), cookie)).data.code, 'POSE_DUPLICATE');
+  assert.strictEqual(fs.readdirSync(process.env.CHARACTERS_DIR).length, before, 'reddedilen kayıt klasör bırakmaz');
+
+  const ok = await req('POST', '/api/characters', body(talk), cookie);
+  assert.strictEqual(ok.status, 201, JSON.stringify(ok.data));
+  const c = ok.data.character;
+  assert.strictEqual(c.poses[0].talk, true);
+  const dir = path.join(process.env.CHARACTERS_DIR, c.id);
+  const meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json'), 'utf8'));
+  assert.strictEqual(meta.poses[0].talk.file, 'pose-1.talk.png');
+  assert.ok(fs.existsSync(path.join(dir, 'pose-1.talk.render.png')));
+  assert.strictEqual(crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, 'pose-1.talk.png'))).digest('hex'), meta.poses[0].talk.sha256, 'yüklenen dosya aynen');
+  // ağzı açık görseli olmayan karakterde alan yok
+  const plain = await createCharacter(cookie, { name: 'Sessiz', poses: 1 });
+  assert.strictEqual(plain.poses[0].talk, false);
+
+  renders.length = 0;
+  const r = await newVideo(cookie, { characterIds: [c.id, plain.id] });
+  assert.strictEqual(r.status, 202, JSON.stringify(r.data));
+  const job = await waitJob(r.data.jobId, cookie);
+  assert.strictEqual(job.status, 'done', job.error);
+  const pdir = path.join(process.env.OUT_DIR, 'agiz', job.projectId, 'characters');
+  assert.ok(fs.existsSync(path.join(pdir, c.id, 'p1.talk.png')), 'ağzı açık hâli videonun klasörüne kopyalandı');
+  const props = renders[renders.length - 1].mankens;
+  const used = props.byId[c.id].poses.p1 || props.byId[c.id].poses[Object.keys(props.byId[c.id].poses)[0]];
+  assert.match(used.talkSrc, /^data:image\/png;base64,/);
+  assert.ok(Object.values(props.byId[plain.id].poses).every((p) => !p.talkSrc), 'ağzı açık hâli olmayan pozda talkSrc yok');
+});
+
+test('Ağız: konuşan karakterde ses eşiği aşınca açık görsel; konuşma dışında ve sessiz videoda kapalı', () => {
+  const esbuild = require('esbuild');
+  // proje içinde (cache/) derlenir: react ve remotion proje node_modules'ından çözülsün
+  const outfile = path.join(__dirname, '..', 'cache', `manken-layer-test-${process.pid}.cjs`);
+  test.after(() => fs.rmSync(outfile, { force: true }));
+  esbuild.buildSync({ entryPoints: [path.join(__dirname, '..', 'remotion', 'components', 'MankenLayer.jsx')], bundle: true, platform: 'node', format: 'cjs', outfile, external: ['react', 'react-dom', 'remotion', '@remotion/*'], loader: { '.js': 'jsx', '.jsx': 'jsx' }, logLevel: 'error' });
+  const { mankenMouth, TALK_THRESHOLD } = require(outfile);
+  const env = { fps: 10, values: [0, 0.9, 0.9, 0.02, 0.8, 0, 0, 0, 0, 0] };
+  const voice = { narration: true, env, leadFrames: 0, rate: 1 };
+  const at = (frame, v = voice) => mankenMouth({ text: 'Merhaba', frame, speechFrom: 0, talkFrames: 30, voice: v, videoFrame: frame, fps: 30 });
+  assert.ok(at(3) > TALK_THRESHOLD, 'yüksek ses: açık');      // 0,1 sn → 0.9
+  assert.ok(at(9) < TALK_THRESHOLD, 'sessizlik: kapalı');     // 0,3 sn → 0.02
+  assert.strictEqual(at(40), 0, 'konuşma bitti: kapalı');
+  assert.strictEqual(at(3, { narration: false }), 0, 'seslendirmesiz video: kapalı');
+  assert.strictEqual(at(3, null), 0);
+  // ses zarfı yoksa metindeki harfe göre (eski videolar)
+  const textOnly = mankenMouth({ text: 'aaaa', frame: 5, speechFrom: 0, talkFrames: 30, voice: { narration: true, env: null }, videoFrame: 5, fps: 30 });
+  assert.ok(textOnly > TALK_THRESHOLD);
+});

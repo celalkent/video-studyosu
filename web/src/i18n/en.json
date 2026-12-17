@@ -430,7 +430,8 @@
     "PROPS_UNKNOWN": "Some elements cannot be drawn; pick from the list.",
     "PROPS_TOO_MANY": "Too many elements selected.",
     "PROPS_INVALID": "Invalid element list.",
-    "ALREADY_APPROVED": "An approved location's elements cannot be changed."
+    "ALREADY_APPROVED": "An approved location's elements cannot be changed.",
+    "TALK_SIZE_MISMATCH": "The mouth-open image must be the same size as the pose."
   },
   "validation": {
     "topicRequired": "Please enter a topic.",
@@ -1236,7 +1237,16 @@
       "right": "From right",
       "top": "From top",
       "bottom": "From bottom"
-    }
+    },
+    "talkTitle": "Mouth-open version (optional)",
+    "talkHint": "The same pose drawn with an open mouth, same size ({w}×{h} px). If added, the two images swap with the voice while the character speaks; otherwise the mouth does not move.",
+    "talkReady": "Added: the mouth will open and close while the character speaks.",
+    "talkPick": "Choose image",
+    "talkChange": "Change",
+    "talkRemove": "Remove",
+    "talkAdd": "Choose the mouth-open image of pose {n}",
+    "talkSize": "The mouth-open image must be the same size as the pose ({w}×{h} px); the chosen image is {tw}×{th} px.",
+    "mouthBadge": "Moving mouth"
   },
   "wizardCharacters": {
     "title": "Characters",
@@ -1245,7 +1255,7 @@
     "empty": "Add characters on the Characters page",
     "limit": "A video can use at most {max} characters.",
     "note3dTitle": "Limited in the 3D engine",
-    "note3d": "In 3D (Blender) videos the chosen characters are placed only as flat images (planes), without mouth or hand movement. The 3D-from-image character option is turned off at this stage. In 2D videos the character breathes, sways slightly and slowly zooms in."
+    "note3d": "In 3D (Blender) videos the chosen characters are placed only as flat images (planes), without mouth or hand movement. The 3D-from-image character option is turned off at this stage. In 2D videos the character breathes, sways slightly and slowly zooms in; if a pose has a mouth-open version, its mouth opens and closes while speaking."
   },
   "locationProps": {
     "show": "Add location elements (optional)",

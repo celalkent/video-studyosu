@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Users, Plus, Trash2, ImagePlus, AlertTriangle, Crop, X, ShieldCheck } from 'lucide-react';
+import { Users, Plus, Trash2, ImagePlus, AlertTriangle, Crop, X, ShieldCheck, MessageCircle } from 'lucide-react';
 import { api, uploadFile } from '../lib/api';
 import { toast } from '../store/useAppStore';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -59,7 +59,10 @@ export function CharactersPage() {
             <motion.li key={c.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.03 }} className="overflow-hidden rounded-2xl border border-line bg-surface shadow-soft">
               <div className="relative aspect-[3/4]" style={CHECKER}>
                 <img src={c.previewUrl} alt={t('characters.previewAlt', { name: c.name })} loading="lazy" className="h-full w-full object-contain p-3" />
-                <Badge tone="dark" className="absolute bottom-3 left-3">{t('characters.poseCount', { n: c.poseCount })}</Badge>
+                <div className="absolute bottom-3 left-3 flex flex-wrap gap-1.5">
+                  <Badge tone="dark">{t('characters.poseCount', { n: c.poseCount })}</Badge>
+                  {c.poses && c.poses.some((p) => p.talk) && <Badge tone="dark" icon={MessageCircle}>{t('characters.mouthBadge')}</Badge>}
+                </div>
               </div>
               <div className="space-y-2 p-4">
                 <div className="flex items-start justify-between gap-2">
@@ -155,7 +158,38 @@ function AddCharacterModal({ open, onClose, onSaved, suggestions }) {
   };
   const removePose = (key) => {
     aborts.current.get(key)?.();
-    setPoses((ps) => ps.filter((p) => { if (p.key === key) URL.revokeObjectURL(p.url); return p.key !== key; }));
+    aborts.current.get(`${key}:talk`)?.();
+    setPoses((ps) => ps.filter((p) => { if (p.key === key) { URL.revokeObjectURL(p.url); if (p.talk) URL.revokeObjectURL(p.talk.url); } return p.key !== key; }));
+  };
+  // İsteğe bağlı "ağzı açık" görseli: pozla aynı boyutta olmalı (iki görsel üst üste konur)
+  const patchTalk = (key, v) => setPoses((ps) => ps.map((p) => (p.key === key ? { ...p, talk: v && { ...(p.talk || {}), ...v } } : p)));
+  const addTalk = async (pose, file) => {
+    const key = pose.key;
+    if (pose.talk) URL.revokeObjectURL(pose.talk.url);
+    const url = URL.createObjectURL(file);
+    const ext = ACCEPT[file.type];
+    setPoses((ps) => ps.map((p) => (p.key === key ? { ...p, talk: { url, status: 'uploading', pct: 0 } } : p)));
+    if (!ext) return patchTalk(key, { status: 'error', error: t('characters.badType') });
+    if (file.size > MAX_MB * 1048576) return patchTalk(key, { status: 'error', error: t('characters.tooBig', { mb: MAX_MB }) });
+    const size = await readSize(url);
+    if (size && (size.width !== pose.width || size.height !== pose.height)) {
+      return patchTalk(key, { status: 'error', error: t('characters.talkSize', { w: pose.width, h: pose.height, tw: size.width, th: size.height }) });
+    }
+    const up = uploadFile('/api/characters/uploads', file, { 'Content-Type': 'application/octet-stream', 'X-File-Ext': ext, 'X-Consent': 'yes' }, (pct) => patchTalk(key, { pct }));
+    aborts.current.set(`${key}:talk`, up.abort);
+    try {
+      const r = await up.promise;
+      patchTalk(key, { status: 'ready', uploadId: r.uploadId });
+    } catch (e) {
+      if (!e.aborted) patchTalk(key, { status: 'error', error: e.message });
+    } finally {
+      aborts.current.delete(`${key}:talk`);
+    }
+  };
+  const removeTalk = (pose) => {
+    aborts.current.get(`${pose.key}:talk`)?.();
+    if (pose.talk) URL.revokeObjectURL(pose.talk.url);
+    patchTalk(pose.key, null);
   };
   const toggleTag = (tag) => setTags((ts) => (ts.includes(tag) ? ts.filter((x) => x !== tag) : [...ts, tag].slice(0, 8)));
   const addTagText = () => {
@@ -165,7 +199,7 @@ function AddCharacterModal({ open, onClose, onSaved, suggestions }) {
   };
 
   const ready = poses.filter((p) => p.status === 'ready');
-  const uploading = poses.some((p) => p.status === 'uploading');
+  const uploading = poses.some((p) => p.status === 'uploading' || (p.talk && p.talk.status === 'uploading'));
   const cropBad = ready.some((p) => { const c = cropPx(p); return c && Math.min(c.w, c.h) < 256; });
   const canSave = consent && name.trim() && ready.length > 0 && !uploading && !cropBad;
   const missing = !consent ? t('characters.needConsent') : !name.trim() ? t('characters.needName') : !ready.length ? t('characters.needPose') : uploading ? t('characters.waitUpload') : cropBad ? t('characters.cropTooSmall') : null;
@@ -176,7 +210,7 @@ function AddCharacterModal({ open, onClose, onSaved, suggestions }) {
     setError(null);
     try {
       const allTags = [...new Set([...tags, ...tagText.split(',').map((x) => x.trim().toLocaleLowerCase('tr')).filter(Boolean)])].slice(0, 8);
-      const r = await api('/api/characters', { body: { name: name.trim(), tags: allTags, description: description.trim(), consent: true, poses: ready.map((p, i) => ({ uploadId: p.uploadId, name: p.name.trim() || t('characters.poseDefault', { n: i + 1 }), crop: cropPx(p) })) } });
+      const r = await api('/api/characters', { body: { name: name.trim(), tags: allTags, description: description.trim(), consent: true, poses: ready.map((p, i) => ({ uploadId: p.uploadId, name: p.name.trim() || t('characters.poseDefault', { n: i + 1 }), crop: cropPx(p), ...(p.talk && p.talk.status === 'ready' ? { talkUploadId: p.talk.uploadId } : {}) })) } });
       onSaved(r.character);
     } catch (e) {
       setError(e.message);
@@ -226,7 +260,7 @@ function AddCharacterModal({ open, onClose, onSaved, suggestions }) {
             <span className="text-[12px] text-muted">{t('characters.posesHint', { n: MAX_POSES, mb: MAX_MB })}</span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            {poses.map((p, i) => <PoseSlot key={p.key} pose={p} index={i} onRemove={() => removePose(p.key)} onChange={(v) => patch(p.key, v)} />)}
+            {poses.map((p, i) => <PoseSlot key={p.key} pose={p} index={i} onRemove={() => removePose(p.key)} onChange={(v) => patch(p.key, v)} onTalk={(f) => addTalk(p, f)} onRemoveTalk={() => removeTalk(p)} />)}
             {poses.length < MAX_POSES && (
               <button type="button" disabled={!consent} onClick={() => fileRef.current?.click()} className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line-strong p-4 text-sm text-muted transition-colors hover:border-brand-500 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-60">
                 <ImagePlus className="size-6" aria-hidden />
@@ -242,7 +276,7 @@ function AddCharacterModal({ open, onClose, onSaved, suggestions }) {
   );
 }
 
-function PoseSlot({ pose: p, index, onRemove, onChange }) {
+function PoseSlot({ pose: p, index, onRemove, onChange, onTalk, onRemoveTalk }) {
   const t = useT();
   const c = p.crop || emptyCrop;
   const px = useMemo(() => (p.width ? cropPx(p) : null), [p]);
@@ -276,8 +310,38 @@ function PoseSlot({ pose: p, index, onRemove, onChange }) {
               {px && Math.min(px.w, px.h) < 256 && <p role="alert" className="col-span-2 text-[12px] font-medium text-danger-600">{t('characters.cropTooSmall')}</p>}
             </div>
           )}
+          <TalkSlot pose={p} index={index} onTalk={onTalk} onRemoveTalk={onRemoveTalk} />
         </>
       )}
+    </div>
+  );
+}
+
+// Ağzı açık hâli (isteğe bağlı): konuşurken poz görseliyle yer değiştirir. Aynı boyut ve aynı kırpma kullanılır.
+function TalkSlot({ pose: p, index, onTalk, onRemoveTalk }) {
+  const t = useT();
+  const input = useRef(null);
+  const tk = p.talk;
+  return (
+    <div className="space-y-2 rounded-lg border border-dashed border-line p-2.5">
+      <div className="flex items-start gap-2.5">
+        {tk ? (
+          <div className="relative size-14 shrink-0 overflow-hidden rounded-md" style={CHECKER}>
+            <img src={tk.url} alt="" className="size-full object-contain" />
+          </div>
+        ) : <MessageCircle className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />}
+        <div className="min-w-0 flex-1 text-[12px]">
+          <div className="font-medium text-ink">{t('characters.talkTitle')}</div>
+          <p className="text-muted">{tk && tk.status === 'ready' ? t('characters.talkReady') : t('characters.talkHint', { w: p.width, h: p.height })}</p>
+          {tk && tk.status === 'uploading' && <div className="mt-1.5"><ProgressBar value={tk.pct || 0} label={t('characters.uploading')} /></div>}
+          {tk && tk.status === 'error' && <p role="alert" className="mt-1 font-medium text-danger-600">{tk.error}</p>}
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) onTalk(f); }} />
+        <Button type="button" size="sm" variant="secondary" icon={ImagePlus} onClick={() => input.current?.click()} aria-label={t('characters.talkAdd', { n: index + 1 })}>{tk ? t('characters.talkChange') : t('characters.talkPick')}</Button>
+        {tk && <Button type="button" size="sm" variant="ghost" icon={X} onClick={onRemoveTalk}>{t('characters.talkRemove')}</Button>}
+      </div>
     </div>
   );
 }

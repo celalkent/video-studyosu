@@ -92,7 +92,8 @@ export const EduVideo = ({ scenes: rawScenes, plan, design: rawDesign, audience,
       {cinematic ? <Light motif={motif} palette={p} /> : null}
       </>
       )}
-      {hasMankens ? <MankenLayer mankens={mankens} scenes={scenes} timing={timing} opacities={op.illustrations} xfadeFrames={xf} layout={layout} hidden={design.characters === false} /> : null}
+      {hasMankens ? <MankenLayer mankens={mankens} scenes={scenes} timing={timing} opacities={op.illustrations} xfadeFrames={xf} layout={layout} hidden={design.characters === false}
+        voice={{ narration: !!(audio && audio.narration), env: (audio && audio.narration && audio.narration.rms) || null, leadFrames: Math.round((timing.lead || 0) * fps), rate: (audio && audio.rate) || 1 }} /> : null}
       <ToneLayer color={design.baseColor || p.black} amount={design.exposure} />
       <Atmosphere design={design} />
       <VideoSubtitle timing={timing} scenes={scenes} showNotes={notesOn} layout={layout} scale={design.subtitleScale} palette={p} cinematic={cinematic} />
