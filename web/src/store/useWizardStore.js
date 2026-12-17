@@ -101,6 +101,8 @@ export const useWizardStore = create(
       next: () => get().goTo(get().step + 1),
       back: () => get().goTo(get().step - 1),
       reset: (defaults = {}) => set({ values: { ...DEFAULTS, ...defaults }, step: 0, maxStep: 0, direction: -1, draftId: null }),
+      // Seri: konu ve ayrıntı korunur, diğer tüm ayarlar seriden gelir; kullanıcı istediği adıma atlayabilir
+      applySeries: (settings) => set({ values: { ...DEFAULTS, ...settings, topic: get().values.topic, brief: get().values.brief }, maxStep: STEPS.length - 1 }),
       // A template fills every step; the user starts at the topic (to change it) and may jump anywhere.
       applyTemplate: (templateValues) => set({ values: { ...DEFAULTS, ...templateValues }, step: 0, maxStep: STEPS.length - 1, direction: 1, draftId: null }),
 

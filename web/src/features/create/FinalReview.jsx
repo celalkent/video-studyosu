@@ -10,6 +10,7 @@ import { VideoSummary } from './VideoSummary';
 import { useAudioStatus, useVoiceSample } from './useAudioStatus';
 import { cn } from '../../lib/cn';
 import { Switch } from '../../components/ui/Form';
+import { SaveSeriesButton } from '../series/Series';
 import { t, useT, fmtNumber } from '../../i18n';
 
 const FORMAT_ICONS = { dikey: Smartphone, yatay: Monitor, kare: SquareIcon };
@@ -23,6 +24,10 @@ export function FinalReview({ values, update, onEdit }) {
       <Card>
         <CardHeader title={t('final.summary')} description={t('final.summaryDesc')} />
         <div className="px-5 pb-2"><VideoSummary values={values} onEdit={onEdit} defaultProvider={status?.provider} /></div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4">
+          <p className="min-w-0 flex-1 text-[12px] text-muted">{t('series.finalHint')}</p>
+          <SaveSeriesButton values={values} />
+        </div>
         {values.engine !== 'blender' && (
           <div className="border-t border-line px-5 py-4">
             <Switch id="auto-locations" checked={!!values.autoLocations} onChange={(v) => update({ autoLocations: v })} label={t('final.autoLocations')} description={t('final.autoLocationsDesc')} />

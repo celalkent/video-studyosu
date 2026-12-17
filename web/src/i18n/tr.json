@@ -431,7 +431,11 @@
     "PROPS_TOO_MANY": "Çok fazla öğe seçildi.",
     "PROPS_INVALID": "Öğe listesi geçersiz.",
     "ALREADY_APPROVED": "Onaylanmış mekânın öğeleri değiştirilemez.",
-    "TALK_SIZE_MISMATCH": "Ağzı açık görsel, poz görseliyle aynı boyutta olmalı."
+    "TALK_SIZE_MISMATCH": "Ağzı açık görsel, poz görseliyle aynı boyutta olmalı.",
+    "SERIES_INVALID": "Seri ayarları geçersiz.",
+    "SERIES_TOO_MANY": "Seri sınırına ulaşıldı; kullanmadığınız bir seriyi silin.",
+    "SERIES_NOT_FOUND": "Seri bulunamadı.",
+    "SERIES_SAVE_FAILED": "Seri kaydedilemedi."
   },
   "validation": {
     "topicRequired": "Lütfen bir konu yazın.",
@@ -1275,5 +1279,28 @@
     "reviewHint": "Bu mekânda görünecek öğeleri seçin (en fazla {max}). Kaydedince mekân 2 yeni adayla çizilir; yeniden çizim hakkınızdan düşmez. Seçtiğiniz öğeler bu mekândaki tüm sahnelerde görünür.",
     "saveRedraw": "Kaydet ve yeniden çiz",
     "saved": "\"{name}\" öğeleri kaydedildi, yeni adaylar çizildi."
+  },
+  "series": {
+    "title": "Seriler",
+    "startFrom": "Seriden başla",
+    "startHint": "Kaydettiğiniz bir seriye tıklayın: konu aynen kalır; kitle, stil, karakterler, mekân öğeleri, format, süre ve ses seriden gelir.",
+    "applied": "\"{name}\" serisinin ayarları uygulandı.",
+    "deleted": "\"{name}\" serisi silindi.",
+    "deleteAria": "\"{name}\" serisini sil",
+    "deleteTitle": "Seri silinsin mi?",
+    "deleteBody": "\"{name}\" serisi silinir. Bu seriyle üretilmiş videolar etkilenmez.",
+    "delete": "Sil",
+    "saveAs": "Seri olarak kaydet",
+    "finalHint": "Bu ayarları (konu hariç) seri olarak kaydedin; sonraki videolarda Konu adımından tek tıkla uygulayın.",
+    "saveTitle": "Seri olarak kaydet",
+    "saveDesc": "Konu hariç tüm seçimler kaydedilir: kitle, stil profili, karakterler, mekân öğeleri, format, motor, süre ve ses.",
+    "name": "Seri adı",
+    "namePlaceholder": "Ör. Haftalık bilim, Doktor Elif anlatıyor",
+    "nameHint": "En fazla 40 karakter.",
+    "existsHint": "Bu adla bir seri var: kaydederseniz güncellenir.",
+    "save": "Kaydet",
+    "update": "Güncelle",
+    "saved": "\"{name}\" serisi kaydedildi.",
+    "updated": "\"{name}\" serisi güncellendi."
   }
 }

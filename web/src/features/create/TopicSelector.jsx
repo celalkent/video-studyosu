@@ -11,6 +11,7 @@ import { Callout } from '../../components/ui/Card';
 import { StepHeader } from './StepHeader';
 import { useT } from '../../i18n';
 import { LocationPropsPicker, usePropCatalog } from './LocationPropsPicker';
+import { SeriesBar } from '../series/Series';
 
 export function TopicSelector({ values, update, error }) {
   const t = useT();
@@ -56,6 +57,7 @@ export function TopicSelector({ values, update, error }) {
   return (
     <div className="space-y-6">
       <StepHeader step={1} title={t('topic.title')} description={t('topic.description')} />
+      <SeriesBar />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
         <div>

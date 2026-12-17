@@ -121,6 +121,7 @@ function createApp(deps = {}) {
   // Ayarlar > Yapay zekâ modeli (.env'e yazar, hemen geçerli olur)
   registerSettingsRoutes(app, { fetchImpl: deps.settingsFetch, envFile: deps.envFile });
   // Mankenler (/api/characters/*): karakter kütüphanesi (yükleme, kayıt, liste, silme)
+  require('./src/series').registerSeriesRoutes(app); // kaydedilmiş video ayarları (konu hariç)
   chars.registerCharacterRoutes(app, { processImage: deps.processCharacterImage, isAdmin: require('./src/settingsRoutes').isAdmin });
   // Ayarlar > Blender Durumu: algılama, donanım testi, 3D render kuyruğu (server/blender)
   require('./server/blender/routes').registerBlenderRoutes(app, { isAdmin: require('./src/settingsRoutes').isAdmin });

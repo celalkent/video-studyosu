@@ -431,7 +431,11 @@
     "PROPS_TOO_MANY": "Too many elements selected.",
     "PROPS_INVALID": "Invalid element list.",
     "ALREADY_APPROVED": "An approved location's elements cannot be changed.",
-    "TALK_SIZE_MISMATCH": "The mouth-open image must be the same size as the pose."
+    "TALK_SIZE_MISMATCH": "The mouth-open image must be the same size as the pose.",
+    "SERIES_INVALID": "Invalid series settings.",
+    "SERIES_TOO_MANY": "Series limit reached; delete one you no longer use.",
+    "SERIES_NOT_FOUND": "Series not found.",
+    "SERIES_SAVE_FAILED": "The series could not be saved."
   },
   "validation": {
     "topicRequired": "Please enter a topic.",
@@ -1275,5 +1279,28 @@
     "reviewHint": "Pick the elements shown in this location (at most {max}). Saving redraws the location with 2 new candidates; it does not use a redraw. The elements appear in every scene of this location.",
     "saveRedraw": "Save and redraw",
     "saved": "Elements of \"{name}\" saved, new candidates drawn."
+  },
+  "series": {
+    "title": "Series",
+    "startFrom": "Start from a series",
+    "startHint": "Click a saved series: the topic stays; audience, style, characters, location elements, format, duration and voice come from the series.",
+    "applied": "Settings of \"{name}\" applied.",
+    "deleted": "Series \"{name}\" deleted.",
+    "deleteAria": "Delete series \"{name}\"",
+    "deleteTitle": "Delete this series?",
+    "deleteBody": "Series \"{name}\" will be deleted. Videos made with it are not affected.",
+    "delete": "Delete",
+    "saveAs": "Save as series",
+    "finalHint": "Save these settings (without the topic) as a series and apply them with one click on the Topic step next time.",
+    "saveTitle": "Save as series",
+    "saveDesc": "Every choice except the topic is saved: audience, style profile, characters, location elements, format, engine, duration and voice.",
+    "name": "Series name",
+    "namePlaceholder": "E.g. Weekly science, Doctor Elif explains",
+    "nameHint": "At most 40 characters.",
+    "existsHint": "A series with this name exists: saving updates it.",
+    "save": "Save",
+    "update": "Update",
+    "saved": "Series \"{name}\" saved.",
+    "updated": "Series \"{name}\" updated."
   }
 }
