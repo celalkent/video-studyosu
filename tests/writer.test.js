@@ -166,3 +166,32 @@ test('son okuma: sorunlu cümle düzeltilir, aşırı kısaltma/şişirme redded
   const same = await S.proofStory(story, { topic: 'Uzay' }, { chat: async () => { throw new Error('503'); }, log: quiet });
   assert.strictEqual(same, story);
 });
+
+test('editör: uzun taslak hedefe kısaltılır (duygulu okuma süreyi aşmasın)', async () => {
+  const long = { title: 'T', scenes: Array.from({ length: 8 }, (_, i) => ({ narration: `Bu ${i + 1}. sahnede arılar çiçekten çiçeğe uçar, nektar toplar ve kovana döner; yol uzun ve yorucudur.`, visual: 'bahçe' })) };
+  const short = { title: 'T', scenes: long.scenes.map((s, i) => ({ ...s, narration: `Arılar ${i + 1}. kez çiçekten nektar toplayıp yorulmadan kovana geri döner, yol uzun sürer.` })) };
+  const prompts = [];
+  const writerChat = async (m) => {
+    prompts.push(m[0].content);
+    if (/TEK TEK/.test(m[0].content)) return '{"fixes": []}';
+    return JSON.stringify(/editörüsün/.test(m[0].content) ? short : long);
+  };
+  const r = await S.writeStory({ topic: 'Arılar', audience: 'Herkes', duration: 45, language: 'tr', sceneCount: 8 }, { chat: writerChat, log: quiet });
+  assert.ok(prompts.some((p) => /taslak uzun/.test(p)), 'editöre kısaltma görevi verildi');
+  assert.strictEqual(r.scenes[0].narration, short.scenes[0].narration);
+});
+
+test('mekân: senaristin görsel notundaki yer mekânı belirler; kurala uymazsa plan modelininki kalır', async () => {
+  const places = ['Çiçek bahçesi', 'Kovanın içi', 'Lavanta tarlası', 'Kovanın içi', 'Çiçek bahçesi', 'Arı kovanı önü', 'Lavanta tarlası', 'Kovanın içi'];
+  const story = { ...STORY, scenes: STORY.scenes.map((s, i) => (i % 2 ? { ...s, visual: `${places[i]}: arılar çalışıyor` } : { ...s, place: places[i], visual: 'arılar çalışıyor' })) };
+  const r = await S.createScript(params, { chat: async () => planReply(8), writerChat: async (m) => (/TEK TEK/.test(m[0].content) ? '{"fixes": []}' : JSON.stringify(story)), log: quiet });
+  const names = r.script.scenes.map((s) => s.location.name);
+  assert.deepStrictEqual(names, places);
+  assert.match(r.script.scenes[0].location.id, /^doga-/, 'çiçek bahçesi doğa arka planı');
+  assert.match(r.script.scenes[1].location.id, /^doga-kovan/, 'kovan doğa arka planında');
+  assert.strictEqual(r.script.scenes[1].location.id, r.script.scenes[3].location.id, 'aynı yer aynı mekân');
+  // ardışık aynı yer: plan modelinin mekânları kullanılır
+  const bad = { ...STORY, scenes: STORY.scenes.map((s) => ({ ...s, visual: 'Mutfak: masa' })) };
+  const r2 = await S.createScript(params, { chat: async () => planReply(8), writerChat: async (m) => (/TEK TEK/.test(m[0].content) ? '{"fixes": []}' : JSON.stringify(bad)), log: quiet });
+  assert.ok(r2.script.scenes.every((s) => s.location.name !== 'Mutfak'));
+});

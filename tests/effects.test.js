@@ -104,3 +104,25 @@ test('sayaç birimi: ölçü birimi ekli hâlinden de bulunur, yıl ve benzer ke
   assert.strictEqual(u('1923 yılında kuruldu'), null);
   assert.strictEqual(u('50 turuncu balık'), '50');
 });
+
+test('sayaç: yazıyla yazılmış sayılar tanınır, belirsiz tek kelimeler ve yıllar sayılmaz', () => {
+  const u = (s) => { const r = E.findNumber(s); return r && `${r.value} ${r.suffix}`.trim(); };
+  assert.strictEqual(u('Hesap şaşırtıcı: yaklaşık on iki milyon çiçek ziyareti.'), '12 milyon');
+  assert.strictEqual(u('yirmi bin kilometre üzeri'), '20000 km');
+  assert.strictEqual(u('üç yüz kırk metre yol alır'), '340 metre');
+  assert.strictEqual(u('on dakika sonra'), '10 dakika');
+  assert.strictEqual(u('yüz yüze konuştular'), null);
+  assert.strictEqual(u('evin ön tarafında'), null);
+  assert.strictEqual(u('Günde binlerce uçuş'), null);
+  assert.strictEqual(u('bin dokuz yüz yirmi üç yılında'), null);
+  assert.strictEqual(u('sadece bir arı'), null);
+});
+
+test('sayaç: aynı sayı (diyalogda tekrar) yalnız ilk geçtiği yerde sayılır; kovan/Ay yüzeyi doğru arka plan', () => {
+  const sc = ['Bir kavanoz bal, on iki arının ömrü.', 'On iki mi?', 'Hayır, on iki arı ömrü boyunca.', 'Beş milyon çiçek ziyareti.'].map((text) => ({ text }));
+  assert.deepStrictEqual(E.ruleCues(sc).filter((c) => c.effect === 'counter').map((c) => c.scene), [0, 3]);
+  const { matchBackground } = require('../remotion/catalog');
+  assert.strictEqual(matchBackground('Kovan girişi'), 'doga');
+  assert.strictEqual(matchBackground('Ay yüzeyi'), 'uzay');
+  assert.strictEqual(matchBackground('Mercan resifi'), 'deniz');
+});

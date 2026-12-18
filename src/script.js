@@ -152,8 +152,9 @@ function locationRules(minLoc = LOC.MIN_LOCATIONS) {
     `- Video ${minLoc}-${LOC.MAX_LOCATIONS} farklı mekânda geçsin (en az ${minLoc} farklı mekân ZORUNLU). Mekânları konunun akışına göre sırala (anlatım bir yerden diğerine mantıklı ilerlesin).`,
     '- Mekân HER SAHNEDE DEĞİŞİR: aynı mekân ardışık iki sahnede OLMASIN (1. ve 2. sahne aynı yerde geçemez). Sahne sayısı mekân sayısından fazlaysa önceki bir mekâna geri dön, ama hemen bir önceki sahnenin mekânına değil.',
     '- Örnek sıralama (3 mekân, 7 sahne): A, B, A, C, B, C, A. YANLIŞ: A, A, B, B, C, C, C. Yazmadan önce her sahnenin "location.id" değerini bir öncekiyle karşılaştır.',
-    `- "id": küçük harf, tireli kısa kimlik; mutlaka şu arka plan kimliklerinden biriyle başlasın: ${Object.keys(BACKGROUNDS).join(', ')}. Ör. "doga-nehir-kiyisi", "sinif-fen-dersi", "ic-mekan-mutfak", "laboratuvar-gece". Bir mekâna geri dönülünce aynı "id" (ve aynı "name", "lighting", "time_of_day") kullanılır.`,
-    '- "name": mekânın kısa adı (ör. "Nehir kıyısı").',
+    `- "id": küçük harf, tireli kısa kimlik; mutlaka şu arka plan kimliklerinden biriyle başlasın: ${Object.keys(BACKGROUNDS).join(', ')}. Biçim: "<arka plan kimliği>-<bu konudaki yerin adı>". Yer adını BU VİDEONUN KONUSUNDAN türet: konunun geçtiği, anlatımda adı geçen yerler. Bir mekâna geri dönülünce aynı "id" (ve aynı "name", "lighting", "time_of_day") kullanılır.`,
+    '- "name": mekânın kısa adı (2-4 kelime).',
+    '- Her mekân KONUNUN DÜNYASINDAN olsun: konuyla bağı olmayan genel yerler (mutfak, nehir kıyısı, rastgele bir laboratuvar) yalnızca anlatım gerçekten orada geçiyorsa seçilir.',
     '- "description": mekânın tek cümlelik tarifi (8-30 kelime). Bu videonun konusunun ve o sahnenin anlatımının geçtiği yeri anlat (ör. fotosentez için "Güneş alan bir çayırda, yaprakları ışığa dönük genç bir fidan."). Yüz, insan ya da karakter tarif etme; yalnızca yer ve nesneler. Aynı mekâna dönülünce aynı tarif.',
     `- "props": o sahnede görünen 0-${LOC.MAX_PROPS} nesne, YALNIZCA şu listeden: ${propList()}. Yalnızca anlatımda geçen ya da konuyla doğrudan ilgili nesneleri yaz; konu dışı nesne ekleme, uygun nesne yoksa boş liste.`,
     `- "lighting": ${Object.values(LOC.LIGHTINGS).map((l) => l.label).join(', ')}. "time_of_day": ${Object.values(LOC.TIMES).map((l) => l.label).join(', ')}.`,
@@ -876,15 +877,16 @@ function writerPrompt({ audience, duration, language = 'tr', sceneCount, charact
     'BİÇİM:',
     `- Metni tam olarak ${n} sahneye böl. Her sahne 1-3 cümle, tek bir görüntüye karşılık gelsin.`,
     `- UZUNLUK ÇOK ÖNEMLİ: toplam ${Math.round(words * 0.9)}-${Math.round(words * 1.1)} kelime (anlatıcı ${duration} saniye konuşacak; kısa kalırsa video boş kalır, uzun olursa sığmaz). Sahne başına ortalama ${Math.round(words / n)} kelime; en fazla ${MAX_SCENE * 2}.`,
-    '- Her sahneye "visual": o sahnede ekranda ne görüneceğinin kısa tarifi, en fazla 15 kelime. SOMUT BİR YERLE başla ("Ay yüzeyi: ...", "roket kokpiti: ...", "laboratuvar: ..."); yer konuyla ilgili olsun. Video 4-5 farklı yerde geçsin, ama hepsi konunun dünyasından olsun (uzay konusu: uzay istasyonu, Ay yüzeyi, gözlemevi, roket içi...; konu dışı yer, ör. uzay anlatılırken nehir kıyısı, YAZMA). Arka arkaya iki sahne aynı yerde olmasın.',
+    '- Her sahneye "visual": o sahnede ekranda ne görüneceğinin kısa tarifi, en fazla 15 kelime.',
+    '- Her sahneye "place": sahnenin geçtiği YER, 1-4 kelime (ör. "Kovan girişi", "Çiçek bahçesi", "Ay yüzeyi"). Yerler konunun dünyasından olsun; konu dışı genel yer (mutfak, nehir kıyısı) yalnızca anlatım gerçekten oradaysa. Video 4-5 farklı yerde geçsin; arka arkaya iki sahne AYNI yerde olmasın; bir yere dönerken aynı adı aynen yaz.',
     `- Her sahneye "emotion": anlatıcının o cümleyi hangi duyguyla söyleyeceği: ${EMOTIONS.join(', ')} (saskinlik = şaşkınlık, neseli = neşeli, huzun = hüzün). Duygu metnin anına uysun ve video boyunca değişsin: merakla açıl, keşif anında heyecan ya da şaşkınlık, kapanışta sıcak bir ton. Hepsine aynı duyguyu yazma.`,
     'YALNIZCA şu şemada geçerli bir JSON döndür, başka hiçbir metin ekleme:',
-    dialogue ? `{ "title": "videonun başlığı", "scenes": [ { "speaker": "${NARRATOR}|<karakter kimliği>", "narration": "...", "visual": "...", "emotion": "merak" } ] }` : '{ "title": "videonun başlığı", "scenes": [ { "narration": "...", "visual": "...", "emotion": "merak" } ] }',
+    dialogue ? `{ "title": "videonun başlığı", "scenes": [ { "speaker": "${NARRATOR}|<karakter kimliği>", "narration": "...", "place": "...", "visual": "...", "emotion": "merak" } ] }` : '{ "title": "videonun başlığı", "scenes": [ { "narration": "...", "place": "...", "visual": "...", "emotion": "merak" } ] }',
   ].filter((l) => l !== null).join('\n');
 }
 
 const cleanProse = (s) => String(s || '').replace(/\*\*?|__|#+\s/g, '').replace(/\s+/g, ' ').trim();
-function validateStory(o, { duration, language = 'tr', sceneCount, speakers = null, minRatio = 0.7 } = {}) {
+function validateStory(o, { duration, language = 'tr', sceneCount, speakers = null, minRatio = 0.7, maxRatio = 1.35 } = {}) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.scenes)) throw new Error('"scenes" listesi yok');
   const n = sceneCount || (speakers ? dialogueSceneCount(duration) : sceneCountFor(duration));
   // Diyalog: konuşan yalnızca anlatıcı ya da izinli bir karakter; replik başındaki "Ad:" ve tırnaklar atılır
@@ -897,7 +899,7 @@ function validateStory(o, { duration, language = 'tr', sceneCount, speakers = nu
   const scenes = o.scenes.map((s) => {
     const sp = who(s);
     const emotion = normEmotion(s && s.emotion);
-    return { narration: sp ? line(s && (s.narration || s.text)) : cleanProse(s && (s.narration || s.text)), visual: cleanProse(s && s.visual).slice(0, 160), ...(sp ? { speaker: sp } : {}), ...(emotion ? { emotion } : {}) };
+    return { narration: sp ? line(s && (s.narration || s.text)) : cleanProse(s && (s.narration || s.text)), visual: cleanProse(s && s.visual).slice(0, 160), ...(placeName(s && s.place) ? { place: placeName(s.place) } : {}), ...(sp ? { speaker: sp } : {}), ...(emotion ? { emotion } : {}) };
   }).filter((s) => s.narration);
   if (speakers && !scenes.some((s) => s.speaker !== NARRATOR)) throw new Error('diyalog modunda karakter repliği yok');
   if (scenes.length < Math.max(3, n - 2) || scenes.length > n + 2) throw new Error(`sahne sayısı ${scenes.length}; yaklaşık ${n} olmalı`);
@@ -907,7 +909,7 @@ function validateStory(o, { duration, language = 'tr', sceneCount, speakers = nu
   }
   const total = scenes.reduce((a, s) => a + wordCount(s.narration), 0);
   const tw = targetWords(duration, language) || Math.round(2.3 * duration * 0.9);
-  if (total > tw * 1.35) throw new Error(`metin çok uzun: ${total} kelime, hedef yaklaşık ${tw}`);
+  if (total > tw * maxRatio) throw new Error(`metin çok uzun: ${total} kelime, hedef yaklaşık ${tw}; sahneleri kısalt`);
   if (total < tw * minRatio) throw new Error(`metin çok kısa: ${total} kelime, hedef yaklaşık ${tw}; sahneleri ayrıntı ve örnekle genişlet`);
   return { story: { title: cleanProse(o.title).slice(0, 120) || null, scenes } };
 }
@@ -940,7 +942,8 @@ async function writeStory({ topic, brief, audience, duration, language, sceneCou
     if (!next) break;
     cur = next;
     const tw = targetWords(duration, language) || Math.round(2.3 * duration * 0.9);
-    if (cur.scenes.reduce((a, s) => a + wordCount(s.narration), 0) >= tw * 0.8) break;
+    const words = cur.scenes.reduce((a, s) => a + wordCount(s.narration), 0);
+    if (words >= tw * 0.8 && words <= tw * 1.1) break;
   }
   return proofStory(cur, { topic, language }, opts);
 }
@@ -975,7 +978,7 @@ async function proofStory(story, { topic, language }, opts = {}) {
       if (!scenes[i] || !text || text === scenes[i].narration) continue;
       const a = wordCount(scenes[i].narration);
       const b = wordCount(text);
-      if (b < Math.max(3, a * 0.6) || b > a * 1.6 + 2) continue; // cümleyi kısaltıp atma ya da şişirme kabul edilmez
+      if (b < Math.max(3, a * 0.6) || b > a * 1.3 + 2) continue; // cümleyi kısaltıp atma ya da şişirme kabul edilmez
       scenes[i].narration = SENTENCE_END.test(text) ? text : `${text}.`;
       applied.push(`${i + 1}. sahne: ${String((f && f.problem) || '').slice(0, 60)}`);
     }
@@ -987,17 +990,71 @@ async function proofStory(story, { topic, language }, opts = {}) {
   }
 }
 
+// Senaristin görsel notundaki yer ("Çiçek bahçesi: arı konar") mekânı belirler: küçük plan modeli konu dışı
+// genel yerler (mutfak, nehir kıyısı) seçebiliyor. Yer → arka plan türü kelime eşlemesiyle, eşleşmezse plan modelinin
+// o sahne için seçtiği türle. Yer dizisi mekân kurallarına (ardışık tekrar yok, mekân sayısı) uymuyorsa plan aynen kalır.
+function placeName(p) {
+  if (typeof p !== 'string') return null;
+  const t = p.trim().replace(/\s+/g, ' ').replace(/[.:;,]+$/, '');
+  const n = t.split(' ').filter(Boolean).length;
+  return t && n <= 5 && t.length <= 40 ? t : null;
+}
+function placeOf(visual) {
+  const m = String(visual || '').match(/^\s*([^:.;,]{2,40}):/);
+  if (!m) return null;
+  const p = m[1].trim().replace(/\s+/g, ' ');
+  const n = p.split(' ').length;
+  return n >= 1 && n <= 5 ? p : null;
+}
+function storyPlaces(scenes, storyScenes, { min, log } = {}) {
+  const places = storyScenes.map((s) => s.place || placeOf(s.visual));
+  if (places.filter(Boolean).length < Math.ceil(scenes.length * 0.75)) return scenes;
+  const key = (p) => LOC.slug(p);
+  const byKey = new Map();
+  const out = scenes.map((sc, i) => {
+    const p = places[i];
+    if (!p || !sc.location || typeof sc.location !== 'object') return sc;
+    const k = key(p);
+    if (!k) return sc;
+    let loc = byKey.get(k);
+    if (!loc) {
+      const base = matchBackground(p) || LOC.motifOf(sc.location) || 'doga';
+      const v = String(storyScenes[i].visual || '');
+      const rest = (storyScenes[i].place ? v : v.slice(v.indexOf(':') + 1)).trim();
+      const desc = `${p}: ${rest}`.replace(/\s+/g, ' ');
+      loc = {
+        ...sc.location,
+        id: `${base}-${k}`.slice(0, 60),
+        name: p.charAt(0).toLocaleUpperCase('tr') + p.slice(1),
+        description: desc.split(' ').length >= 8 ? desc : `${desc} Videonun konusunun geçtiği yer.`,
+      };
+      byKey.set(k, loc);
+    }
+    return { ...sc, location: { ...loc, props: sc.location.props || [] } };
+  });
+  try {
+    LOC.validateLocationPlan(out, min ? { min } : undefined);
+  } catch (e) {
+    log?.warn?.(`[senaryo] senaristin yerleri mekân kuralına uymadı (${e.message}); plan modelinin mekânları kullanılıyor`);
+    return scenes;
+  }
+  log?.info?.(`[senaryo] mekânlar senaristin yerlerinden: ${[...byKey.values()].map((l) => l.name).join(', ')}`);
+  return out;
+}
+
 async function editStory(draft, { topic, language, audience, duration, speakers }, opts) {
   const r = { story: draft };
   try {
     const tw = targetWords(duration, language) || Math.round(2.3 * duration * 0.9);
     const draftWords = r.story.scenes.reduce((a, s) => a + wordCount(s.narration), 0);
-    const ed = await requestJson(editorMessages(r.story, { topic, language, audience, targetWords: draftWords < tw * 0.85 ? tw : null }), (o) => {
+    // Kısa taslak genişletilir; uzun taslak (duygulu okuma yavaşlar, %8 fazlası bile süreyi aşar) hedefe kısaltılır
+    const resize = draftWords < tw * 0.85 ? 'grow' : draftWords > tw * 1.08 ? 'shrink' : null;
+    const ed = await requestJson(editorMessages(r.story, { topic, language, audience, targetWords: resize ? tw : null, resize }), (o) => {
       // Editör taslaktan kısa yazamaz; taslak kısaysa onu genişletmesi istenir (alt sınır taslağın uzunluğu)
-      const v = validateStory(o, { duration, language, sceneCount: r.story.scenes.length, speakers, minRatio: Math.min(0.7, (draftWords / tw) * 0.95) });
-      if (v.story.scenes.length !== r.story.scenes.length) throw new Error(`sahne sayısı değişmemeli (${r.story.scenes.length})`);
-      // Editör konuşanları değiştiremez
-      v.story.scenes.forEach((s, i) => { if (r.story.scenes[i].speaker) s.speaker = r.story.scenes[i].speaker; if (!s.emotion && r.story.scenes[i].emotion) s.emotion = r.story.scenes[i].emotion; });
+      if (!o || !Array.isArray(o.scenes) || o.scenes.length !== r.story.scenes.length) throw new Error(`sahne sayısı değişmemeli (${r.story.scenes.length})`);
+      // Editör konuşanları değiştiremez: doğrulamadan ÖNCE taslaktan kopyalanır (editör "speaker" yazmasa da diyalog korunur)
+      o.scenes.forEach((s, i) => { if (s && typeof s === 'object') { if (r.story.scenes[i].speaker) s.speaker = r.story.scenes[i].speaker; if (!s.emotion && r.story.scenes[i].emotion) s.emotion = r.story.scenes[i].emotion; if (!s.visual && r.story.scenes[i].visual) s.visual = r.story.scenes[i].visual; if (r.story.scenes[i].place) s.place = r.story.scenes[i].place; } });
+      const v = validateStory(o, { duration, language, sceneCount: r.story.scenes.length, speakers, minRatio: Math.min(0.7, (draftWords / tw) * 0.95), maxRatio: resize === 'shrink' ? Math.max(1.1, Math.min(1.35, (draftWords / tw) * 0.97)) : 1.35 });
       return v;
     }, { ...opts, maxAttempts: 1 });
     const changed = ed.story.scenes.filter((s, i) => s.narration !== r.story.scenes[i].narration).length;
@@ -1009,13 +1066,15 @@ async function editStory(draft, { topic, language, audience, duration, speakers 
   }
 }
 
-function editorMessages(story, { topic, language = 'tr', audience, targetWords: grow = null }) {
+function editorMessages(story, { topic, language = 'tr', audience, targetWords: grow = null, resize = 'grow' }) {
   const sys = [
     `Sen titiz bir belgesel editörüsün. Aşağıdaki ${langName(language)} kısa film anlatım taslağını yayına hazırlıyorsun. Hedef kitle: ${audience}.`,
     '- BİLGİ: her sayıyı, ölçüyü, adı ve iddiayı kontrol et; yanlışsa doğrusunu yaz, emin değilsen o ayrıntıyı genel ama doğru bir ifadeyle değiştir.',
     '- DİL: yazım, ek ve kesme işareti hatalarını, anlamsız ya da çeviri kokan ifadeleri düzelt; doğal ve akıcı yap. Yabancı ya da yarı çevrilmiş kelimeleri (ör. "instinkt", "simülasyon" yerine uygunsa "içgüdü", "prova") Türkçe karşılığıyla değiştir; her kelimeyi tek tek kontrol et.',
     '- MANTIK: sahneler birbirine bağlansın; çelişki ve kopukluk kalmasın.',
-    grow
+    grow && resize === 'shrink'
+      ? `- UZUNLUK: taslak uzun; anlatım videonun süresine sığmıyor. Sahne sayısını, sırasını ve konuşanları koruyarak gereksiz kelimeleri at, cümleleri sıkılaştır: toplam en fazla ${grow} kelime olsun (sahne başına ortalama ${Math.round(grow / story.scenes.length)}). En önemli bilgileri ve hikâyeyi koru.`
+      : grow
       ? `- UZUNLUK: taslak kısa kaldı; anlatıcı bu metni okurken video boş kalıyor. Sahne sayısını ve sırasını koruyarak her sahneyi doğru, somut ayrıntılarla genişlet: toplam yaklaşık ${grow} kelime olsun (sahne başına ortalama ${Math.round(grow / story.scenes.length)}). Üslubu ve hikâyeyi koru.`
       : '- KORU: hikâye yapısını, üslubu, sahne sayısını, sahne sırasını ve yaklaşık uzunluğu koru. Gereksiz yere yeniden yazma; iyi cümleye dokunma.',
     '- Markdown, açıklama, not yazma.',
@@ -1031,7 +1090,7 @@ function storyBlock(story) {
     '',
     '',
     `HAZIR ANLATIM (senarist yazdı): Tam olarak ${story.scenes.length} sahne yaz. Anlatım hazır olduğu için "narration" alanına yalnızca "-" yaz (kod metni kendisi yerleştirir); cümle YAZMA. Senin işin yalnızca plan, mekân, poz, hareket ve diğer alanları aşağıdaki metne ve görsel notuna uygun doldurmak. "scenes" listesi "plan" nesnesinin DIŞINDA, en üst düzeyde olsun.`,
-    ...story.scenes.map((s, i) => `${i + 1}.${s.speaker ? ` konuşan: ${s.speaker} |` : ''} narration: "${s.narration}"${s.visual ? ` | görsel: ${s.visual}` : ''}`),
+    ...story.scenes.map((s, i) => `${i + 1}.${s.speaker ? ` konuşan: ${s.speaker} |` : ''} narration: "${s.narration}"${s.place ? ` | yer: ${s.place}` : ''}${s.visual ? ` | görsel: ${s.visual}` : ''}`),
     'MEKÂN: her sahnenin mekânını o sahnenin görsel notundaki YERE göre seç; notta yer yoksa konuya en uygun yeri seç. Konuyla ilgisiz mekân (ör. uzay konusunda nehir kıyısı ya da şehir) SEÇME: mekân çeşitliliğini konunun dünyasındaki farklı yerlerle sağla.',
     story.scenes.some((s) => s.speaker && s.speaker !== NARRATOR) ? `Konuşan karakterler sahnede görünmeli: plan.characters listesine ${[...new Set(story.scenes.map((s) => s.speaker).filter((x) => x && x !== NARRATOR))].join(', ')} kimliklerini mutlaka ekle.` : null,
   ].join('\n');
@@ -1114,7 +1173,7 @@ async function createScriptDraft(params, opts = {}) {
     const talkers = [...new Set(story.scenes.map((s) => s.speaker).filter((x) => x && x !== NARRATOR && CHARACTERS[x]))];
     // Diyalogda ekranda yalnızca konuşanlar durur (konuşmayan figür kalabalık yapar)
     const plan = o.plan && talkers.length ? { ...o.plan, characters: talkers.slice(0, 4) } : o.plan;
-    return { ...o, plan, title: story.title || o.title, scenes };
+    return { ...o, plan, title: story.title || o.title, scenes: storyPlaces(scenes, story.scenes, { min: minLocations(params.duration, scenes), log: opts.log }) };
   };
   // Mekân/süre onarım yolları da senarist metnini korur; işaret tüm yollarda sonuca eklenir
   const res = await (async () => {

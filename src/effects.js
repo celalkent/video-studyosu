@@ -43,6 +43,7 @@ async function directEffects(script, { level, audience = 'Herkes', language = 't
         return { cues: FX.cleanAiCues(o.cues, scenes) };
       }, { ...(chat ? { chat } : {}), maxAttempts: 2, log });
       aiCues = r.cues;
+      if (!aiCues.length) log.info?.('[efekt] yapay zekâ bu metin için kullanılabilir efekt önermedi');
     } catch (e) {
       log.warn?.(`[efekt] yapay zekâ önerisi alınamadı, yalnızca kurallar kullanıldı: ${e.lastError ? e.lastError.message : e.message}`);
     }

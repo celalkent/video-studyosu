@@ -30,10 +30,10 @@ const BACKGROUNDS = {
   sinif: { desc: 'sınıf / okul', words: ['sınıf', 'sinif', 'okul', 'ders', 'kütüphane'] },
   laboratuvar: { desc: 'laboratuvar', words: ['laboratuvar', 'lab', 'deney', 'bilim', 'hastane'] },
   sehir: { desc: 'şehir', words: ['şehir', 'sehir', 'kent', 'sokak', 'bina', 'trafik'] },
-  doga: { desc: 'doğa (tepe, ağaç, çayır)', words: ['doğa', 'doga', 'orman', 'çayır', 'bahçe', 'tarla', 'dağ', 'kır'] },
-  deniz: { desc: 'deniz / su altı', words: ['deniz', 'okyanus', 'su altı', 'göl', 'nehir', 'sahil', 'dalga'] },
+  doga: { desc: 'doğa (tepe, ağaç, çayır)', words: ['doğa', 'doga', 'orman', 'çayır', 'bahçe', 'tarla', 'dağ', 'kır', 'kovan', 'çiçek', 'ağaç', 'yayla', 'vadi'] },
+  deniz: { desc: 'deniz / su altı', words: ['deniz', 'okyanus', 'su altı', 'göl', 'nehir', 'sahil', 'dalga', 'mercan', 'resif'] },
   gokyuzu: { desc: 'gökyüzü (bulut, güneş)', words: ['gökyüzü', 'gokyuzu', 'hava', 'bulut', 'atmosfer', 'gök'] },
-  uzay: { desc: 'uzay (yıldız, gezegen)', words: ['uzay', 'yıldız', 'gezegen', 'galaksi', 'evren', 'gece'] },
+  uzay: { desc: 'uzay (yıldız, gezegen)', words: ['uzay', 'yıldız', 'gezegen', 'galaksi', 'evren', 'gece', 'ay yüzeyi', 'roket', 'yörünge', 'astronot', 'mars', 'gözlemevi'] },
   antik: { desc: 'antik / tarih (sütunlar)', words: ['antik', 'tarih', 'müze', 'tapınak', 'roma', 'mısır', 'kale'] },
 };
 

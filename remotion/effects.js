@@ -120,9 +120,61 @@ function unitAfter(ws, i) {
   return '';
 }
 
+// Yazıyla sayı ("on iki milyon", "yirmi bin", "üç yüz kırk"): senarist seslendirme için sayıları yazıyla yazar.
+const NUM_WORDS = {
+  bir: 1, iki: 2, 'üç': 3, 'dört': 4, 'beş': 5, 'altı': 6, yedi: 7, sekiz: 8, dokuz: 9,
+  on: 10, yirmi: 20, otuz: 30, 'kırk': 40, elli: 50, 'altmış': 60, 'yetmiş': 70, seksen: 80, doksan: 90,
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, twenty: 20, thirty: 30, forty: 40, fifty: 50, hundred: 0,
+};
+const NUM_SCALES = { 'yüz': 100, bin: 1e3, milyon: 1e6, milyar: 1e9, hundred: 100, thousand: 1e3, million: 1e6, billion: 1e9 };
+const lowerWord = (w) => String(w || '').toLocaleLowerCase('tr').replace(/[^\p{L}]/gu, '');
+// "on", "yüz", "bin" tek başına başka anlam taşır (ön, yüz/yüzmek, binmek): yalnızken ardından birim gelmeli
+const AMBIGUOUS = new Set(['on', 'yüz', 'bin', 'one']);
+function wordNumber(ws, i) {
+  // "milyon"/"milyar" sayı başlatamaz ("3 milyon" rakam yolunda ele alınır)
+  if (['milyon', 'milyar', 'million', 'billion'].includes(lowerWord(ws[i]))) return null;
+  let total = 0;
+  let cur = 0;
+  let n = 0;
+  for (let j = i; j < ws.length; j++) {
+    const w = lowerWord(ws[j]);
+    if (w in NUM_SCALES) {
+      const sc = NUM_SCALES[w];
+      if (sc === 100) cur = (cur || 1) * 100;
+      else { total += (cur || 1) * sc; cur = 0; }
+    } else if (w in NUM_WORDS && w !== 'hundred') {
+      cur += NUM_WORDS[w];
+    } else break;
+    n++;
+    if (/[,.;:!?]$/.test(ws[j])) break; // noktalama sayının sonu
+  }
+  if (!n) return null;
+  return { value: total + cur, len: n, word: lowerWord(ws[i]) };
+}
+
 function findNumber(text) {
   const ws = words(text);
   for (let i = 0; i < ws.length; i++) {
+    const wn = /\d/.test(ws[i]) ? null : wordNumber(ws, i);
+    if (wn) {
+      const last = i + wn.len - 1;
+      const scale = lowerWord(ws[last]);
+      const big = ['milyon', 'milyar', 'million', 'billion'].includes(scale);
+      const measure = /[,.;:!?]$/.test(ws[last]) ? '' : unitAfter(ws, last);
+      const ok = wn.value >= 10 && wn.value <= 1e12 && !(wn.len === 1 && AMBIGUOUS.has(wn.word) && !measure);
+      // yıl: birimsiz ya da "yılında" ile gelen 1000-2100 arası sayı
+      const year = wn.value >= 1000 && wn.value <= 2100 && !big && (!measure || measure === 'yıl' || measure === 'years');
+      if (ok && !year) {
+        // "on iki milyon" sayaçta 12 milyon olarak sayılır (12.000.000 yerine), ölçek birimin önüne yazılır
+        if (big) {
+          const sc = NUM_SCALES[scale];
+          return { index: i, value: Math.round(wn.value / sc), prefix: '', suffix: [scale, measure].filter(Boolean).join(' ') };
+        }
+        return { index: i, value: wn.value, prefix: '', suffix: measure };
+      }
+      i = last;
+      continue;
+    }
     const m = ws[i].match(/^%?(\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,](\d+))?%?/);
     if (!m) continue;
     const n = Number(m[1].replace(/[.,]/g, ''));
@@ -144,6 +196,7 @@ function findNumber(text) {
 function ruleCues(scenes) {
   const out = [];
   let questions = 0;
+  const counted = new Set();
   (scenes || []).forEach((s, i) => {
     const text = s.text || s.narration || '';
     for (const r of RULES) {
@@ -155,7 +208,12 @@ function ruleCues(scenes) {
       out.push(cue);
     }
     const num = findNumber(text);
-    if (num) out.push({ scene: i, effect: 'counter', word: num.index, value: num.value, prefix: num.prefix, suffix: num.suffix, source: 'rule' });
+    // Aynı sayı (ör. diyalogda tekrarlanan "on iki") ikinci kez sayılmaz
+    const numKey = num && `${num.prefix}${num.value}${num.suffix}`;
+    if (num && !counted.has(numKey)) {
+      counted.add(numKey);
+      out.push({ scene: i, effect: 'counter', word: num.index, value: num.value, prefix: num.prefix, suffix: num.suffix, source: 'rule' });
+    }
     if (/\?\s*$/.test(text.trim()) && questions < 1) { // ilk soru (genelde açılış merakı)
       questions++;
       out.push({ scene: i, effect: 'icon', icon: 'question', word: words(text).length - 1, source: 'rule' });
