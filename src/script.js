@@ -795,18 +795,60 @@ function sentenceFixMessages({ topic, language, scenes, failed, check }) {
 // Model zinciri: ilki en iyisi; yanıt vermezse (zaman aşımı / sunucu hatası) sıradakine geçilir. Düşen model
 // 10 dakika atlanır (her videoda aynı zaman aşımı beklenmesin). SCRIPT_WRITER_MODEL virgülle ayrılmış liste olabilir.
 const WRITER_MODEL_DEFAULT = 'nvidia/nemotron-3-ultra-550b-a55b,nvidia/nemotron-3.5-super-vl-120b-a12b';
-const writerModels = () => String(process.env.SCRIPT_WRITER_MODEL || WRITER_MODEL_DEFAULT).split(',').map((s) => s.trim()).filter(Boolean);
+const CLAUDE_WRITER_MODEL = 'claude-opus-5-5';
+// Claude kimlik bilgisi: .env'de ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN ya da `ant auth login` profili (yalnızca
+// varlığına bakılır, içeriği okunmaz). SCRIPT_WRITER_CLAUDE=off Claude'u zincirden çıkarır.
+function claudeAvailable() {
+  if (process.env.SCRIPT_WRITER_CLAUDE === 'off') return false;
+  if (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN) return true;
+  const home = process.env.HOME || process.env.USERPROFILE || '';
+  try { return !!home && require('fs').existsSync(require('path').join(home, '.config', 'anthropic', 'credentials')); } catch { return false; }
+}
+// Senarist zinciri: SCRIPT_WRITER_MODEL verilmişse o; yoksa (Claude varsa) Claude, ardından NVIDIA modelleri yedek
+const writerModels = () => {
+  const list = process.env.SCRIPT_WRITER_MODEL || (claudeAvailable() ? `${CLAUDE_WRITER_MODEL},${WRITER_MODEL_DEFAULT}` : WRITER_MODEL_DEFAULT);
+  return String(list).split(',').map((s) => s.trim()).filter(Boolean);
+};
+const isClaudeModel = (m) => /^claude-/.test(String(m || ''));
+
+// Claude (resmî Anthropic SDK). Mesajlar OpenAI biçiminde gelir: "system" rolü üst düzey system alanına taşınır.
+// Düşünme Claude Opus 5.5'te hep açıktır (uyarlanır); derinlik effort ile. Güvenlik reddinde sunucu tarafı yedek model
+// devreye girer (fallbacks: "default"); yine reddedilirse hata fırlatılır ve zincir NVIDIA'ya geçer.
+let anthropicClient = null;
+async function claudeChat(messages, { model = CLAUDE_WRITER_MODEL, maxTokens = 16000, timeoutMs = 180_000 } = {}) {
+  if (!anthropicClient) {
+    const Anthropic = require('@anthropic-ai/sdk').default;
+    anthropicClient = new Anthropic({ maxRetries: 1 });
+  }
+  const system = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
+  const rest = messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content) }));
+  const stream = anthropicClient.beta.messages.stream({
+    model,
+    max_tokens: maxTokens,
+    ...(system ? { system } : {}),
+    messages: rest,
+    output_config: { effort: process.env.SCRIPT_WRITER_EFFORT || 'high' },
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+  }, { timeout: timeoutMs });
+  const msg = await stream.finalMessage();
+  if (msg.stop_reason === 'refusal') throw new Error(`Claude isteği reddetti (${(msg.stop_details && msg.stop_details.category) || 'kategori yok'})`);
+  const text = msg.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+  if (!text.trim()) throw new Error(`Claude boş yanıt döndürdü (${msg.stop_reason})`);
+  return text;
+}
 const writerModel = () => writerModels()[0];
 const writerEnabled = () => process.env.SCRIPT_WRITER !== 'off';
 const writerDown = new Map(); // model -> zamanı (ms)
 const WRITER_COOLDOWN_MS = 10 * 60_000;
-async function writerChat(messages, { log = console, now = Date.now, chat = nvidiaChat } = {}) {
+async function writerChat(messages, { log = console, now = Date.now, chat = nvidiaChat, claude = claudeChat } = {}) {
   const models = writerModels();
   const live = models.filter((m) => !(writerDown.get(m) > now() - WRITER_COOLDOWN_MS));
   const order = live.length ? live : models;
   let lastErr;
   for (const [i, model] of order.entries()) {
     try {
+      if (isClaudeModel(model)) return await claude(messages, { model });
       return await chat(messages, { model, maxTokens: 4096, temperature: 0.8, timeoutMs: i < order.length - 1 ? 75_000 : 120_000 });
     } catch (e) {
       lastErr = e;
@@ -1413,5 +1455,5 @@ module.exports = {
   normalizeAudience, sceneCountFor, buildSystemPrompt, buildReviseMessages, validateScript, validatePlan,
   extractJson, fitDurations, isFullSentence, wordCount, applyRevision, createScript, reviseScript, changedScenes, REVISE_ATTEMPTS,
   storyboardScript, suggestScene, suggestTopics, shortenNarration, targetWords,
-  buildNarration, nvidiaChat, writerChat, writerEnabled, writerModel, writeStory, validateStory, writerPrompt, NARRATOR, dialogueSceneCount, EMOTIONS, normEmotion, writerModels, proofStory, proofMessages, reviseLocation, requestJson, locationIdsOf: (script) => LOC.distinctLocations((script && script.scenes) || []), normalizeDesign, expandTopic, briefText, validateBrief,
+  buildNarration, nvidiaChat, writerChat, writerEnabled, writerModel, writeStory, validateStory, writerPrompt, NARRATOR, dialogueSceneCount, EMOTIONS, normEmotion, writerModels, claudeChat, claudeAvailable, proofStory, proofMessages, reviseLocation, requestJson, locationIdsOf: (script) => LOC.distinctLocations((script && script.scenes) || []), normalizeDesign, expandTopic, briefText, validateBrief,
 };

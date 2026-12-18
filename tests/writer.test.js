@@ -204,3 +204,29 @@ test('mekân: senaristin yerlerinde ardışık tekrar varsa yerler korunur, tekr
   assert.ok(names.every((n) => places.includes(n)), names.join(','));
   for (let i = 1; i < names.length; i++) assert.notStrictEqual(names[i], names[i - 1]);
 });
+
+test('senarist zinciri: Claude kimliği varsa önce Claude, hata verirse NVIDIA yedeğe geçer', async () => {
+  const keep = { k: process.env.ANTHROPIC_API_KEY, m: process.env.SCRIPT_WRITER_MODEL, c: process.env.SCRIPT_WRITER_CLAUDE };
+  try {
+    delete process.env.SCRIPT_WRITER_MODEL;
+    process.env.ANTHROPIC_API_KEY = 'test';
+    delete process.env.SCRIPT_WRITER_CLAUDE;
+    assert.strictEqual(S.writerModels()[0], 'claude-opus-5-5');
+    process.env.SCRIPT_WRITER_CLAUDE = 'off';
+    assert.ok(!S.writerModels().some((m) => m.startsWith('claude-')), 'SCRIPT_WRITER_CLAUDE=off');
+    delete process.env.SCRIPT_WRITER_CLAUDE;
+    const seen = [];
+    let t0 = 1e12;
+    const out = await S.writerChat([{ role: 'user', content: 'x' }], {
+      now: () => (t0 += 1),
+      log: quiet,
+      claude: async (m, o) => { seen.push(o.model); throw new Error('401'); },
+      chat: async (m, o) => { seen.push(o.model); return 'nvidia yanıtı'; },
+    });
+    assert.strictEqual(out, 'nvidia yanıtı');
+    assert.strictEqual(seen[0], 'claude-opus-5-5');
+    assert.ok(seen[1].startsWith('nvidia/'));
+  } finally {
+    for (const [k, v] of [['ANTHROPIC_API_KEY', keep.k], ['SCRIPT_WRITER_MODEL', keep.m], ['SCRIPT_WRITER_CLAUDE', keep.c]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
+});
