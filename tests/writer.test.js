@@ -195,3 +195,12 @@ test('mekân: senaristin görsel notundaki yer mekânı belirler; kurala uymazsa
   const r2 = await S.createScript(params, { chat: async () => planReply(8), writerChat: async (m) => (/TEK TEK/.test(m[0].content) ? '{"fixes": []}' : JSON.stringify(bad)), log: quiet });
   assert.ok(r2.script.scenes.every((s) => s.location.name !== 'Mutfak'));
 });
+
+test('mekân: senaristin yerlerinde ardışık tekrar varsa yerler korunur, tekrar kaydırılır', async () => {
+  const places = ['Mutfak masası', 'Mutfak masası', 'Kovan girişi', 'Çiçek bahçesi', 'Laboratuvar', 'Kovan girişi', 'Çiçek bahçesi', 'Laboratuvar'];
+  const story = { ...STORY, scenes: STORY.scenes.map((s, i) => ({ ...s, place: places[i], visual: 'arılar' })) };
+  const r = await S.createScript(params, { chat: async () => planReply(8), writerChat: async (m) => (/TEK TEK/.test(m[0].content) ? '{"fixes": []}' : JSON.stringify(story)), log: quiet });
+  const names = r.script.scenes.map((s) => s.location.name);
+  assert.ok(names.every((n) => places.includes(n)), names.join(','));
+  for (let i = 1; i < names.length; i++) assert.notStrictEqual(names[i], names[i - 1]);
+});

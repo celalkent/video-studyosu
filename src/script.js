@@ -1032,11 +1032,21 @@ function storyPlaces(scenes, storyScenes, { min, log } = {}) {
     }
     return { ...sc, location: { ...loc, props: sc.location.props || [] } };
   });
+  const opt = min ? { min } : undefined;
   try {
-    LOC.validateLocationPlan(out, min ? { min } : undefined);
+    LOC.validateLocationPlan(out, opt);
   } catch (e) {
-    log?.warn?.(`[senaryo] senaristin yerleri mekân kuralına uymadı (${e.message}); plan modelinin mekânları kullanılıyor`);
-    return scenes;
+    // Ardışık aynı yer: yerler korunur, yalnız tekrarlayan sahneler başka bir yere kaydırılır
+    const moved = LOC.separateRepeats(out, { min });
+    try {
+      if (!moved) throw e;
+      LOC.validateLocationPlan(moved, opt);
+      log?.info?.(`[senaryo] mekânlar senaristin yerlerinden (ardışık tekrar kaydırıldı): ${[...byKey.values()].map((l) => l.name).join(', ')}`);
+      return moved;
+    } catch (e2) {
+      log?.warn?.(`[senaryo] senaristin yerleri mekân kuralına uymadı (${e2.message}); plan modelinin mekânları kullanılıyor`);
+      return scenes;
+    }
   }
   log?.info?.(`[senaryo] mekânlar senaristin yerlerinden: ${[...byKey.values()].map((l) => l.name).join(', ')}`);
   return out;
