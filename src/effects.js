@@ -27,27 +27,28 @@ function directorMessages(scenes, { level, audience, language = 'tr' }) {
   return [{ role: 'system', content: sys }, { role: 'user', content: `${language === 'en' ? 'Language: English.\n' : ''}${user}` }];
 }
 
-async function directEffects(script, { level, audience = 'Herkes', language = 'tr', chat, requestJson, previous = null, log = console } = {}) {
+async function directEffects(script, { level, audience = 'Herkes', language = 'tr', chat, requestJson, previous = null, log = console, ai = true } = {}) {
   const lv = FX.normLevel(level);
   const scenes = (script && script.scenes) || [];
   if (lv === 'off' || !scenes.length) return { level: 'off', cues: [] };
   const key = keyFor(scenes, lv, audience);
   if (previous && previous.key === key && Array.isArray(previous.cues)) return previous;
   const rules = FX.ruleCues(scenes);
-  let ai = [];
-  if (chat && requestJson) {
+  let aiCues = [];
+  // chat verilmezse (gerçek kullanım) requestJson'un varsayılan modeli kullanılır; ai: false yalnız kurallar
+  if (requestJson && ai !== false) {
     try {
       const r = await requestJson(directorMessages(scenes, { level: lv, audience, language }), (o) => {
         if (!o || !Array.isArray(o.cues)) throw new Error('"cues" listesi yok');
         return { cues: FX.cleanAiCues(o.cues, scenes) };
-      }, { chat, maxAttempts: 2, log });
-      ai = r.cues;
+      }, { ...(chat ? { chat } : {}), maxAttempts: 2, log });
+      aiCues = r.cues;
     } catch (e) {
       log.warn?.(`[efekt] yapay zekâ önerisi alınamadı, yalnızca kurallar kullanıldı: ${e.lastError ? e.lastError.message : e.message}`);
     }
   }
-  const cues = FX.mergeCues(rules, ai, { level: lv, audience, sceneCount: scenes.length });
-  log.info?.(`[efekt] ${cues.length} efekt (${rules.length} kural adayı, ${ai.length} yapay zekâ adayı, düzey ${lv})`);
+  const cues = FX.mergeCues(rules, aiCues, { level: lv, audience, sceneCount: scenes.length });
+  log.info?.(`[efekt] ${cues.length} efekt (${rules.length} kural adayı, ${aiCues.length} yapay zekâ adayı, düzey ${lv})`);
   return { level: lv, key, cues };
 }
 

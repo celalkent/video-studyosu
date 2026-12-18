@@ -876,7 +876,7 @@ function writerPrompt({ audience, duration, language = 'tr', sceneCount, charact
     'BİÇİM:',
     `- Metni tam olarak ${n} sahneye böl. Her sahne 1-3 cümle, tek bir görüntüye karşılık gelsin.`,
     `- UZUNLUK ÇOK ÖNEMLİ: toplam ${Math.round(words * 0.9)}-${Math.round(words * 1.1)} kelime (anlatıcı ${duration} saniye konuşacak; kısa kalırsa video boş kalır, uzun olursa sığmaz). Sahne başına ortalama ${Math.round(words / n)} kelime; en fazla ${MAX_SCENE * 2}.`,
-    '- Her sahneye "visual": o sahnede ekranda ne görüneceğinin kısa tarifi (mekân, nesne, hareket), en fazla 15 kelime.',
+    '- Her sahneye "visual": o sahnede ekranda ne görüneceğinin kısa tarifi, en fazla 15 kelime. SOMUT BİR YERLE başla ("Ay yüzeyi: ...", "roket kokpiti: ...", "laboratuvar: ..."); yer konuyla ilgili olsun. Video 4-5 farklı yerde geçsin, ama hepsi konunun dünyasından olsun (uzay konusu: uzay istasyonu, Ay yüzeyi, gözlemevi, roket içi...; konu dışı yer, ör. uzay anlatılırken nehir kıyısı, YAZMA). Arka arkaya iki sahne aynı yerde olmasın.',
     `- Her sahneye "emotion": anlatıcının o cümleyi hangi duyguyla söyleyeceği: ${EMOTIONS.join(', ')} (saskinlik = şaşkınlık, neseli = neşeli, huzun = hüzün). Duygu metnin anına uysun ve video boyunca değişsin: merakla açıl, keşif anında heyecan ya da şaşkınlık, kapanışta sıcak bir ton. Hepsine aynı duyguyu yazma.`,
     'YALNIZCA şu şemada geçerli bir JSON döndür, başka hiçbir metin ekleme:',
     dialogue ? `{ "title": "videonun başlığı", "scenes": [ { "speaker": "${NARRATOR}|<karakter kimliği>", "narration": "...", "visual": "...", "emotion": "merak" } ] }` : '{ "title": "videonun başlığı", "scenes": [ { "narration": "...", "visual": "...", "emotion": "merak" } ] }',
@@ -942,7 +942,49 @@ async function writeStory({ topic, brief, audience, duration, language, sceneCou
     const tw = targetWords(duration, language) || Math.round(2.3 * duration * 0.9);
     if (cur.scenes.reduce((a, s) => a + wordCount(s.narration), 0) >= tw * 0.8) break;
   }
-  return cur;
+  return proofStory(cur, { topic, language }, opts);
+}
+
+// Son okuma: genel düzeltme yerine her cümle tek tek denetlenir (yazım/yabancı kelime, dil bilgisi, bilgi hatası).
+// Yalnız sorunlu sahneler döner; düzeltme uzunluğu ve noktalaması makulse uygulanır. Hata akışı durdurmaz.
+function proofMessages(story, { topic, language = 'tr' }) {
+  const en = langOf(language) === 'en';
+  const sys = [
+    `Sen titiz bir ${en ? 'İngilizce' : 'Türkçe'} düzeltmeni ve bilim editörüsün. Aşağıdaki kısa film anlatımını YAYINDAN ÖNCE son kez okuyorsun.`,
+    'Her cümleyi TEK TEK, kelime kelime kontrol et ve yalnızca gerçekten sorunlu olanları bildir:',
+    en ? '1. SPELLING/WORDS: misspelled or non-existent words.' : '1. YAZIM/KELİME: Türkçede olmayan, yanlış yazılmış ya da yabancı kelime (ör. "helme" yerine "kask", "instinkt" yerine "içgüdü").',
+    en ? '2. GRAMMAR: broken or ungrammatical sentences.' : '2. DİL BİLGİSİ: ek uyumsuzluğu, eksik ek, bozuk cümle (ör. "suya bile hava göre" yerine "suda bile havaya göre").',
+    '3. BİLGİ: bilimsel olarak yanlış, abartılı ya da şüpheli iddia, yanlış sayı. Emin olmadığın ayrıntıyı doğru ama genel bir ifadeyle değiştir.',
+    'Düzeltmede cümlenin üslubunu, uzunluğunu ve anlamını koru; sorunsuz cümleye dokunma.',
+    'YALNIZCA şu JSON: { "fixes": [ { "scene": 1, "problem": "kısa açıklama", "narration": "düzeltilmiş cümlenin tamamı" } ] } (sorun yoksa boş liste).',
+  ].join('\n');
+  return [{ role: 'system', content: sys }, { role: 'user', content: `Konu: ${topic}\n\n${story.scenes.map((s, i) => `${i + 1}. ${s.narration}`).join('\n')}` }];
+}
+
+async function proofStory(story, { topic, language }, opts = {}) {
+  try {
+    const r = await requestJson(proofMessages(story, { topic, language }), (o) => {
+      if (!o || !Array.isArray(o.fixes)) throw new Error('"fixes" listesi yok');
+      return { fixes: o.fixes };
+    }, { ...opts, maxAttempts: 1 });
+    const scenes = story.scenes.map((s) => ({ ...s }));
+    const applied = [];
+    for (const f of r.fixes) {
+      const i = Number(f && f.scene) - 1;
+      const text = cleanProse(f && f.narration);
+      if (!scenes[i] || !text || text === scenes[i].narration) continue;
+      const a = wordCount(scenes[i].narration);
+      const b = wordCount(text);
+      if (b < Math.max(3, a * 0.6) || b > a * 1.6 + 2) continue; // cümleyi kısaltıp atma ya da şişirme kabul edilmez
+      scenes[i].narration = SENTENCE_END.test(text) ? text : `${text}.`;
+      applied.push(`${i + 1}. sahne: ${String((f && f.problem) || '').slice(0, 60)}`);
+    }
+    opts.log?.info?.(`[senaryo] son okuma: ${applied.length ? applied.join('; ') : 'sorun bulunmadı'}`);
+    return applied.length ? { ...story, scenes, proofed: applied } : story;
+  } catch (e) {
+    opts.log?.warn?.(`[senaryo] son okuma atlandı: ${e.lastError ? e.lastError.message : e.message}`);
+    return story;
+  }
 }
 
 async function editStory(draft, { topic, language, audience, duration, speakers }, opts) {
@@ -990,6 +1032,7 @@ function storyBlock(story) {
     '',
     `HAZIR ANLATIM (senarist yazdı): Tam olarak ${story.scenes.length} sahne yaz. Anlatım hazır olduğu için "narration" alanına yalnızca "-" yaz (kod metni kendisi yerleştirir); cümle YAZMA. Senin işin yalnızca plan, mekân, poz, hareket ve diğer alanları aşağıdaki metne ve görsel notuna uygun doldurmak. "scenes" listesi "plan" nesnesinin DIŞINDA, en üst düzeyde olsun.`,
     ...story.scenes.map((s, i) => `${i + 1}.${s.speaker ? ` konuşan: ${s.speaker} |` : ''} narration: "${s.narration}"${s.visual ? ` | görsel: ${s.visual}` : ''}`),
+    'MEKÂN: her sahnenin mekânını o sahnenin görsel notundaki YERE göre seç; notta yer yoksa konuya en uygun yeri seç. Konuyla ilgisiz mekân (ör. uzay konusunda nehir kıyısı ya da şehir) SEÇME: mekân çeşitliliğini konunun dünyasındaki farklı yerlerle sağla.',
     story.scenes.some((s) => s.speaker && s.speaker !== NARRATOR) ? `Konuşan karakterler sahnede görünmeli: plan.characters listesine ${[...new Set(story.scenes.map((s) => s.speaker).filter((x) => x && x !== NARRATOR))].join(', ')} kimliklerini mutlaka ekle.` : null,
   ].join('\n');
 }
@@ -1301,5 +1344,5 @@ module.exports = {
   normalizeAudience, sceneCountFor, buildSystemPrompt, buildReviseMessages, validateScript, validatePlan,
   extractJson, fitDurations, isFullSentence, wordCount, applyRevision, createScript, reviseScript, changedScenes, REVISE_ATTEMPTS,
   storyboardScript, suggestScene, suggestTopics, shortenNarration, targetWords,
-  buildNarration, nvidiaChat, writerChat, writerEnabled, writerModel, writeStory, validateStory, writerPrompt, NARRATOR, dialogueSceneCount, EMOTIONS, normEmotion, writerModels, reviseLocation, requestJson, locationIdsOf: (script) => LOC.distinctLocations((script && script.scenes) || []), normalizeDesign, expandTopic, briefText, validateBrief,
+  buildNarration, nvidiaChat, writerChat, writerEnabled, writerModel, writeStory, validateStory, writerPrompt, NARRATOR, dialogueSceneCount, EMOTIONS, normEmotion, writerModels, proofStory, proofMessages, reviseLocation, requestJson, locationIdsOf: (script) => LOC.distinctLocations((script && script.scenes) || []), normalizeDesign, expandTopic, briefText, validateBrief,
 };

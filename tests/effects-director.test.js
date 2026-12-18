@@ -43,6 +43,11 @@ test('directEffects: kurallar + yapay zekâ birleşir, geçersiz öneri atılır
   assert.strictEqual(again, r);
   assert.strictEqual(calls, 1, 'metin değişmedi: yeni çağrı yok');
   const off = await E.directEffects({ scenes }, { level: 'off', chat, requestJson });
+  // chat verilmezse requestJson varsayılan modeli kullanır (yapay zekâ adımı atlanmaz)
+  let defaultUsed = 0;
+  const rj = async (m, v, o) => { if (!o.chat) defaultUsed++; return { cues: [] }; };
+  await E.directEffects({ scenes: scenes.slice(1) }, { level: 'normal', requestJson: rj, log: quiet });
+  assert.strictEqual(defaultUsed, 1);
   assert.deepStrictEqual(off.cues, []);
 });
 

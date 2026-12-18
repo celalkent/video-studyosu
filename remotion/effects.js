@@ -95,6 +95,31 @@ const RULES = [
 ];
 
 // Sayı: rakamla yazılmış, 10 ve üstü (yüzde dahil); yıl gibi duran 1000-2100 arası birimsiz sayılar atlanır
+// Sayının ardından gelen birim (ekli hâli de: "metreye", "kilometrelerce"): sayaçta sayının yanında yazılır.
+// Uzundan kısaya sıralı (kilometre, metreden önce denenir). [katlanmış kök, gösterilen]
+const UNITS = [
+  ['kilometre', 'km'], ['santimetre', 'cm'], ['milimetre', 'mm'], ['metre', 'metre'], ['km', 'km'],
+  ['kilogram', 'kg'], ['kg', 'kg'], ['gram', 'gram'], ['ton', 'ton'], ['litre', 'litre'],
+  ['derece', 'derece'], ['isik yil', 'ışık yılı'], ['saniye', 'saniye'], ['dakika', 'dakika'], ['saat', 'saat'],
+  ['gun', 'gün'], ['hafta', 'hafta'], ['yil', 'yıl'], ['kat', 'kat'], ['kez', 'kez'], ['kere', 'kez'], ['tur', 'tür'],
+  ['kalori', 'kalori'], ['volt', 'volt'], ['watt', 'watt'], ['hertz', 'hertz'], ['desibel', 'desibel'],
+  ['kilometers', 'km'], ['kilometer', 'km'], ['meters', 'meters'], ['meter', 'meters'], ['miles', 'miles'], ['kilograms', 'kg'],
+  ['liters', 'liters'], ['degrees', 'degrees'], ['seconds', 'seconds'], ['minutes', 'minutes'], ['hours', 'hours'],
+  ['days', 'days'], ['years', 'years'], ['light year', 'light years'], ['times', 'times'], ['species', 'species'],
+];
+function unitAfter(ws, i) {
+  const a = bare(ws[i + 1] || '');
+  const ab = `${a} ${bare(ws[i + 2] || '')}`;
+  for (const [st, show] of UNITS) {
+    if (st.includes(' ') ? ab.startsWith(st) : a.startsWith(st) && (st.length >= 3 || a === st)) {
+      // "kat" "katı" (sıfat) ile, "tur" "turuncu" ile karışmasın: kısa köklerde kelime kısa olmalı
+      if (st.length <= 4 && a.length > st.length + 3) continue;
+      return show;
+    }
+  }
+  return '';
+}
+
 function findNumber(text) {
   const ws = words(text);
   for (let i = 0; i < ws.length; i++) {
@@ -105,8 +130,11 @@ function findNumber(text) {
     if (!Number.isFinite(n) || n < 10 || n > 1e9) continue;
     const next = bare(ws[i + 1] || '');
     const unit = /^(bin|milyon|milyar|thousand|million|billion)/.test(next) ? next.replace(/[^a-z]/g, '') : '';
-    if (!pct && !unit && n >= 1000 && n <= 2100) continue; // yıl
-    return { index: i, value: n, prefix: pct && ws[i].startsWith('%') ? '%' : '', suffix: pct && !ws[i].startsWith('%') ? '%' : unit ? ` ${words(text)[i + 1].replace(/[^\p{L}]/gu, '')}` : '' };
+    const measure = unit ? '' : unitAfter(ws, i);
+    // yıl: "1923 yılında" gibi; birimli ölçü ("1500 metre") yıl sayılmaz
+    if (!pct && !unit && (!measure || measure === 'yıl' || measure === 'years') && n >= 1000 && n <= 2100) continue;
+    const suffix = pct && !ws[i].startsWith('%') ? '%' : unit ? words(text)[i + 1].replace(/[^\p{L}]/gu, '') : measure;
+    return { index: i, value: n, prefix: pct && ws[i].startsWith('%') ? '%' : '', suffix };
   }
   return null;
 }

@@ -31,7 +31,7 @@ test('efektler: kurallar metinden efekt çıkarır (kelime dizini, sayı, soru, 
   assert.strictEqual(at(3, 'icon').icon, 'idea');
   assert.deepStrictEqual(E.findNumber('Nüfusun %70 kadarı'), { index: 1, value: 70, prefix: '%', suffix: '' });
   assert.strictEqual(E.findNumber('Yaklaşık 3 milyon kişi'), null, '10 altı sayılar atlanır');
-  assert.strictEqual(E.findNumber('Yaklaşık 30 milyon kişi').suffix, ' milyon');
+  assert.strictEqual(E.findNumber('Yaklaşık 30 milyon kişi').suffix, 'milyon');
 });
 
 test('efektler: yapay zekâ önerileri doğrulanır', () => {
@@ -92,4 +92,15 @@ test('efektler: kelime anına zamanlama', () => {
   assert.strictEqual(r[2].from, 150, 'geçiş sahne başında');
   assert.ok(r[2].sfxFrom < 150, 'geçiş sesi biraz önce başlar');
   assert.deepStrictEqual([r[3].from, r[3].sfxDur], [180, 36]);
+});
+
+test('sayaç birimi: ölçü birimi ekli hâlinden de bulunur, yıl ve benzer kelimeler karışmaz', () => {
+  const u = (s) => { const r = E.findNumber(s); return r && `${r.value} ${r.suffix}`.trim(); };
+  assert.strictEqual(u('ses saniyede 340 metre yol alır'), '340 metre');
+  assert.strictEqual(u('ses hızı 5000 metreye çıkar'), '5000 metre');
+  assert.strictEqual(u('tam 1500 metre derinde'), '1500 metre');
+  assert.strictEqual(u('12 kilometrelerce uzanır'), '12 km');
+  assert.strictEqual(u('ağaç 400 litre su'), '400 litre');
+  assert.strictEqual(u('1923 yılında kuruldu'), null);
+  assert.strictEqual(u('50 turuncu balık'), '50');
 });

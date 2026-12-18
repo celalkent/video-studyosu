@@ -77,9 +77,9 @@ test('senarist: "scenes" yanlışlıkla "plan" içine yazılırsa tanınır', as
 test('senarist: editör aşaması düzeltir; editör bozuk yanıt verirse taslak kalır', async () => {
   const fixed = { ...STORY, scenes: STORY.scenes.map((s, i) => (i === 2 ? { ...s, narration: 'Masadan yuvarlanan bir kalem, onun gözünde kaçmaya çalışan bir avdır.' } : s)) };
   let calls = 0;
-  const writerChat = async (m) => { calls++; return JSON.stringify(/editörüsün/.test(m[0].content) ? fixed : STORY); };
+  const writerChat = async (m) => { calls++; if (/TEK TEK/.test(m[0].content)) return '{"fixes": []}'; return JSON.stringify(/editörüsün/.test(m[0].content) ? fixed : STORY); };
   const r = await S.createScript(params, { chat: async () => planReply(8), writerChat, log: quiet });
-  assert.strictEqual(calls, 2);
+  assert.strictEqual(calls, 3, 'senarist + editör + son okuma');
   assert.strictEqual(r.script.scenes[2].text, fixed.scenes[2].narration);
   const keep = await S.createScript(params, { chat: async () => planReply(8), writerChat: async (m) => (/editörüsün/.test(m[0].content) ? JSON.stringify({ scenes: STORY.scenes.slice(0, 7) }) : JSON.stringify(STORY)), log: quiet });
   assert.deepStrictEqual(keep.script.scenes.map((s) => s.text), STORY.scenes.map((s) => s.narration), 'sahne sayısı değişirse taslak kalır');
@@ -147,4 +147,22 @@ test('senarist: kısa vurgu cümlesi (4 kelimeden az) teknik aşamada reddedilme
   assert.strictEqual(r.story, true);
   assert.strictEqual(r.script.scenes[0].text, 'Uzayda ses yoktur.');
   assert.ok(!('_story' in r.script.scenes[0]), 'iç işaret senaryoya yazılmaz');
+});
+
+test('son okuma: sorunlu cümle düzeltilir, aşırı kısaltma/şişirme reddedilir, hata akışı durdurmaz', async () => {
+  const story = { title: 'T', scenes: [{ narration: 'Astronotlar helmeleri temas ettirerek konuşabilir.' }, { narration: 'Ses havada saniyede yaklaşık 340 metre yol alır.' }, { narration: 'Uzayda atomlar arasında kilometrelerce boşluk vardır.' }] };
+  const chat = async (m) => {
+    assert.match(m[0].content, /TEK TEK/);
+    return JSON.stringify({ fixes: [
+      { scene: 1, problem: 'yanlış kelime', narration: 'Astronotlar kasklarını temas ettirerek konuşabilir' },
+      { scene: 3, problem: 'kısaltma', narration: 'Boşluk.' },
+      { scene: 9, problem: 'yok', narration: 'x y z.' },
+    ] });
+  };
+  const r = await S.proofStory(story, { topic: 'Uzay' }, { chat, log: quiet });
+  assert.strictEqual(r.scenes[0].narration, 'Astronotlar kasklarını temas ettirerek konuşabilir.');
+  assert.strictEqual(r.scenes[2].narration, story.scenes[2].narration, 'aşırı kısaltma reddedildi');
+  assert.strictEqual(r.proofed.length, 1);
+  const same = await S.proofStory(story, { topic: 'Uzay' }, { chat: async () => { throw new Error('503'); }, log: quiet });
+  assert.strictEqual(same, story);
 });

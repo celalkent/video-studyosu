@@ -19,6 +19,17 @@ function focusIndex(scene, i, ids) {
   return k >= 0 ? k : ids && ids.length ? i % ids.length : -1;
 }
 
+// Altyazıdaki konuşan adı: seçilen mankenin adı, yerleşik karakterde katalogdaki ilk ad ("çocuk", "öğretmen")
+function speakerName(id, { mankens = null, characters = null } = {}) {
+  if (!id || id === NARRATOR) return null;
+  const m = mankens && mankens.byId && mankens.byId[id];
+  if (m && m.name) return m.name;
+  const c = characters && characters[id];
+  if (!c || !c.desc) return null;
+  const n = c.desc.split(/[/(]/)[0].trim();
+  return n ? n.charAt(0).toLocaleUpperCase('tr') + n.slice(1) : null;
+}
+
 const isDialogue = (scenes) => (scenes || []).some((s) => s && s.speaker && s.speaker !== NARRATOR);
 
-module.exports = { NARRATOR, speakerIndex, focusIndex, isDialogue };
+module.exports = { NARRATOR, speakerIndex, focusIndex, isDialogue, speakerName };

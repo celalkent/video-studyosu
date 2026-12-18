@@ -3,7 +3,7 @@ import { AbsoluteFill, Sequence, useCurrentFrame, useVideoConfig } from 'remotio
 import { resolveDesign } from './theme';
 import { getLayout } from './layout';
 import { ensureFont } from './fonts';
-import { matchBackground, matchCharacter } from './catalog';
+import { matchBackground, matchCharacter, CHARACTERS } from './catalog';
 import { layerOpacities, silentTimeline } from './timeline';
 import { Scene } from './components/Scene';
 import { Backdrop } from './components/Backdrop';
@@ -14,6 +14,7 @@ import { Hud } from './components/Hud';
 import { NarrationAudio, SfxAudio } from './components/SceneAudio';
 import { MankenLayer } from './components/MankenLayer';
 import { EffectCamera, EffectsLayer, EffectAudio, useResolvedEffects } from './components/Effects';
+import { speakerName, isDialogue } from './speaker';
 import { Stage25D } from './engine/SceneDepthManager';
 import { resolveQuality } from './engine/quality';
 import { FlatPropLayer } from './engine/PropRenderer';
@@ -102,7 +103,8 @@ export const EduVideo = ({ scenes: rawScenes, plan, design: rawDesign, audience,
       <ToneLayer color={design.baseColor || p.black} amount={design.exposure} />
       <Atmosphere design={design} />
       {fxCues.length ? <EffectsLayer cues={fxCues} layout={layout} palette={p} language={design.language} /> : null}
-      <VideoSubtitle timing={timing} scenes={scenes} showNotes={notesOn} layout={layout} scale={design.subtitleScale} palette={p} cinematic={cinematic} />
+      <VideoSubtitle timing={timing} scenes={scenes} showNotes={notesOn} layout={layout} scale={design.subtitleScale} palette={p} cinematic={cinematic}
+        nameOf={isDialogue(scenes) ? (id) => speakerName(id, { mankens, characters: CHARACTERS }) : null} />
       {design.uiDetails ? <Hud layout={layout} palette={p} /> : null}
       {audio ? (
         <>
