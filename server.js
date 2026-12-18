@@ -17,6 +17,7 @@ const { createLocationStore } = require('./src/locations');
 const { registerSettingsRoutes } = require('./src/settingsRoutes');
 const { sceneCountForProfile } = require('./src/referenceProfiles');
 const { fitNarration } = require('./src/narrationFit');
+const effectsLib = require('./src/effects');
 const { reviewNarration, preCheck } = require('./src/narrationReview');
 const LOC = require('./remotion/locations');
 const { toSrt, silentTimeline } = require('./remotion/timeline');
@@ -371,7 +372,8 @@ function createApp(deps = {}) {
       });
       const built = fit.built;
       if (fit.steps.length > 1) console.log(`[ses] süre denetimi: ${JSON.stringify(fit.steps)}`);
-      const { scenes, audio, warnings } = built;
+      const { scenes, warnings } = built;
+      let { audio } = built;
       // Cümle yapısı denetimi (sezgisel): düzeltme turlarından sonra hâlâ şüpheli cümle varsa kullanıcı uyarılır
       if (sentenceCheck && sentenceCheck.warning) warnings.push(`Metin: ${sentenceCheck.warning}`);
       for (const w of reviewWarnings) warnings.push(`Metin: ${w}`);
@@ -395,6 +397,26 @@ function createApp(deps = {}) {
         script = chars.applyToScript(script, project.characters, [rawScript, made.script, lastScript]);
       }
       const mankens = chars.renderProps(projectDir(job.user, job.projectId), script);
+      // Otomatik efektler (src/effects.js): kurallar + hızlı model; metin ve düzey aynıysa önceki sürümünkü kullanılır.
+      // Efekt sesleri varsa sahne başına eski tek efekt sesi kullanılmaz (üst üste binmesin). Hata videoyu durdurmaz.
+      let effects = null;
+      if (!is3d && design.effects && design.effects !== 'off') {
+        try {
+          const prevV = project.versions[project.versions.length - 1];
+          effects = await effectsLib.directEffects(script, { level: design.effects, audience: project.audience, language: design.language, chat, requestJson: scriptLib.requestJson, previous: prevV && prevV.effects });
+          checkCancel(job);
+          if (design.sfx !== false && effects.cues.some((c) => c.sfx)) {
+            const fx = await effectsLib.buildEffectSounds(effects.cues, timing, { fps: timing.fps || 30, generateSfx: deps.generateSfx || require('./server/audio/sfx').generateSfx });
+            audio = { ...audio, sfx: [], fx: fx.sounds };
+            if (fx.failed) warnings.push(audioLib.SFX_FAILED_WARNING);
+          }
+        } catch (e) {
+          if (e.cancelled) throw e;
+          console.error('[efekt]', e.message);
+          warnings.push('Efektler eklenemedi; video efektsiz hazırlandı.');
+          effects = null;
+        }
+      }
       // Parlaklık: profilin lum_mean hedefi varsa birkaç kare ölçülür, ton katmanı oranı bulunur (mekân SVG'si değişmez)
       let finalDesign = design;
       if (!is3d && calibrateExposure && typeof design.targetLum === 'number') {
@@ -409,7 +431,7 @@ function createApp(deps = {}) {
       const narration = scriptLib.buildNarration(script);
       const dir = projectDir(job.user, job.projectId);
       fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(path.join(dir, `video_v${n}.json`), JSON.stringify({ script, design: finalDesign, narration, audio, timing, warnings, locations, styleProfile: project.styleProfile || null }, null, 2));
+      fs.writeFileSync(path.join(dir, `video_v${n}.json`), JSON.stringify({ script, design: finalDesign, narration, audio, timing, warnings, locations, effects, styleProfile: project.styleProfile || null }, null, 2));
       // Scene boundaries and word timings of this version (the video is drawn from this file's data)
       fs.writeFileSync(path.join(dir, 'scenes-timing.json'), JSON.stringify({ version: n, ...timing }, null, 2));
       // Subtitles for publishing (matches the MP4's timing)
@@ -442,7 +464,7 @@ function createApp(deps = {}) {
         if (hasMankens) warnings.push('3B render: seçilen karakterler düz görsel (düzlem) olarak yerleştirildi; 3B modda ağız ve el hareketi yok.');
       }
       if (!is3d) try {
-        await renderVideo({ ...script, design: finalDesign, audience: project.audience, audio: audioLib.audioProps(audio), timing, locations, mankens }, path.join(dir, `video_v${n}.mp4`), {
+        await renderVideo({ ...script, design: finalDesign, audience: project.audience, audio: audioLib.audioProps(audio), timing, locations, mankens, effects: effects && effects.cues.length ? { cues: effects.cues } : null }, path.join(dir, `video_v${n}.mp4`), {
           onStart: () => { checkCancel(job); job.status = 'render'; },
           onProgress: (p) => { if (!job.cancelRequested) { job.status = 'render'; job.progress = p; } },
         });
@@ -463,7 +485,7 @@ function createApp(deps = {}) {
       const quality = (deps.qualityReport || require('./src/quality').qualityReport)(path.join(dir, `video_v${n}.mp4`), {
         duration: project.duration, narration: finalDesign.narration !== false, language: finalDesign.language, scenes: script.scenes, timing, warnings,
       });
-      const v = { n, script, design: finalDesign, narration, audio, timing, warnings, quality, locations: locations || undefined, locationInfo, render3d, scope, attempts, changes, request: job.request || undefined, styleProfile: project.styleProfile || undefined, createdAt: new Date().toISOString() };
+      const v = { n, script, design: finalDesign, narration, audio, timing, warnings, quality, effects: effects || undefined, locations: locations || undefined, locationInfo, render3d, scope, attempts, changes, request: job.request || undefined, styleProfile: project.styleProfile || undefined, createdAt: new Date().toISOString() };
       project.versions.push(v);
       saveProject(job.user, job.projectId, project);
       job.progress = 1;
@@ -506,7 +528,7 @@ function createApp(deps = {}) {
     // Tasarım seçenekleri panelden gelir; "Çocuk" kitlesinde sinematik stil, açıklama satırı ve arayüz detayları kapanır.
     const design = scriptLib.normalizeDesign(
       { ...(custom ? fromProfile : {}), style: profile ? fromProfile.style : body?.style, quality: body?.quality, language: body?.language, format: body?.format, secondLine: body?.secondLine === true, uiDetails: body?.uiDetails === true,
-        narration: body?.narration !== false, sfx: body?.sfx !== false, dialogue: body?.dialogue === true, voiceProfile: body?.voiceProfile, voice: body?.voice, ttsProvider: body?.ttsProvider, speechRate: body?.speechRate,
+        narration: body?.narration !== false, sfx: body?.sfx !== false, dialogue: body?.dialogue === true, effects: body?.effects, voiceProfile: body?.voiceProfile, voice: body?.voice, ttsProvider: body?.ttsProvider, speechRate: body?.speechRate,
         engine: body?.engine },
       audience,
     );
@@ -542,7 +564,7 @@ function createApp(deps = {}) {
     const job = newJob(user, projectId);
     const summary = custom ? styles.promptSummary(profile) : null;
     runJob(job, async () => {
-      const r = await scriptLib.createScript({ topic, brief, audience, duration, style: design.style, format: design.format, styleProfile: summary, language: design.language, dialogue: design.dialogue, sceneCount, characters: cast.length ? chars.promptCast(cast) : null, wantedProps: wantedProps.length ? wantedProps : null }, { chat, writerChat: writerChatFor() });
+      const r = await scriptLib.createScript({ topic, brief, audience, duration, style: design.style, format: design.format, styleProfile: summary, language: design.language, dialogue: design.dialogue, sceneCount, characters: cast.length ? chars.promptCast(cast) : null, wantedProps: wantedProps.length ? wantedProps : null }, { chat, writerChat: writerChatFor(), log: console });
       if (summary) r.script.plan = { ...r.script.plan, palette: summary.palette.slice(0, 5) }; // tasarım planı profilin paletinden
       return r;
     }, project);

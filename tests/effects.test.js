@@ -46,8 +46,13 @@ test('efektler: yapay zekâ önerileri doğrulanır', () => {
     { scene: 1, effect: 'word_pop', text: 'çok uzun bir vurgu metni burada' },
     { scene: 2, effect: 'sfx:ding', word: 'yakalar' },
     { scene: 2, effect: 'sfx:yok' },
+    { scene: 1, effect: 'rain', word: 'bitkilerin' },
+    { scene: 1, effect: 'counter', value: 3 },
+    { scene: 2, effect: 'word_pop', text: 'Uzay Gemisi' },
+    { scene: 2, effect: 'word_pop', text: 'Klorofil' },
   ], scenes);
-  assert.deepStrictEqual(c.map((x) => [x.scene, x.effect, x.word]), [[0, 'word_pop', 0], [1, 'icon', 1], [1, 'sfx:ding', 2]]);
+  // yalnız vurgu efektleri; hava, sayaç ve ses kurallara bırakılır; vurgu yazısı metinde geçmeli
+  assert.deepStrictEqual(c.map((x) => [x.scene, x.effect, x.word]), [[0, 'word_pop', 0], [1, 'icon', 1], [1, 'word_pop', 0]]);
 });
 
 test('efektler: yoğunluk sınırları, eşleşen ses, yetişkinde oyunbaz efekt yok', () => {

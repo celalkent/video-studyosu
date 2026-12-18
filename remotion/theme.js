@@ -62,6 +62,17 @@ function alpha(hex, a) {
 }
 
 const WHITE = '#ffffff';
+
+// Otomatik efektlerin sabit renkleri (remotion/components/Effects.jsx): doğa olaylarının ve simgelerin kendi
+// renkleri; videonun paletinden bağımsız (yağmur her temada yağmur rengindedir). Vurgu rengi paletten gelir.
+const FX_COLORS = {
+  white: '#ffffff', black: '#000000',
+  rain: ['#e1eeff', '#4669a0'], snow: '#ffffff', leaves: ['#d9822b', '#c4532d', '#e0b13a', '#7fa33a'],
+  star: '#fffbe8', starGlow: '#fff0b4', bubble: '#ffffff', ember: ['#ff9a1f', '#ff4d1a'], emberGlow: '#ff7a1a',
+  dust: '#fff3d6', night: '#0b1030', storm: '#1c2a3a', sparkle: '#fff6c9', burst: ['#fffae1', '#ffecaa'],
+  confetti: ['#ffd166', '#06d6a0', '#ef476f', '#4cc9f0', '#ffffff'],
+  icon: { check: '#2fa86a', cross: '#d9483b', idea: '#f2b928', heart: '#e2557a', star: '#f2b928', warning: '#f29a28' },
+};
 const BLACK = '#000000';
 
 // Plan renkleri bozuk gelirse duyguya göre yedek palet (hiçbiri varsayılan yeşil/kırmızı değil).
@@ -143,6 +154,8 @@ function normalizeDesign(design, audience) {
     sfx: bool(d.sfx, true),
     // Diyalog: karakterler kendi sesleriyle konuşur (senarist aşaması gerekir); varsayılan kapalı
     dialogue: bool(d.dialogue, false),
+    // Otomatik görsel + ses efektleri (remotion/effects.js LEVELS); alan yoksa kapalı (eski videolar değişmez)
+    effects: ['off', 'az', 'normal', 'cok'].includes(d.effects) ? d.effects : 'off',
     voice: ['kadin', 'erkek'].includes(d.voice) ? d.voice : 'otomatik',
     // Panelin "Ses" adımı: hangi kitlenin sesi (boş = videonun kitlesi) ve ses sağlayıcısı (boş = .env'deki TTS_PROVIDER)
     voiceProfile: ['Çocuk', 'Genç', 'Yetişkin', 'Herkes'].includes(d.voiceProfile) ? d.voiceProfile : null,
@@ -270,6 +283,6 @@ function resolveDesign(design, audience, plan) {
 
 module.exports = {
   FONT_FAMILY, THEMES, DESIGN_KEYS, DETAIL, QUALITY_VALUES, LANGUAGES, MOOD_PALETTES, normalizeDesign, resolveDesign, buildTheme,
-  contrast, luminance, mix, alpha, normHex, hexToHsl, hslToHex, withL, moodKey,
+  FX_COLORS, contrast, luminance, mix, alpha, normHex, hexToHsl, hslToHex, withL, moodKey,
   MOTION_SPEED, clampMotionSpeed, motionFactor,
 };

@@ -110,3 +110,24 @@ test('validateStory: markdown temizlenir, uzunluk ve sahne sayısı denetlenir',
   const long = { scenes: STORY.scenes.map((s) => ({ narration: `${s.narration} ${'çok uzun bir ek cümle daha burada yer alıyor.'.repeat(4)}` })) };
   assert.throws(() => S.validateStory(long, { duration: 45 }), /çok uzun/);
 });
+
+test('duygu: senarist yazar, sahneye taşınır; geçersiz duygu atılır', async () => {
+  const story = { ...STORY, scenes: STORY.scenes.map((s, i) => ({ ...s, emotion: ['Merak', 'heyecan', 'Şaşkınlık', 'uydurma'][i % 4] })) };
+  const r = await S.createScript(params, { chat: async () => planReply(8), writerChat: async () => JSON.stringify(story), log: quiet });
+  assert.deepStrictEqual(r.script.scenes.slice(0, 4).map((s) => s.emotion), ['merak', 'heyecan', 'saskinlik', undefined]);
+  assert.match(S.writerPrompt({ audience: 'Herkes', duration: 45 }), /"emotion"/);
+});
+
+test('senarist model zinciri: ilk model düşerse sıradaki denenir ve düşen model bir süre atlanır', async () => {
+  const prev = process.env.SCRIPT_WRITER_MODEL;
+  process.env.SCRIPT_WRITER_MODEL = 'test/a,test/b';
+  try {
+    const tried = [];
+    const chat = async (m, o) => { tried.push(o.model); if (o.model === 'test/a') throw new Error('timeout'); return '{"ok":1}'; };
+    assert.strictEqual(await S.writerChat([], { chat, log: quiet }), '{"ok":1}');
+    assert.strictEqual(await S.writerChat([], { chat, log: quiet }), '{"ok":1}');
+    assert.deepStrictEqual(tried, ['test/a', 'test/b', 'test/b'], 'düşen model ikinci çağrıda atlanır');
+  } finally {
+    if (prev === undefined) delete process.env.SCRIPT_WRITER_MODEL; else process.env.SCRIPT_WRITER_MODEL = prev;
+  }
+});

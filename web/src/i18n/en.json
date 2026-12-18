@@ -703,7 +703,15 @@
     "musicNote": "There is no background music in this version. Effects play about −18 dB under the narration.",
     "quota": "Remaining character quota: {n}",
     "dialogue": "Dialogue (characters talk)",
-    "dialogueNote": "Besides the narrator, the characters talk to each other in their own voices; the speaker's mouth moves. The script is written by the stronger writer model."
+    "dialogueNote": "Besides the narrator, the characters talk to each other in their own voices; the speaker's mouth moves. The script is written by the stronger writer model.",
+    "effects": "Visual effects",
+    "effectsNote": "Added automatically from the script: key word highlights, number counters, icons, weather like rain/snow, scene transitions and matching sounds. Playful effects (confetti, sparkles) are not used for adult audiences.",
+    "effectLevel": {
+      "off": "Off",
+      "az": "Light",
+      "normal": "Normal",
+      "cok": "Rich"
+    }
   },
   "summary": {
     "notSelected": "Not selected",
@@ -717,7 +725,8 @@
     "sfxOn": "Sound effects on",
     "sfxOff": "Sound effects off",
     "editAria": "Edit {label}",
-    "dialogueOn": "dialogue"
+    "dialogueOn": "dialogue",
+    "effects": "effects"
   },
   "progress": {
     "eyebrow": "Production",

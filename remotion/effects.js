@@ -40,9 +40,9 @@ const isSfx = (tag) => SFX_EVENTS.includes(tag) || SFX_TEXTURES.includes(tag);
 // Yoğunluk: sahne başına görsel efekt, video başına toplam (sahne sayısına göre), eşleşen ses
 const LEVELS = {
   off: { perScene: 0, perVideo: 0, pairSfx: false },
-  az: { perScene: 1, perVideo: 0.6, pairSfx: 'events' },
-  normal: { perScene: 2, perVideo: 1.2, pairSfx: true },
-  cok: { perScene: 3, perVideo: 2, pairSfx: true },
+  az: { perScene: 1, perVideo: 0.6, pairSfx: 'events', swipes: 0 },
+  normal: { perScene: 2, perVideo: 1.2, pairSfx: true, swipes: 3 },
+  cok: { perScene: 3, perVideo: 2, pairSfx: true, swipes: 5 },
 };
 const LEVEL_IDS = Object.keys(LEVELS);
 const DEFAULT_LEVEL = 'normal';
@@ -140,6 +140,9 @@ function ruleCues(scenes) {
 }
 
 // --- Yapay zekâ önerilerini doğrulama -----------------------------------------------------------
+// Yapay zekâ yalnızca vurgu efektleri önerir. Hava/ortam (yağmur, kar...), sarsıntı, parlama, konfeti ve sayaç
+// metindeki kesin kelimelere bağlıdır (kurallar): küçük modeller bunları anlamsız yerlere koyuyordu.
+const AI_EFFECTS = ['word_pop', 'icon', 'light_burst', 'zoom_punch', 'sparkles'];
 /** raw: [{ scene (1'den), effect, word?, text?, value?, icon? }] → geçerli işaretler; geçersizler atılır */
 function cleanAiCues(raw, scenes) {
   const out = [];
@@ -147,10 +150,8 @@ function cleanAiCues(raw, scenes) {
     if (!r || typeof r !== 'object') continue;
     const i = Number(r.scene) - 1;
     if (!Number.isInteger(i) || !scenes[i]) continue;
-    let effect = String(r.effect || '').trim().toLowerCase();
-    if (effect.startsWith('sfx:')) { if (!isSfx(effect.slice(4))) continue; }
-    else if (!EFFECTS[effect]) continue;
-    if (effect === 'swipe') continue; // geçişleri kod belirler (mekân değişimi)
+    const effect = String(r.effect || '').trim().toLowerCase();
+    if (!AI_EFFECTS.includes(effect)) continue;
     const text = scenes[i].text || scenes[i].narration || '';
     let word = -1;
     if (r.word) { const w = bare(r.word); word = w ? words(text).findIndex((x) => bare(x).startsWith(w.slice(0, Math.max(3, w.length - 2)))) : -1; }
@@ -158,13 +159,10 @@ function cleanAiCues(raw, scenes) {
     if (effect === 'word_pop') {
       const t = String(r.text || r.word || '').replace(/[^\p{L}\p{N}%' -]/gu, '').trim();
       if (!t || words(t).length > 3 || t.length > 28) continue;
+      // vurgu yazısı metinde geçen kelimelerden oluşmalı (uydurma başlık değil)
+      const have = words(text).map(bare);
+      if (!words(t).every((x) => { const b = bare(x); return b.length >= 2 && have.some((h) => h.startsWith(b.slice(0, Math.max(3, b.length - 3))) || b.startsWith(h.slice(0, Math.max(3, h.length - 3)))); })) continue;
       cue.text = t;
-    }
-    if (effect === 'counter') {
-      const v = Number(String(r.value ?? '').replace(/[^\d.]/g, ''));
-      if (!Number.isFinite(v) || v < 2 || v > 1e9) continue;
-      cue.value = Math.round(v);
-      if (typeof r.suffix === 'string') cue.suffix = r.suffix.slice(0, 12);
     }
     if (effect === 'icon') {
       if (!ICONS[r.icon]) continue;
@@ -195,6 +193,7 @@ function mergeCues(ruleList, aiList, { level = DEFAULT_LEVEL, audience = 'Herkes
   const texture = new Set();
   const ambient = new Set();
   let total = 0;
+  let swipes = 0;
   const maxTotal = Math.max(1, Math.ceil(sceneCount * L.perVideo));
   const out = [];
   for (const c of [...ruleList, ...aiList]) {
@@ -209,7 +208,8 @@ function mergeCues(ruleList, aiList, { level = DEFAULT_LEVEL, audience = 'Herkes
         if ((perScene.get(c.scene) || 0) >= L.perScene || total >= maxTotal) continue;
         perScene.set(c.scene, (perScene.get(c.scene) || 0) + 1);
         total++;
-      } else if (normLevel(level) === 'az') continue; // az: geçiş perdesi yok
+      } else if (swipes >= (L.swipes || 0)) continue; // geçiş perdesi sınırlı (az: hiç)
+      else swipes++;
       if (def.kind === 'ambient') ambient.add(c.scene);
       const cue = { ...c };
       let sfx = c.sfx || (c.effect === 'icon' ? ICONS[c.icon] : def.sfx);
@@ -266,12 +266,11 @@ function resolveCues(cues, timing, fps = 30) {
 
 // Yapay zekâya verilen katalog metni (istem için)
 function catalogText() {
-  const vis = Object.entries(EFFECTS).filter(([k]) => k !== 'swipe').map(([k, d]) => `${k} (${d.desc})`).join('; ');
-  const snd = [...SFX_EVENTS, ...SFX_TEXTURES].map((t) => `sfx:${t}`).join(', ');
-  return { visuals: vis, sounds: snd };
+  const vis = AI_EFFECTS.map((k) => `${k} (${EFFECTS[k].desc})`).join('; ');
+  return { visuals: vis };
 }
 
 module.exports = {
   EFFECTS, ICONS, SFX_EVENTS, SFX_TEXTURES, SFX_SECONDS, LEVELS, LEVEL_IDS, DEFAULT_LEVEL,
-  normLevel, isSfx, ruleCues, cleanAiCues, mergeCues, resolveCues, catalogText, findNumber, findWord,
+  AI_EFFECTS, normLevel, isSfx, ruleCues, cleanAiCues, mergeCues, resolveCues, catalogText, findNumber, findWord,
 };

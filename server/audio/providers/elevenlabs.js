@@ -83,13 +83,31 @@ async function quota() {
   }
 }
 
-async function synthesize({ text, voice, rate = 1, outPath }) {
+// Reading tone per emotion (eleven_multilingual_v2 voice settings): lower stability = livelier intonation,
+// higher style = stronger delivery; speed nudges the tempo (suspense slower, excitement faster).
+const EMOTION_SETTINGS = {
+  sakin: { stability: 0.6, style: 0.2, speed: 0.97 },
+  merak: { stability: 0.4, style: 0.45, speed: 1 },
+  heyecan: { stability: 0.28, style: 0.65, speed: 1.06 },
+  saskinlik: { stability: 0.3, style: 0.6, speed: 1.02 },
+  gizem: { stability: 0.45, style: 0.5, speed: 0.93 },
+  ciddi: { stability: 0.62, style: 0.3, speed: 0.97 },
+  neseli: { stability: 0.33, style: 0.6, speed: 1.04 },
+  huzun: { stability: 0.55, style: 0.4, speed: 0.92 },
+};
+
+async function synthesize({ text, voice, rate = 1, emotion = null, outPath }) {
   requireText(text);
   needKey();
   if (!voice) throw userError('ElevenLabs için .env dosyasında VOICE_… ses kimliklerini doldurun.', 'ElevenLabs ses kimliği yok', 'INVALID_VOICE');
   const request = { text, modelId: process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2', outputFormat: process.env.ELEVENLABS_OUTPUT_FORMAT || 'mp3_44100_128' }; // 64 kbps sounded muffled
   // ElevenLabs accepts speed between 0.7 and 1.2
   if (typeof rate === 'number' && rate !== 1) request.voiceSettings = { speed: Math.min(1.2, Math.max(0.7, rate)) };
+  const tone = emotion && EMOTION_SETTINGS[emotion];
+  if (tone) {
+    const speed = Math.min(1.2, Math.max(0.7, (typeof rate === 'number' ? rate : 1) * tone.speed));
+    request.voiceSettings = { stability: tone.stability, similarityBoost: 0.8, style: tone.style, useSpeakerBoost: true, speed };
+  }
   let r;
   try {
     r = await clientFactory(key()).textToSpeech.convertWithTimestamps(voice, request);
@@ -107,6 +125,8 @@ async function available() {
 
 module.exports = {
   name: 'elevenlabs',
+  emotions: true, // reads scene.emotion (EMOTION_SETTINGS)
+  EMOTION_SETTINGS,
   label: 'ElevenLabs (ücretli)',
   ext: 'mp3',
   paid: true,

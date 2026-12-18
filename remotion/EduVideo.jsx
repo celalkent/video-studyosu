@@ -13,6 +13,7 @@ import { VideoSubtitle } from './components/Subtitle';
 import { Hud } from './components/Hud';
 import { NarrationAudio, SfxAudio } from './components/SceneAudio';
 import { MankenLayer } from './components/MankenLayer';
+import { EffectCamera, EffectsLayer, EffectAudio, useResolvedEffects } from './components/Effects';
 import { Stage25D } from './engine/SceneDepthManager';
 import { resolveQuality } from './engine/quality';
 import { FlatPropLayer } from './engine/PropRenderer';
@@ -39,7 +40,7 @@ export function castFromPlan(plan) {
 // locations: kullanıcının onayladığı mekânlar ({ [id]: { approved: true, seed } }); eski videolarda yok.
 // mankens: kullanıcının seçtiği karakter görselleri (src/characters.renderProps); varsa yerleşik çizim karakterleri yerine
 // bunlar çizilir. Yoksa davranış aynen eskisi gibidir.
-export const EduVideo = ({ scenes: rawScenes, plan, design: rawDesign, audience, audio, timing: rawTiming, locations = null, mankens = null }) => {
+export const EduVideo = ({ scenes: rawScenes, plan, design: rawDesign, audience, audio, timing: rawTiming, locations = null, mankens = null, effects = null }) => {
   const frame = useCurrentFrame();
   const { fps, width, height, durationInFrames } = useVideoConfig();
   const scenes = useMemo(() => withPlaceProps(rawScenes, locations), [rawScenes, locations]); // mekân onayında yazılan öğeler
@@ -60,11 +61,14 @@ export const EduVideo = ({ scenes: rawScenes, plan, design: rawDesign, audience,
   // Klasik çizim: mekân katmanı = sahnenin motifinin arka planı; sahne sınırında 0,5 sn çapraz geçiş
   const segs = engine25 ? null : locationSegments(resolveSceneLocations(scenes, locations, motif));
   const segOp = segs ? segmentOpacities(frame, timing, segs) : null;
+  // Otomatik efektler (src/effects.js): kelime zamanlarına bağlanmış işaretler
+  const fxCues = useResolvedEffects(effects, timing, fps);
 
   return (
     <AbsoluteFill style={{ backgroundColor: p.bg }}>
       {/* Katman sırası: zemin rengi → mekân (SVG) → ton (ölçülü pozlama) → vinyet → grain → altyazı */}
       <BaseLayer color={design.baseColor || p.bg} />
+      <EffectCamera cues={fxCues}>
       {engine25 ? (
         <Stage25D scenes={scenes} timing={timing} design={design} layout={layout} cast={cast} motif={motif} opacities={op.illustrations} xfadeFrames={xf} locations={locations}
           voice={{ narration: !!(audio && audio.narration), env: (audio && audio.narration && audio.narration.rms) || null, leadFrames: Math.round((timing.lead || 0) * fps), rate: (audio && audio.rate) || 1 }} />
@@ -94,14 +98,17 @@ export const EduVideo = ({ scenes: rawScenes, plan, design: rawDesign, audience,
       )}
       {hasMankens ? <MankenLayer mankens={mankens} scenes={scenes} timing={timing} opacities={op.illustrations} xfadeFrames={xf} layout={layout} hidden={design.characters === false}
         voice={{ narration: !!(audio && audio.narration), env: (audio && audio.narration && audio.narration.rms) || null, leadFrames: Math.round((timing.lead || 0) * fps), rate: (audio && audio.rate) || 1 }} /> : null}
+      </EffectCamera>
       <ToneLayer color={design.baseColor || p.black} amount={design.exposure} />
       <Atmosphere design={design} />
+      {fxCues.length ? <EffectsLayer cues={fxCues} layout={layout} palette={p} language={design.language} /> : null}
       <VideoSubtitle timing={timing} scenes={scenes} showNotes={notesOn} layout={layout} scale={design.subtitleScale} palette={p} cinematic={cinematic} />
       {design.uiDetails ? <Hud layout={layout} palette={p} /> : null}
       {audio ? (
         <>
           <NarrationAudio narration={audio.narration} rate={audio.rate} leadFrames={Math.round((timing.lead || 0) * fps)} />
           <SfxAudio sfx={audio.sfx} scenes={timing.scenes} fps={fps} />
+          <EffectAudio fx={audio.fx} />
         </>
       ) : null}
     </AbsoluteFill>

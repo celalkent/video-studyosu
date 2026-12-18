@@ -43,10 +43,10 @@ function baseRate(raw = process.env.TTS_RATE) {
   return Math.min(1.5, Math.max(0.5, 1 + Number(m[1]) / 100));
 }
 
-// Cache key: provider + voice + rate + sha256(text)
-function cacheKey({ provider, voice, rate = 1, text }) {
+// Cache key: provider + voice + rate + sha256(text) (+ emotion, only when set: older cached files stay valid)
+function cacheKey({ provider, voice, rate = 1, text, emotion = null }) {
   const textHash = crypto.createHash('sha256').update(String(text)).digest('hex');
-  return crypto.createHash('sha256').update(`${provider}|${voice}|${Number(rate).toFixed(3)}|${textHash}`).digest('hex').slice(0, 40);
+  return crypto.createHash('sha256').update(`${provider}|${voice}|${Number(rate).toFixed(3)}|${textHash}${emotion ? `|e:${emotion}` : ''}`).digest('hex').slice(0, 40);
 }
 function cachePath(opts, provider) {
   return path.join(cacheDir(), `${cacheKey({ ...opts, provider: provider.name })}.${provider.ext}`);
@@ -71,16 +71,18 @@ function readWords(file) {
 const RATE_LIMIT_RETRIES = 4; // 429 "too many requests / busy": wait and retry (2, 4, 8, 16 s or the server's Retry-After)
 const defaultSleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function synthesize({ text, voice, rate = 1 }, { provider = getProvider(), retries = 1, log = console, sleep = defaultSleep } = {}) {
+async function synthesize({ text, voice, rate = 1, emotion: wanted = null }, { provider = getProvider(), retries = 1, log = console, sleep = defaultSleep } = {}) {
   fs.mkdirSync(cacheDir(), { recursive: true });
-  const file = cachePath({ text, voice, rate }, provider);
+  // Emotion (reading tone) only reaches providers that can act on it; for the rest it is ignored
+  const emotion = provider.emotions && wanted && process.env.TTS_EMOTION !== 'off' ? wanted : null;
+  const file = cachePath({ text, voice, rate, emotion }, provider);
   if (fs.existsSync(file) && fs.statSync(file).size > 0) return { path: file, durationSec: mediaDuration(file), wordTimings: readWords(file), cached: true };
   const tmp = `${file}.${process.pid}.${Date.now()}.tmp.${provider.ext}`;
   let lastErr;
   let limit = retries;
   for (let attempt = 0; attempt <= limit; attempt++) {
     try {
-      const r = await provider.synthesize({ text, voice, rate, outPath: tmp });
+      const r = await provider.synthesize({ text, voice, rate, emotion, outPath: tmp });
       const words = Array.isArray(r.wordTimings) && r.wordTimings.length ? r.wordTimings : null;
       if (words) fs.writeFileSync(`${file}.words.json`, JSON.stringify({ words }));
       else fs.rmSync(`${file}.words.json`, { force: true });

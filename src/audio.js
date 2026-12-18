@@ -120,9 +120,9 @@ function cleanEnglish(text) {
 
 // --- Seslendirme (önbellekli: cache/audio/) -------------------------------------------
 // rate: TTS_RATE from .env (default "+0%" = 1). Fitting to the chosen duration is done later in Remotion (playbackRate).
-const isCached = (text, voice, provider, rate = tts.baseRate(), language = 'tr') => tts.isCached({ text: cleanForSpeech(text, language), voice, rate }, provider);
-async function narrate(text, voice, { provider = getProvider(), rate = tts.baseRate(), log = console, language = 'tr' } = {}) {
-  const r = await tts.synthesize({ text: cleanForSpeech(text, language), voice, rate }, { provider, log });
+const isCached = (text, voice, provider, rate = tts.baseRate(), language = 'tr', emotion = null) => tts.isCached({ text: cleanForSpeech(text, language), voice, rate, emotion: provider.emotions && process.env.TTS_EMOTION !== 'off' ? emotion : null }, provider);
+async function narrate(text, voice, { provider = getProvider(), rate = tts.baseRate(), log = console, language = 'tr', emotion = null } = {}) {
+  const r = await tts.synthesize({ text: cleanForSpeech(text, language), voice, rate, emotion }, { provider, log });
   return { file: r.path, cached: r.cached, seconds: r.durationSec, words: r.wordTimings || null };
 }
 
@@ -182,7 +182,7 @@ async function buildAudio(script, design, audience, duration, { log = console, p
         // Yalnızca önbellekte olmayan sahneler kotadan düşer
         const qRate = Math.round(tts.baseRate() * (Number(design.speechRate) || 1) * 100) / 100;
         const dv = speakerVoices(script.scenes, voice, { provider, language, describe }).voices;
-        const chars = script.scenes.filter((s) => !isCached(s.text, (s.speaker && dv[s.speaker]) || voice, provider, qRate, language)).reduce((a, s) => a + cleanForSpeech(s.text, language).length, 0);
+        const chars = script.scenes.filter((s) => !isCached(s.text, (s.speaker && dv[s.speaker]) || voice, provider, qRate, language, s.emotion || null)).reduce((a, s) => a + cleanForSpeech(s.text, language).length, 0);
         if (q && q.remaining < chars) throw Object.assign(new Error(`kota yetersiz: kalan ${q.remaining}, gereken ${chars}`), { userMessage: `Seslendirme kotası yetersiz (kalan ${q.remaining}, gereken ${chars} karakter). Video sessiz üretildi.`, code: 'QUOTA' });
       }
       // Panel speech rate (0.8-1.2) multiplies the .env base rate; part of the cache key, so changes re-narrate
@@ -192,7 +192,8 @@ async function buildAudio(script, design, audience, duration, { log = console, p
       voices = Object.keys(dialog.voices).length ? dialog.voices : null;
       if (voices && dialog.shared) warnings.push('Seçili ses sağlayıcısında her karakter için ayrı ses yok; bazı karakterler aynı sesle konuşuyor.');
       parts = [];
-      for (const s of script.scenes) parts.push(await narrate(s.text, (s.speaker && dialog.voices[s.speaker]) || voice, { provider, rate, log, language }));
+      // Duygu (senaristin yazdığı): destekleyen sağlayıcıda her cümle kendi tonuyla okunur
+      for (const s of script.scenes) parts.push(await narrate(s.text, (s.speaker && dialog.voices[s.speaker]) || voice, { provider, rate, log, language, emotion: s.emotion || null }));
       credit = (provider.credit && provider.credit()) || null;
     } catch (e) {
       log.error?.(`[ses] seslendirme yapılamadı (${provider ? provider.name : design.ttsProvider || process.env.TTS_PROVIDER || 'edge'}): ${e.message}`);
@@ -268,6 +269,8 @@ function audioProps(audio) {
     rate: audio.rate || 1,
     narration: audio.narration && fs.existsSync(audio.narration.file) ? { src: url(audio.narration.file), seconds: audio.narration.seconds, rms: audio.narration.rms || null } : null,
     sfx: (audio.sfx || []).filter((x) => fs.existsSync(x.file)).map((x) => ({ scene: x.scene, src: url(x.file) })),
+    // Otomatik efektlerin sesleri (src/effects.js): kare tabanlı başlangıç ve süre
+    fx: (audio.fx || []).filter((x) => fs.existsSync(x.file)).map((x) => ({ id: x.id, from: x.from, dur: x.dur, texture: !!x.texture, src: url(x.file) })),
   };
 }
 

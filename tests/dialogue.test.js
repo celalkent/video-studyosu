@@ -40,3 +40,24 @@ test('speakerVoices: her konuşana anlatıcıdan ve birbirinden farklı ses; ses
     for (const [k, v] of Object.entries(saved)) if (v !== undefined) process.env[k] = v;
   }
 });
+
+test('duygu: ElevenLabs duyguya göre ses ayarı gönderir, önbellek anahtarı duyguyu içerir; desteklemeyen sağlayıcı yok sayar', async () => {
+  const tts = require('../server/audio');
+  const el = require('../server/audio/providers/elevenlabs');
+  assert.ok(el.emotions && el.EMOTION_SETTINGS.heyecan.stability < el.EMOTION_SETTINGS.sakin.stability);
+  const a = tts.cacheKey({ provider: 'elevenlabs', voice: 'v', text: 'Merhaba dünya.' });
+  assert.strictEqual(a, tts.cacheKey({ provider: 'elevenlabs', voice: 'v', text: 'Merhaba dünya.', emotion: null }), 'duygusuz anahtar eskisiyle aynı');
+  assert.notStrictEqual(a, tts.cacheKey({ provider: 'elevenlabs', voice: 'v', text: 'Merhaba dünya.', emotion: 'merak' }));
+  const seen = [];
+  const fake = { name: 'sahte', ext: 'mp3', synthesize: async (o) => { seen.push(o.emotion); require('fs').writeFileSync(o.outPath, 'x'); return { path: o.outPath, durationSec: 1, wordTimings: null }; } };
+  const os = require('os');
+  const prev = process.env.AUDIO_CACHE_DIR;
+  process.env.AUDIO_CACHE_DIR = require('fs').mkdtempSync(require('path').join(os.tmpdir(), 'tts-'));
+  try {
+    await tts.synthesize({ text: `Duygusuz ${Date.now()}.`, voice: 'v', emotion: 'merak' }, { provider: fake, log: { warn() {} } });
+    await tts.synthesize({ text: `Duygulu ${Date.now()}.`, voice: 'v', emotion: 'merak' }, { provider: { ...fake, emotions: true }, log: { warn() {} } });
+    assert.deepStrictEqual(seen, [null, 'merak']);
+  } finally {
+    if (prev === undefined) delete process.env.AUDIO_CACHE_DIR; else process.env.AUDIO_CACHE_DIR = prev;
+  }
+});

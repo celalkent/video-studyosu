@@ -2,6 +2,8 @@
 module.exports = {
   NARRATION_DB: 0, // seslendirme seviyesi
   SFX_DB: -18, // efekt seviyesi (seslendirmenin altında kalır)
+  FX_EVENT_DB: -12, // otomatik efektlerin olay sesleri (pop, ding...): kısa, anlatımın altında ama duyulur
+  FX_TEXTURE_DB: -22, // sahne boyu doku sesleri (yağmur, rüzgâr...): arka planda
   SFX_FADE_OUT_SEC: 0.4, // efekt sahne sonunda bu sürede sessizce biter
   LEAD_SEC: 0.15, // sahne başladıktan sonra konuşmanın başlama gecikmesi
   TAIL_SEC: 0.45, // konuşma bittikten sonra sahnenin sürdüğü süre

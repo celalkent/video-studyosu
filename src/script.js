@@ -469,6 +469,8 @@ function validateScene(sc, i, audience, { requireLocation = false } = {}) {
   if (RIG.HAND_POSE_IDS.includes(sc.hand_pose)) out.hand_pose = sc.hand_pose;
   // Diyalog: konuşan (anlatıcı ya da karakter kimliği); kimlik senarist aşamasında doğrulanır
   if (typeof sc.speaker === 'string' && /^[\w-]{1,40}$/.test(sc.speaker)) out.speaker = sc.speaker;
+  const emotion = normEmotion(sc.emotion);
+  if (emotion) out.emotion = emotion;
   // Seçilen mankenler: yalnızca biçim temizlenir; kimlik ve pozlar sunucuda seçilen karakterlere göre denetlenir
   const manken = cleanSceneManken(sc.manken);
   if (manken.length) out.manken = manken;
@@ -788,10 +790,31 @@ function sentenceFixMessages({ topic, language, scenes, failed, check }) {
 // --- Senarist (1. aşama) -------------------------------------------------------
 // Güçlü bir model yalnızca anlatımı yazar: hikâye yapısı, somut ayrıntı, akıcı ve değişken cümleler.
 // Teknik alanlar (plan, mekân, poz, efekt) 2. aşamada hızlı modele bırakılır; böylece model dikkatini yazıya verir.
-const WRITER_MODEL_DEFAULT = 'nvidia/nemotron-3-ultra-550b-a55b';
-const writerModel = () => process.env.SCRIPT_WRITER_MODEL || WRITER_MODEL_DEFAULT;
+// Model zinciri: ilki en iyisi; yanıt vermezse (zaman aşımı / sunucu hatası) sıradakine geçilir. Düşen model
+// 10 dakika atlanır (her videoda aynı zaman aşımı beklenmesin). SCRIPT_WRITER_MODEL virgülle ayrılmış liste olabilir.
+const WRITER_MODEL_DEFAULT = 'nvidia/nemotron-3-ultra-550b-a55b,nvidia/nemotron-3.5-super-vl-120b-a12b';
+const writerModels = () => String(process.env.SCRIPT_WRITER_MODEL || WRITER_MODEL_DEFAULT).split(',').map((s) => s.trim()).filter(Boolean);
+const writerModel = () => writerModels()[0];
 const writerEnabled = () => process.env.SCRIPT_WRITER !== 'off';
-const writerChat = (messages) => nvidiaChat(messages, { model: writerModel(), maxTokens: 4096, temperature: 0.8, timeoutMs: 150_000 });
+const writerDown = new Map(); // model -> zamanı (ms)
+const WRITER_COOLDOWN_MS = 10 * 60_000;
+async function writerChat(messages, { log = console, now = Date.now, chat = nvidiaChat } = {}) {
+  const models = writerModels();
+  const live = models.filter((m) => !(writerDown.get(m) > now() - WRITER_COOLDOWN_MS));
+  const order = live.length ? live : models;
+  let lastErr;
+  for (const [i, model] of order.entries()) {
+    try {
+      return await chat(messages, { model, maxTokens: 4096, temperature: 0.8, timeoutMs: i < order.length - 1 ? 75_000 : 120_000 });
+    } catch (e) {
+      lastErr = e;
+      if (e.userMessage && /API anahtarı/.test(e.userMessage)) throw e;
+      writerDown.set(model, now());
+      log.warn?.(`[senaryo] senarist modeli yanıt vermedi (${model}: ${e.message})${i < order.length - 1 ? ', sıradaki modele geçiliyor' : ''}`);
+    }
+  }
+  throw lastErr;
+}
 
 const WRITER_TONE = {
   'Çocuk': 'Sıcak, oyunbaz ve hayal gücüne seslenen bir anlatıcı; basit ama canlı kelimeler, küçük sürprizler. Çocuğu küçümseme, ona bir maceraya eşlik eder gibi anlat.',
@@ -803,6 +826,9 @@ const WRITER_TONE = {
 // Diyalog modunda sahne sayısı: replikler kısa olduğu için daha fazla sahne (en az 3,5 sn/sahne)
 const dialogueSceneCount = (duration) => Math.max(3, Math.min(Math.floor(duration / 3.5), Math.round(sceneCountFor(duration) * 1.4)));
 const NARRATOR = 'anlatici';
+// Seslendirme duygusu (sahne başına): ses sağlayıcısı bunu okuma tonuna çevirir (src/audio.js, ElevenLabs ses ayarları)
+const EMOTIONS = ['sakin', 'merak', 'heyecan', 'saskinlik', 'gizem', 'ciddi', 'neseli', 'huzun'];
+const normEmotion = (e) => { const x = String(e || '').trim().toLocaleLowerCase('tr').replace(/ş/g, 's').replace(/ı/g, 'i').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o'); return EMOTIONS.includes(x) ? x : null; };
 // Konuşabilecekler: seçilen mankenler (id → ad) ya da yerleşik karakterler (senarist seçer)
 function speakerOptions(characters) {
   if (characters && characters.length) return characters.map((c) => ({ id: c.id, name: c.name || c.id, desc: c.description || '' }));
@@ -848,10 +874,11 @@ function writerPrompt({ audience, duration, language = 'tr', sceneCount, charact
     '',
     'BİÇİM:',
     `- Metni tam olarak ${n} sahneye böl. Her sahne 1-3 cümle, tek bir görüntüye karşılık gelsin.`,
-    `- Toplam yaklaşık ${words} kelime (anlatıcı ${duration} saniyede okuyacak; çok aşarsan video sığmaz). Bir sahne en fazla ${MAX_SCENE * 2} kelime olsun.`,
+    `- UZUNLUK ÇOK ÖNEMLİ: toplam ${Math.round(words * 0.9)}-${Math.round(words * 1.1)} kelime (anlatıcı ${duration} saniye konuşacak; kısa kalırsa video boş kalır, uzun olursa sığmaz). Sahne başına ortalama ${Math.round(words / n)} kelime; en fazla ${MAX_SCENE * 2}.`,
     '- Her sahneye "visual": o sahnede ekranda ne görüneceğinin kısa tarifi (mekân, nesne, hareket), en fazla 15 kelime.',
+    `- Her sahneye "emotion": anlatıcının o cümleyi hangi duyguyla söyleyeceği: ${EMOTIONS.join(', ')} (saskinlik = şaşkınlık, neseli = neşeli, huzun = hüzün). Duygu metnin anına uysun ve video boyunca değişsin: merakla açıl, keşif anında heyecan ya da şaşkınlık, kapanışta sıcak bir ton. Hepsine aynı duyguyu yazma.`,
     'YALNIZCA şu şemada geçerli bir JSON döndür, başka hiçbir metin ekleme:',
-    dialogue ? `{ "title": "videonun başlığı", "scenes": [ { "speaker": "${NARRATOR}|<karakter kimliği>", "narration": "...", "visual": "..." } ] }` : '{ "title": "videonun başlığı", "scenes": [ { "narration": "...", "visual": "..." } ] }',
+    dialogue ? `{ "title": "videonun başlığı", "scenes": [ { "speaker": "${NARRATOR}|<karakter kimliği>", "narration": "...", "visual": "...", "emotion": "merak" } ] }` : '{ "title": "videonun başlığı", "scenes": [ { "narration": "...", "visual": "...", "emotion": "merak" } ] }',
   ].filter((l) => l !== null).join('\n');
 }
 
@@ -868,7 +895,8 @@ function validateStory(o, { duration, language = 'tr', sceneCount, speakers = nu
   const line = (t) => cleanProse(t).replace(/^[\p{L} ]{1,20}:\s+/u, '').replace(/^["“'«]+|["”'»]+$/g, '').trim();
   const scenes = o.scenes.map((s) => {
     const sp = who(s);
-    return { narration: sp ? line(s && (s.narration || s.text)) : cleanProse(s && (s.narration || s.text)), visual: cleanProse(s && s.visual).slice(0, 160), ...(sp ? { speaker: sp } : {}) };
+    const emotion = normEmotion(s && s.emotion);
+    return { narration: sp ? line(s && (s.narration || s.text)) : cleanProse(s && (s.narration || s.text)), visual: cleanProse(s && s.visual).slice(0, 160), ...(sp ? { speaker: sp } : {}), ...(emotion ? { emotion } : {}) };
   }).filter((s) => s.narration);
   if (speakers && !scenes.some((s) => s.speaker !== NARRATOR)) throw new Error('diyalog modunda karakter repliği yok');
   if (scenes.length < Math.max(3, n - 2) || scenes.length > n + 2) throw new Error(`sahne sayısı ${scenes.length}; yaklaşık ${n} olmalı`);
@@ -879,7 +907,7 @@ function validateStory(o, { duration, language = 'tr', sceneCount, speakers = nu
   const total = scenes.reduce((a, s) => a + wordCount(s.narration), 0);
   const tw = targetWords(duration, language) || Math.round(2.3 * duration * 0.9);
   if (total > tw * 1.35) throw new Error(`metin çok uzun: ${total} kelime, hedef yaklaşık ${tw}`);
-  if (total < tw * 0.55) throw new Error(`metin çok kısa: ${total} kelime, hedef yaklaşık ${tw}`);
+  if (total < tw * 0.7) throw new Error(`metin çok kısa: ${total} kelime, hedef yaklaşık ${tw}; sahneleri ayrıntı ve örnekle genişlet`);
   return { story: { title: cleanProse(o.title).slice(0, 120) || null, scenes } };
 }
 
@@ -894,7 +922,7 @@ async function writeStory({ topic, brief, audience, duration, language, sceneCou
       const v = validateStory(o, { duration, language, sceneCount: r.story.scenes.length, speakers });
       if (v.story.scenes.length !== r.story.scenes.length) throw new Error(`sahne sayısı değişmemeli (${r.story.scenes.length})`);
       // Editör konuşanları değiştiremez
-      v.story.scenes.forEach((s, i) => { if (r.story.scenes[i].speaker) s.speaker = r.story.scenes[i].speaker; });
+      v.story.scenes.forEach((s, i) => { if (r.story.scenes[i].speaker) s.speaker = r.story.scenes[i].speaker; if (!s.emotion && r.story.scenes[i].emotion) s.emotion = r.story.scenes[i].emotion; });
       return v;
     }, { ...opts, maxAttempts: 1 });
     const changed = ed.story.scenes.filter((s, i) => s.narration !== r.story.scenes[i].narration).length;
@@ -915,7 +943,7 @@ function editorMessages(story, { topic, language = 'tr', audience }) {
     '- KORU: hikâye yapısını, üslubu, sahne sayısını, sahne sırasını ve yaklaşık uzunluğu koru. Gereksiz yere yeniden yazma; iyi cümleye dokunma.',
     '- Markdown, açıklama, not yazma.',
     '- Diyalog varsa ("speaker" alanı): konuşanları değiştirme; replikler doğal konuşma dilinde kalsın.',
-    'YALNIZCA aynı şemada geçerli bir JSON döndür (varsa "speaker" alanlarıyla birlikte): { "title": "...", "scenes": [ { "speaker": "...", "narration": "...", "visual": "..." } ] }',
+    'YALNIZCA aynı şemada geçerli bir JSON döndür (varsa "speaker" ve "emotion" alanlarıyla birlikte): { "title": "...", "scenes": [ { "speaker": "...", "narration": "...", "visual": "...", "emotion": "..." } ] }',
   ].join('\n');
   return [{ role: 'system', content: sys }, { role: 'user', content: `Konu: ${topic}\n\nTaslak:\n${JSON.stringify({ title: story.title, scenes: story.scenes }, null, 1)}` }];
 }
@@ -1003,7 +1031,7 @@ async function createScriptDraft(params, opts = {}) {
     const n = story.scenes.length;
     const m = o.scenes.length;
     if (m !== n) opts.log?.warn?.(`[senaryo] teknik plan ${m} sahne döndürdü, anlatım ${n} sahne: görsel alanlar orantılı eşlendi`);
-    const scenes = story.scenes.map((st, i) => ({ ...(o.scenes[Math.min(m - 1, Math.floor((i * m) / n))] || {}), narration: st.narration, ...(st.speaker ? { speaker: st.speaker } : {}) }));
+    const scenes = story.scenes.map((st, i) => ({ ...(o.scenes[Math.min(m - 1, Math.floor((i * m) / n))] || {}), narration: st.narration, ...(st.speaker ? { speaker: st.speaker } : {}), emotion: st.emotion || undefined }));
     // Konuşan yerleşik karakterler planda olmalı (seçilen mankenler zaten görünür)
     const talkers = [...new Set(story.scenes.map((s) => s.speaker).filter((x) => x && x !== NARRATOR && CHARACTERS[x]))];
     // Diyalogda ekranda yalnızca konuşanlar durur (konuşmayan figür kalabalık yapar)
@@ -1238,5 +1266,5 @@ module.exports = {
   normalizeAudience, sceneCountFor, buildSystemPrompt, buildReviseMessages, validateScript, validatePlan,
   extractJson, fitDurations, isFullSentence, wordCount, applyRevision, createScript, reviseScript, changedScenes, REVISE_ATTEMPTS,
   storyboardScript, suggestScene, suggestTopics, shortenNarration, targetWords,
-  buildNarration, nvidiaChat, writerChat, writerEnabled, writerModel, writeStory, validateStory, writerPrompt, NARRATOR, dialogueSceneCount, reviseLocation, requestJson, locationIdsOf: (script) => LOC.distinctLocations((script && script.scenes) || []), normalizeDesign, expandTopic, briefText, validateBrief,
+  buildNarration, nvidiaChat, writerChat, writerEnabled, writerModel, writeStory, validateStory, writerPrompt, NARRATOR, dialogueSceneCount, EMOTIONS, normEmotion, writerModels, reviseLocation, requestJson, locationIdsOf: (script) => LOC.distinctLocations((script && script.scenes) || []), normalizeDesign, expandTopic, briefText, validateBrief,
 };

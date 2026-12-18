@@ -42,7 +42,7 @@ function getBundle() {
 
 async function doRender(script, outputLocation, onProgress, gl = PRIMARY_GL) {
   const serveUrl = await getBundle();
-  const inputProps = { title: script.title, scenes: script.scenes, plan: script.plan || null, design: script.design || {}, audience: script.audience || 'Herkes', audio: script.audio || null, timing: script.timing || null, locations: script.locations || null, mankens: script.mankens || null };
+  const inputProps = { title: script.title, scenes: script.scenes, plan: script.plan || null, design: script.design || {}, audience: script.audience || 'Herkes', audio: script.audio || null, timing: script.timing || null, locations: script.locations || null, mankens: script.mankens || null, effects: script.effects || null };
   const id = compositionId(script.design && script.design.format);
   const composition = await selectComposition({ serveUrl, id, inputProps, chromiumOptions: { gl } });
   await renderMedia({
@@ -109,7 +109,7 @@ function renderComposition(id, inputProps, outputLocation, { onProgress, crf = 1
 function renderSceneStill(script, frame, output, { scale = 0.3 } = {}) {
   const job = queue.then(async () => {
     const serveUrl = await getBundle();
-    const inputProps = { title: script.title, scenes: script.scenes, plan: script.plan || null, design: script.design || {}, audience: script.audience || 'Herkes', audio: null, timing: script.timing || null, locations: script.locations || null, mankens: script.mankens || null };
+    const inputProps = { title: script.title, scenes: script.scenes, plan: script.plan || null, design: script.design || {}, audience: script.audience || 'Herkes', audio: null, timing: script.timing || null, locations: script.locations || null, mankens: script.mankens || null, effects: script.effects || null };
     const composition = await selectComposition({ serveUrl, id: compositionId(script.design && script.design.format), inputProps, chromiumOptions: { gl: PRIMARY_GL } });
     await renderStill({ composition, serveUrl, inputProps, output, frame: Math.max(0, Math.min(composition.durationInFrames - 1, Math.round(frame))), imageFormat: 'jpeg', jpegQuality: 80, scale, chromiumOptions: { gl: PRIMARY_GL } });
     return output;

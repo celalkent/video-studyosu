@@ -703,7 +703,15 @@
     "musicNote": "Arka plan müziği bu sürümde yok. Efektler anlatımın altında yaklaşık −18 dB seviyesinde çalar.",
     "quota": "Kalan karakter kotası: {n}",
     "dialogue": "Diyalog (karakterler konuşsun)",
-    "dialogueNote": "Anlatıcıya ek olarak karakterler birbiriyle kendi sesleriyle konuşur; konuşan karakterin ağzı oynar. Senaryoyu güçlü senarist modeli yazar."
+    "dialogueNote": "Anlatıcıya ek olarak karakterler birbiriyle kendi sesleriyle konuşur; konuşan karakterin ağzı oynar. Senaryoyu güçlü senarist modeli yazar.",
+    "effects": "Görsel efektler",
+    "effectsNote": "Senaryoya göre otomatik eklenir: önemli kelime vurgusu, sayı sayacı, simgeler, yağmur/kar gibi hava, sahne geçişleri ve uygun sesleri. Yetişkin kitlede oyunbaz efektler (konfeti, pırıltı) kullanılmaz.",
+    "effectLevel": {
+      "off": "Kapalı",
+      "az": "Az",
+      "normal": "Normal",
+      "cok": "Çok"
+    }
   },
   "summary": {
     "notSelected": "Seçilmedi",
@@ -717,7 +725,8 @@
     "sfxOn": "Ses efektleri açık",
     "sfxOff": "Ses efektleri kapalı",
     "editAria": "{label} düzenle",
-    "dialogueOn": "diyalog"
+    "dialogueOn": "diyalog",
+    "effects": "efekt"
   },
   "progress": {
     "eyebrow": "Üretim",

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Mic2, MicOff, Play, Square, Loader2, Languages, Music2, AlertTriangle, Volume2 } from 'lucide-react';
+import { Mic2, MicOff, Play, Square, Loader2, Languages, Music2, AlertTriangle, Volume2, Sparkles } from 'lucide-react';
 import { motion } from 'motion/react';
 import { PROVIDERS, VOICE_PROFILES, GENDERS, LANGUAGES, voiceLabel, voiceGender } from '../../lib/options';
 import { OptionGroup, Segmented, Slider, Switch } from '../../components/ui/Form';
@@ -147,6 +147,17 @@ export function VoiceStudio({ values, update, embedded = false }) {
             </div>
           </section>
         </motion.div>
+      )}
+
+      {values.engine !== 'blender' && (
+        <section className="space-y-3 rounded-2xl border border-line bg-surface p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <span className="flex items-center gap-3"><Sparkles className="size-4 text-brand-600" aria-hidden /><span className="font-medium">{t('voiceStep.effects')}</span></span>
+            <Segmented label={t('voiceStep.effects')} size="sm" value={values.effects || 'normal'} onChange={(effects) => update({ effects })}
+              options={['off', 'az', 'normal', 'cok'].map((v) => ({ value: v, label: t(`voiceStep.effectLevel.${v}`) }))} />
+          </div>
+          <p className="text-[12px] text-muted">{t('voiceStep.effectsNote')}</p>
+        </section>
       )}
 
       {values.narration && values.engine !== 'blender' && (
