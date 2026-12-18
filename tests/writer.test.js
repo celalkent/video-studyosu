@@ -213,7 +213,7 @@ test('senarist zinciri: Claude kimliği varsa önce Claude, hata verirse NVIDIA 
     delete process.env.SCRIPT_WRITER_CLAUDE;
     assert.strictEqual(S.writerModels()[0], 'claude-opus-5-5');
     process.env.SCRIPT_WRITER_CLAUDE = 'off';
-    assert.ok(!S.writerModels().some((m) => m.startsWith('claude-')), 'SCRIPT_WRITER_CLAUDE=off');
+    assert.ok(!S.writerModels().some((m) => m.startsWith('claude')), 'SCRIPT_WRITER_CLAUDE=off');
     delete process.env.SCRIPT_WRITER_CLAUDE;
     const seen = [];
     let t0 = 1e12;
@@ -228,5 +228,22 @@ test('senarist zinciri: Claude kimliği varsa önce Claude, hata verirse NVIDIA 
     assert.ok(seen[1].startsWith('nvidia/'));
   } finally {
     for (const [k, v] of [['ANTHROPIC_API_KEY', keep.k], ['SCRIPT_WRITER_MODEL', keep.m], ['SCRIPT_WRITER_CLAUDE', keep.c]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
+});
+
+test('senarist zinciri: claude-code (abonelik) seçilince Claude Code çağrılır', async () => {
+  const keep = process.env.SCRIPT_WRITER_MODEL;
+  try {
+    process.env.SCRIPT_WRITER_MODEL = 'claude-code,nvidia/x';
+    const seen = [];
+    const out = await S.writerChat([{ role: 'system', content: 's' }, { role: 'user', content: 'u' }], {
+      log: quiet,
+      claudeCode: async (m) => { seen.push(m.length); return 'abonelik yanıtı'; },
+      chat: async () => { throw new Error('çağrılmamalı'); },
+    });
+    assert.strictEqual(out, 'abonelik yanıtı');
+    assert.deepStrictEqual(seen, [2]);
+  } finally {
+    if (keep === undefined) delete process.env.SCRIPT_WRITER_MODEL; else process.env.SCRIPT_WRITER_MODEL = keep;
   }
 });

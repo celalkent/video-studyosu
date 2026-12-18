@@ -804,9 +804,25 @@ function claudeAvailable() {
   const home = process.env.HOME || process.env.USERPROFILE || '';
   try { return !!home && require('fs').existsSync(require('path').join(home, '.config', 'anthropic', 'credentials')); } catch { return false; }
 }
-// Senarist zinciri: SCRIPT_WRITER_MODEL verilmişse o; yoksa (Claude varsa) Claude, ardından NVIDIA modelleri yedek
+// Claude Code (bilgisayardaki `claude` komutu): kullanıcının Claude aboneliğiyle çalışır, ayrı API ücreti yoktur.
+// SCRIPT_WRITER_CLAUDE=off ya da SCRIPT_WRITER_CLAUDE_CODE=off kapatır. Komut yolu CLAUDE_CODE_BIN ile verilebilir.
+const CLAUDE_CODE = 'claude-code';
+let claudeCodeFound = null;
+function claudeCodeAvailable() {
+  if (process.env.SCRIPT_WRITER_CLAUDE === 'off' || process.env.SCRIPT_WRITER_CLAUDE_CODE === 'off') return false;
+  if (claudeCodeFound === null) {
+    try {
+      const r = require('child_process').spawnSync(process.env.CLAUDE_CODE_BIN || 'claude', ['--version'], { timeout: 15_000, encoding: 'utf8', windowsHide: true });
+      claudeCodeFound = r.status === 0 && /Claude Code/.test(r.stdout || '');
+    } catch { claudeCodeFound = false; }
+  }
+  return claudeCodeFound;
+}
+// Senarist zinciri: SCRIPT_WRITER_MODEL verilmişse o; yoksa Claude API (anahtar varsa) ya da Claude Code (abonelik),
+// ardından NVIDIA modelleri yedek
 const writerModels = () => {
-  const list = process.env.SCRIPT_WRITER_MODEL || (claudeAvailable() ? `${CLAUDE_WRITER_MODEL},${WRITER_MODEL_DEFAULT}` : WRITER_MODEL_DEFAULT);
+  const first = claudeAvailable() ? CLAUDE_WRITER_MODEL : claudeCodeAvailable() ? CLAUDE_CODE : null;
+  const list = process.env.SCRIPT_WRITER_MODEL || (first ? `${first},${WRITER_MODEL_DEFAULT}` : WRITER_MODEL_DEFAULT);
   return String(list).split(',').map((s) => s.trim()).filter(Boolean);
 };
 const isClaudeModel = (m) => /^claude-/.test(String(m || ''));
@@ -814,6 +830,40 @@ const isClaudeModel = (m) => /^claude-/.test(String(m || ''));
 // Claude (resmî Anthropic SDK). Mesajlar OpenAI biçiminde gelir: "system" rolü üst düzey system alanına taşınır.
 // Düşünme Claude Opus 5.5'te hep açıktır (uyarlanır); derinlik effort ile. Güvenlik reddinde sunucu tarafı yedek model
 // devreye girer (fallbacks: "default"); yine reddedilirse hata fırlatılır ve zincir NVIDIA'ya geçer.
+// Claude Code ile yazım: `claude -p` (araçsız, oturum kaydetmeden, kullanıcının ayarları ve MCP sunucuları yüklenmeden).
+// Sistem istemi geçici dosyadan, kullanıcı mesajı standart girdiden verilir; yanıt JSON çıktısının "result" alanıdır.
+function claudeCodeChat(messages, { model = process.env.SCRIPT_WRITER_CLAUDE_CODE_MODEL || 'opus', timeoutMs = 300_000 } = {}) {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const system = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
+  const user = messages.filter((m) => m.role !== 'system').map((m) => String(m.content)).join('\n\n');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'senarist-'));
+  const sysFile = path.join(dir, 'system.txt');
+  fs.writeFileSync(sysFile, system || 'Yalnızca istenen JSON çıktısını ver.', 'utf8');
+  const args = ['-p', '--output-format', 'json', '--model', model, '--tools', '', '--no-session-persistence', '--strict-mcp-config', '--setting-sources', '', '--system-prompt-file', sysFile, '--effort', process.env.SCRIPT_WRITER_EFFORT || 'high'];
+  return new Promise((resolve, reject) => {
+    const env = { ...process.env };
+    for (const k of ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN']) if (!env[k]) delete env[k]; // boş değer aboneliği gölgelemesin
+    const child = require('child_process').spawn(process.env.CLAUDE_CODE_BIN || 'claude', args, { env, windowsHide: true });
+    let out = '';
+    let err = '';
+    const timer = setTimeout(() => { child.kill(); reject(new Error(`Claude Code ${Math.round(timeoutMs / 1000)} sn içinde yanıt vermedi`)); }, timeoutMs);
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { err += d; });
+    child.on('error', (e) => { clearTimeout(timer); reject(e); });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      fs.rmSync(dir, { recursive: true, force: true });
+      let o;
+      try { o = JSON.parse(out); } catch { return reject(new Error(`Claude Code yanıtı okunamadı (çıkış ${code}): ${(err || out).slice(0, 200)}`)); }
+      if (o.is_error || typeof o.result !== 'string' || !o.result.trim()) return reject(new Error(`Claude Code hatası: ${String(o.result || o.subtype || code).slice(0, 200)}`));
+      resolve(o.result);
+    });
+    child.stdin.end(user, 'utf8');
+  });
+}
+
 let anthropicClient = null;
 async function claudeChat(messages, { model = CLAUDE_WRITER_MODEL, maxTokens = 16000, timeoutMs = 180_000 } = {}) {
   if (!anthropicClient) {
@@ -841,13 +891,14 @@ const writerModel = () => writerModels()[0];
 const writerEnabled = () => process.env.SCRIPT_WRITER !== 'off';
 const writerDown = new Map(); // model -> zamanı (ms)
 const WRITER_COOLDOWN_MS = 10 * 60_000;
-async function writerChat(messages, { log = console, now = Date.now, chat = nvidiaChat, claude = claudeChat } = {}) {
+async function writerChat(messages, { log = console, now = Date.now, chat = nvidiaChat, claude = claudeChat, claudeCode = claudeCodeChat } = {}) {
   const models = writerModels();
   const live = models.filter((m) => !(writerDown.get(m) > now() - WRITER_COOLDOWN_MS));
   const order = live.length ? live : models;
   let lastErr;
   for (const [i, model] of order.entries()) {
     try {
+      if (model === CLAUDE_CODE) return await claudeCode(messages);
       if (isClaudeModel(model)) return await claude(messages, { model });
       return await chat(messages, { model, maxTokens: 4096, temperature: 0.8, timeoutMs: i < order.length - 1 ? 75_000 : 120_000 });
     } catch (e) {
@@ -1455,5 +1506,5 @@ module.exports = {
   normalizeAudience, sceneCountFor, buildSystemPrompt, buildReviseMessages, validateScript, validatePlan,
   extractJson, fitDurations, isFullSentence, wordCount, applyRevision, createScript, reviseScript, changedScenes, REVISE_ATTEMPTS,
   storyboardScript, suggestScene, suggestTopics, shortenNarration, targetWords,
-  buildNarration, nvidiaChat, writerChat, writerEnabled, writerModel, writeStory, validateStory, writerPrompt, NARRATOR, dialogueSceneCount, EMOTIONS, normEmotion, writerModels, claudeChat, claudeAvailable, proofStory, proofMessages, reviseLocation, requestJson, locationIdsOf: (script) => LOC.distinctLocations((script && script.scenes) || []), normalizeDesign, expandTopic, briefText, validateBrief,
+  buildNarration, nvidiaChat, writerChat, writerEnabled, writerModel, writeStory, validateStory, writerPrompt, NARRATOR, dialogueSceneCount, EMOTIONS, normEmotion, writerModels, claudeChat, claudeAvailable, claudeCodeChat, claudeCodeAvailable, proofStory, proofMessages, reviseLocation, requestJson, locationIdsOf: (script) => LOC.distinctLocations((script && script.scenes) || []), normalizeDesign, expandTopic, briefText, validateBrief,
 };
