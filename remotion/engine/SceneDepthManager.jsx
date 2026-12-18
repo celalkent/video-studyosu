@@ -14,6 +14,7 @@ import { PropLayer } from './PropRenderer';
 import { environmentFor } from './environments';
 import { locationSegments, resolveSceneLocations, segmentOpacities, variationOf } from '../locations';
 import { MAX_PARTICLES, bandOf, cycleTable, driftAt, flickerAt } from './motion';
+import { focusIndex } from '../speaker';
 
 // SceneDepthManager: turns the scene data of a video into a 2.5D stage of depth layers.
 //   1. location layer: sky, perspective ground and the environment behind the cast
@@ -60,7 +61,7 @@ export const Stage25D = ({ scenes, timing, design, layout, cast, motif, opacitie
   const baseRig = useMemo(() => (multi ? buildRig(motif, design, p, preset) : rigs[0]), [rigKey]);
 
   const speed = motionFactor(design);
-  const shotKey = `${preset.name}|${speed}|${layout.width}x${layout.height}|${cast.join(',')}|${timing.scenes.map((s) => `${s.startFrame}-${s.endFrame}`).join(',')}|${scenes.map((s) => `${s.motion}:${s.pose}:${s.text}`).join('|')}`;
+  const shotKey = `${preset.name}|${speed}|${layout.width}x${layout.height}|${cast.join(',')}|${timing.scenes.map((s) => `${s.startFrame}-${s.endFrame}`).join(',')}|${scenes.map((s) => `${s.motion}:${s.pose}:${s.speaker || ""}:${s.text}`).join('|')}`;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const shots = useMemo(() => planShots(scenes, timing, { cast, layout, preset, speed }), [shotKey]);
   const cam = cameraAt(frame, shots, fps);
@@ -78,7 +79,8 @@ export const Stage25D = ({ scenes, timing, design, layout, cast, motif, opacitie
   const rig = visible.length > 1 ? blendRig(lit[visible[0]], lit[visible[1]], segOp[visible[1]]) : lit[visible[0] ?? 0];
 
   const E = { cam, g, preset, rig, p, frame, fps, t: frame / fps, u: g.u, design, ns: '', mirror: false };
-  const depths = stagingAt(frame, timing, cast.length, fps);
+  const focus = useMemo(() => scenes.map((s, i) => focusIndex(s, i, cast)), [shotKey]);
+  const depths = stagingAt(frame, timing, cast.length, fps, focus);
   const castFront = Math.max(ZC, ...depths);
   const last = timing.scenes.length - 1;
 

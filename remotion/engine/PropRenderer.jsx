@@ -6,6 +6,7 @@ import { propPlacement } from '../locations';
 import { SIZE } from '../components/Characters';
 import { DepthLayer, useEngine } from './ParallaxCamera';
 import { gurl } from './shading';
+import { focusIndex } from '../speaker';
 
 // Hand-and-object layer: the props of a scene's location (scene.location.props, matched to catalog.js PROPS).
 // The first holdable prop is held at the speaking character's hand; the others stand on the ground beside the
@@ -119,7 +120,7 @@ export const PropLayer = ({ scene, index, cast, layout, opacity, depths }) => {
   const props = scene.location && scene.location.props;
   if (!props || !props.length) return null;
   const { xs, heightOf } = castLayout(cast, layout);
-  const speaker = cast.length ? index % cast.length : 0;
+  const speaker = Math.max(0, focusIndex(scene, index, cast));
   const items = propPlacement(props, cast, xs, speaker);
   if (!items.length) return null;
   const H = layout.castH;
@@ -158,7 +159,7 @@ export const FlatPropLayer = ({ scene, index, cast, layout, opacity }) => {
   const props = scene.location && scene.location.props;
   if (!props || !props.length) return null;
   const { xs, heightOf } = castLayout(cast, layout);
-  const speaker = cast.length ? index % cast.length : 0;
+  const speaker = Math.max(0, focusIndex(scene, index, cast));
   const items = propPlacement(props, cast, xs, speaker);
   if (!items.length) return null;
   const H = layout.castH;

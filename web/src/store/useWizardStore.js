@@ -30,6 +30,7 @@ export const DEFAULTS = {
   language: 'tr',
   narration: true,
   sfx: true,
+  dialogue: false,
   ttsProvider: null,
   voiceProfile: null,
   voice: 'otomatik',
@@ -61,7 +62,7 @@ export function buildRequest(v) {
   const body = {
     topic: v.topic.trim(), audience: v.audience, duration: v.duration, style: v.style, format: v.format,
     quality: v.quality || 'auto', language: v.language === 'en' ? 'en' : 'tr', secondLine: v.secondLine && v.audience !== 'Çocuk', uiDetails: v.uiDetails && v.style === 'sinematik',
-    narration: v.narration, sfx: v.sfx, brief: lines.join('\n').slice(0, 2000),
+    narration: v.narration, sfx: v.sfx, dialogue: !!(v.dialogue && v.narration && v.engine !== 'blender'), brief: lines.join('\n').slice(0, 2000),
   };
   if (v.engine === 'blender') body.engine = 'blender';
   body.styleProfileId = v.styleProfileId; // zorunlu (Stil adımı profil seçilmeden geçilmez; sunucu da reddeder)

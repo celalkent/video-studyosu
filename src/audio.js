@@ -5,6 +5,7 @@
 //   synthesize({ text, voice, rate, outPath }) -> { path, durationSec, wordTimings }
 // Sağlayıcı .env'deki TTS_PROVIDER ile ya da panelin "Ses sağlayıcısı" seçimiyle belirlenir.
 const fs = require('fs');
+const { NARRATOR } = require('../remotion/speaker');
 const path = require('path');
 const crypto = require('crypto');
 const CFG = require('../remotion/audioConfig');
@@ -34,6 +35,12 @@ const getProvider = (name) => tts.getProvider(name);
 // language "en": EN_VOICE_* from .env, else the provider's English defaults (defaultsEn); a multilingual provider
 // (ElevenLabs) reads English with its usual voices.
 const AUDIENCE_VOICE = { 'Çocuk': 'VOICE_CHILD', 'Genç': 'VOICE_TEEN', 'Yetişkin': 'VOICE_ADULT', 'Herkes': 'VOICE_ALL' };
+function voiceKey(k, provider = getProvider(), language = 'tr') {
+  const trPick = (x) => process.env[x] || provider.defaults[x] || '';
+  const enPick = (x) => process.env[`EN_${x}`] || (provider.multilingual && process.env[x]) || (provider.defaultsEn || {})[x] || (provider.multilingual ? trPick(x) : '');
+  return language === 'en' ? enPick(k) : trPick(k);
+}
+
 function voiceFor(audience, choice = 'otomatik', provider = getProvider(), voiceProfile = null, language = 'tr') {
   const trPick = (k) => process.env[k] || provider.defaults[k] || '';
   // Multilingual providers: a voice set by hand in VOICE_* (e.g. your own voice) also reads English,
@@ -44,6 +51,43 @@ function voiceFor(audience, choice = 'otomatik', provider = getProvider(), voice
   if (choice === 'kadin') return pick('VOICE_FEMALE') || pick(base);
   if (choice === 'erkek') return pick('VOICE_MALE') || pick(base);
   return pick(base);
+}
+
+// --- Diyalog sesleri ------------------------------------------------------------
+// Her konuşan karaktere anlatıcıdan ve birbirinden farklı bir ses: önce karakterin doğasına uygun ses
+// (çocuk/hayvan → genç ses, anne/nine → kadın, baba/dede → erkek), o ses alınmışsa havuzdaki sıradaki ses.
+// Sağlayıcının yeterli sesi yoksa (Edge Türkçede 2 ses) sesler tekrar eder; bu bir uyarı olarak bildirilir.
+const ROLE_VOICE = {
+  cocuk: 'VOICE_CHILD', kedi: 'VOICE_CHILD', kopek: 'VOICE_TEEN', kus: 'VOICE_CHILD', ari: 'VOICE_CHILD', balik: 'VOICE_CHILD',
+  kelebek: 'VOICE_CHILD', damla: 'VOICE_CHILD', gunes: 'VOICE_TEEN', agac: 'VOICE_ADULT', dunya: 'VOICE_FEMALE',
+  anne: 'VOICE_FEMALE', nine: 'VOICE_FEMALE', baba: 'VOICE_MALE', dede: 'VOICE_ADULT', ogretmen: 'VOICE_FEMALE',
+  bilimci: 'VOICE_MALE', doktor: 'VOICE_FEMALE', astronot: 'VOICE_TEEN', robot: 'VOICE_TEEN',
+};
+const POOL = ['VOICE_CHILD', 'VOICE_TEEN', 'VOICE_MALE', 'VOICE_FEMALE', 'VOICE_ADULT', 'VOICE_ALL'];
+// Seçilen mankenlerin tarifinden tahmin (kimlik yerleşik değilse)
+function roleFromText(t) {
+  const s = String(t || '').toLocaleLowerCase('tr');
+  if (/çocuk|kız|oğlan|bebek|yavru|minik|child|kid|girl|boy/.test(s)) return 'VOICE_CHILD';
+  if (/kadın|anne|nine|teyze|hanım|woman|mother|female|lady/.test(s)) return 'VOICE_FEMALE';
+  if (/erkek|adam|baba|dede|amca|bey|man|father|male/.test(s)) return 'VOICE_MALE';
+  return null;
+}
+
+function speakerVoices(scenes, narratorVoice, { provider = getProvider(), language = 'tr', describe = {} } = {}) {
+  const pick = (k) => voiceKey(k, provider, language);
+  const ids = [...new Set((scenes || []).map((s) => s && s.speaker).filter((x) => x && x !== NARRATOR))];
+  const used = new Set([narratorVoice]);
+  const out = {};
+  let shared = false;
+  for (const id of ids) {
+    const want = ROLE_VOICE[id] || roleFromText(describe[id]) || POOL[ids.indexOf(id) % POOL.length];
+    const order = [want, ...POOL.filter((k) => k !== want)].map(pick).filter(Boolean);
+    let v = order.find((x) => !used.has(x));
+    if (!v) { v = order.find((x) => x !== narratorVoice) || order[0] || narratorVoice; shared = true; }
+    out[id] = v;
+    used.add(v);
+  }
+  return { voices: out, shared };
 }
 
 // --- Metin temizliği (anlam değişmez) ------------------------------------------
@@ -118,10 +162,11 @@ const TIMELINE_OPTS = { fps: 30, lead: CFG.LEAD_SEC, tail: CFG.TAIL_SEC, maxSpee
 // Senaryo + tasarım -> render için ses planı, zaman çizelgesi (scenes-timing.json) ve güncel sahne süreleri.
 // Seslendirme hatası videoyu durdurmaz: sessiz üretilir, kullanıcıya teknik olmayan uyarı gösterilir,
 // teknik ayrıntı sunucu günlüğüne yazılır. onStage('narration' | 'sfx') ilerleme göstergesi içindir.
-async function buildAudio(script, design, audience, duration, { log = console, provider: forced, onStage, generateSfx = sfxLib.generateSfx } = {}) {
+async function buildAudio(script, design, audience, duration, { log = console, provider: forced, onStage, generateSfx = sfxLib.generateSfx, describe = {} } = {}) {
   const warnings = [];
   let provider = null;
   let voice = null;
+  let voices = null; // diyalog: { karakterId: ses }
   let parts = null; // sahne başına: { file, seconds, words }
   let credit = null;
   const language = design.language === 'en' ? 'en' : 'tr';
@@ -136,13 +181,18 @@ async function buildAudio(script, design, audience, duration, { log = console, p
         const q = await provider.quota().catch(() => null);
         // Yalnızca önbellekte olmayan sahneler kotadan düşer
         const qRate = Math.round(tts.baseRate() * (Number(design.speechRate) || 1) * 100) / 100;
-        const chars = script.scenes.filter((s) => !isCached(s.text, voice, provider, qRate, language)).reduce((a, s) => a + cleanForSpeech(s.text, language).length, 0);
+        const dv = speakerVoices(script.scenes, voice, { provider, language, describe }).voices;
+        const chars = script.scenes.filter((s) => !isCached(s.text, (s.speaker && dv[s.speaker]) || voice, provider, qRate, language)).reduce((a, s) => a + cleanForSpeech(s.text, language).length, 0);
         if (q && q.remaining < chars) throw Object.assign(new Error(`kota yetersiz: kalan ${q.remaining}, gereken ${chars}`), { userMessage: `Seslendirme kotası yetersiz (kalan ${q.remaining}, gereken ${chars} karakter). Video sessiz üretildi.`, code: 'QUOTA' });
       }
       // Panel speech rate (0.8-1.2) multiplies the .env base rate; part of the cache key, so changes re-narrate
       const rate = Math.round(tts.baseRate() * (Number(design.speechRate) || 1) * 100) / 100;
+      // Diyalog: her sahne kendi konuşanının sesiyle (anlatıcı satırları anlatıcı sesiyle)
+      const dialog = speakerVoices(script.scenes, voice, { provider, language, describe });
+      voices = Object.keys(dialog.voices).length ? dialog.voices : null;
+      if (voices && dialog.shared) warnings.push('Seçili ses sağlayıcısında her karakter için ayrı ses yok; bazı karakterler aynı sesle konuşuyor.');
       parts = [];
-      for (const s of script.scenes) parts.push(await narrate(s.text, voice, { provider, rate, log, language }));
+      for (const s of script.scenes) parts.push(await narrate(s.text, (s.speaker && dialog.voices[s.speaker]) || voice, { provider, rate, log, language }));
       credit = (provider.credit && provider.credit()) || null;
     } catch (e) {
       log.error?.(`[ses] seslendirme yapılamadı (${provider ? provider.name : design.ttsProvider || process.env.TTS_PROVIDER || 'edge'}): ${e.message}`);
@@ -195,6 +245,7 @@ async function buildAudio(script, design, audience, duration, { log = console, p
   const audio = {
     provider: narration ? provider.name : null,
     voice: narration ? voice : null,
+    ...(narration && voices ? { voices } : {}),
     rate: timing.rate,
     narration,
     sfx,
@@ -302,4 +353,5 @@ async function status() {
   return { provider: def, providers, error, sfx: listSfx().map((x) => x.tag), quota, credit, voices };
 }
 
-module.exports = { status, isCached, parseAudioRequest, providerName, getProvider, voiceFor, cleanForSpeech, narrate, ensureSfxDir, listSfx, sfxFile, availableSfxTags, SFX_FAILED_WARNING, joinNarration, buildAudio, audioProps, mediaDuration, AUDIENCE_VOICE, TIMELINE_OPTS };
+module.exports = {
+  speakerVoices, voiceKey, status, isCached, parseAudioRequest, providerName, getProvider, voiceFor, cleanForSpeech, narrate, ensureSfxDir, listSfx, sfxFile, availableSfxTags, SFX_FAILED_WARNING, joinNarration, buildAudio, audioProps, mediaDuration, AUDIENCE_VOICE, TIMELINE_OPTS };

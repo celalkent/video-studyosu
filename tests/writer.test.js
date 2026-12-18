@@ -1,0 +1,112 @@
+// Senarist (1. aşama): hikâye güçlü modelde yazılır, 2. aşama metni değiştiremez; senarist düşerse eski yol çalışır.
+const test = require('node:test');
+const assert = require('node:assert');
+const { LOC } = require('./helpers/fixtures');
+const S = require('../src/script');
+
+const STORY = {
+  title: 'Masadaki Küçük Avcı',
+  scenes: [
+    { narration: 'Gece yarısı bir çıt sesi duyulur. Bardak yerde, kedi ise masada sizi süzüyor.', visual: 'karanlık mutfak, masa' },
+    { narration: 'Tesadüf mü? Hayır. Kediler dünyayı önce patileriyle yoklar.', visual: 'yakın plan pati' },
+    { narration: 'Masadan yuvarlanan bir kalem, onun gözünde kaçan bir avdır.', visual: 'kalem yuvarlanıyor' },
+    { narration: 'Ama işin öteki yüzü de var: her düşüşte koşarak gelen sizsiniz.', visual: 'insan koşuyor' },
+    { narration: 'Oysa bu oyunun bir kuralı var: tepki ne kadar büyükse, oyun o kadar uzar.', visual: 'kedi kuyruğunu sallar' },
+    { narration: 'Bilim insanları buna öğrenilmiş dikkat çekme davranışı diyor.', visual: 'kitaplar, not defteri' },
+    { narration: 'Çözüm basit görünür: düşen şeye sakin kalın, ona başka bir oyun verin.', visual: 'oyuncak top' },
+    { narration: 'Yani suçlu ne intikam ne kötülük; içgüdü, merak ve biraz da can sıkıntısı.', visual: 'kedi göz kırpar' },
+  ],
+};
+const planReply = (n, text = 'Bu cümle ikinci aşamanın kendi uydurduğu metindir.') => JSON.stringify({
+  title: 'Teknik başlık',
+  plan: { mood: 'merak uyandıran', palette: ['#2b2d42', '#8d99ae', '#edf2f4'], characters: ['ogretmen'], background: 'ic-mekan' },
+  scenes: Array.from({ length: n }, (_, i) => ({ seconds: 9, location: LOC(i), narration: text, motion: 'zoom-in', character_pose: 'talk' })),
+});
+const params = { topic: 'Kedi neden masadan bir şeyler düşürür?', audience: 'Herkes', duration: 45, language: 'tr' };
+const quiet = { warn() {}, info() {} };
+
+test('senarist: metin ikinci aşamada harfi harfine korunur, hazır anlatım istemde', async () => {
+  const seen = [];
+  const writerChat = async (m) => { seen.push(['writer', m]); return JSON.stringify(STORY); };
+  const chat = async (m) => { seen.push(['plan', m]); return planReply(8); };
+  const r = await S.createScript(params, { chat, writerChat, log: quiet });
+  assert.strictEqual(r.story, true);
+  assert.deepStrictEqual(r.script.scenes.map((s) => s.text), STORY.scenes.map((s) => s.narration));
+  assert.strictEqual(r.script.title, STORY.title);
+  assert.strictEqual(r.script.scenes.reduce((a, s) => a + s.seconds, 0), 45);
+  assert.match(seen[0][1][0].content, /HİKÂYE YAPISI/);
+  assert.match(seen[1][1][0].content, /editörüsün/, 'senaristten sonra editör');
+  const planSys = seen.find((x) => x[0] === 'plan')[1][0].content;
+  assert.match(planSys, /HAZIR ANLATIM/);
+  assert.match(planSys, /1\. narration: "Gece yarısı bir çıt sesi duyulur\./);
+  assert.match(planSys, /görsel: karanlık mutfak, masa/);
+});
+
+test('senarist: teknik plan farklı sayıda sahne döndürürse görsel alanlar orantılı eşlenir, anlatım korunur', async () => {
+  const warns = [];
+  const r = await S.createScript(params, { chat: async () => planReply(4), writerChat: async () => JSON.stringify(STORY), log: { warn: (m) => warns.push(m), info() {} } });
+  assert.strictEqual(r.story, true);
+  assert.deepStrictEqual(r.script.scenes.map((s) => s.text), STORY.scenes.map((s) => s.narration));
+  assert.ok(warns.some((w) => /orantılı eşlendi/.test(w)));
+  const ids = r.script.scenes.map((s) => s.location.id);
+  assert.ok(ids.every((id, i) => i === 0 || id !== ids[i - 1]), 'ardışık aynı mekân kalmaz (onarım)');
+});
+
+test('senarist: hata verirse ya da geçersiz yazarsa tek aşamalı eski yola dönülür', async () => {
+  const warns = [];
+  const log = { warn: (m) => warns.push(m), info() {} };
+  const text = 'Kediler masadaki nesneleri merakla yere iter ve sonucu izler.';
+  const r = await S.createScript(params, { chat: async () => planReply(8, text), writerChat: async () => { throw new Error('503'); }, log });
+  assert.ok(!r.story);
+  assert.strictEqual(r.script.scenes[0].text, text);
+  assert.ok(warns.some((w) => /senarist aşaması kullanılamadı/.test(w)));
+  const r2 = await S.createScript(params, { chat: async () => planReply(8, text), writerChat: async () => '{"scenes": []}', log: quiet });
+  assert.ok(!r2.story);
+});
+
+test('senarist: "scenes" yanlışlıkla "plan" içine yazılırsa tanınır', async () => {
+  const nested = JSON.parse(planReply(8));
+  nested.plan.scenes = nested.scenes;
+  delete nested.scenes;
+  const r = await S.createScript(params, { chat: async () => JSON.stringify(nested), writerChat: async () => JSON.stringify(STORY), log: quiet });
+  assert.strictEqual(r.story, true);
+  assert.strictEqual(r.script.scenes.length, 8);
+  assert.strictEqual(r.script.plan.scenes, undefined);
+});
+
+test('senarist: editör aşaması düzeltir; editör bozuk yanıt verirse taslak kalır', async () => {
+  const fixed = { ...STORY, scenes: STORY.scenes.map((s, i) => (i === 2 ? { ...s, narration: 'Masadan yuvarlanan bir kalem, onun gözünde kaçmaya çalışan bir avdır.' } : s)) };
+  let calls = 0;
+  const writerChat = async (m) => { calls++; return JSON.stringify(/editörüsün/.test(m[0].content) ? fixed : STORY); };
+  const r = await S.createScript(params, { chat: async () => planReply(8), writerChat, log: quiet });
+  assert.strictEqual(calls, 2);
+  assert.strictEqual(r.script.scenes[2].text, fixed.scenes[2].narration);
+  const keep = await S.createScript(params, { chat: async () => planReply(8), writerChat: async (m) => (/editörüsün/.test(m[0].content) ? JSON.stringify({ scenes: STORY.scenes.slice(0, 7) }) : JSON.stringify(STORY)), log: quiet });
+  assert.deepStrictEqual(keep.script.scenes.map((s) => s.text), STORY.scenes.map((s) => s.narration), 'sahne sayısı değişirse taslak kalır');
+});
+
+test('diyalog: konuşan korunur, bilinmeyen konuşan anlatıcı olur, konuşan karakter plana eklenir', async () => {
+  const story = { title: 'Masa', scenes: STORY.scenes.map((s, i) => ({ ...s, speaker: ['anlatici', 'cocuk', 'ogretmen', 'uzayli'][i % 4], narration: i === 1 ? `Çocuk: "${s.narration}"` : s.narration })) };
+  let sys = '';
+  const writerChat = async (m) => { if (!sys) sys = m[0].content; return JSON.stringify(story); };
+  const r = await S.createScript({ ...params, dialogue: true, sceneCount: 8 }, { chat: async () => planReply(8), writerChat, log: quiet });
+  assert.match(sys, /DİYALOG MODU/);
+  assert.strictEqual(r.story, true);
+  assert.deepStrictEqual(r.script.scenes.map((s) => s.speaker).slice(0, 4), ['anlatici', 'cocuk', 'ogretmen', 'anlatici']);
+  assert.strictEqual(r.script.scenes[1].text, STORY.scenes[1].narration, 'replikteki "Ad:" ve tırnak atılır');
+  assert.deepStrictEqual(r.script.plan.characters, ['cocuk', 'ogretmen'], 'ekranda yalnızca konuşanlar');
+});
+
+test('diyalog: hiç karakter repliği yoksa reddedilir', () => {
+  assert.throws(() => S.validateStory({ scenes: STORY.scenes.map((s) => ({ ...s, speaker: 'anlatici' })) }, { duration: 45, sceneCount: 8, speakers: ['cocuk'] }), /karakter repliği yok/);
+});
+
+test('validateStory: markdown temizlenir, uzunluk ve sahne sayısı denetlenir', () => {
+  const ok = S.validateStory({ title: '**Başlık**', scenes: STORY.scenes.map((s) => ({ ...s, narration: `**${s.narration}**` })) }, { duration: 45 }).story;
+  assert.strictEqual(ok.title, 'Başlık');
+  assert.ok(!ok.scenes[0].narration.includes('*'));
+  assert.throws(() => S.validateStory({ scenes: STORY.scenes.slice(0, 2) }, { duration: 45 }), /sahne sayısı/);
+  assert.strictEqual(S.validateStory(STORY, { duration: 45 }).story.scenes.length, 8);
+  const long = { scenes: STORY.scenes.map((s) => ({ narration: `${s.narration} ${'çok uzun bir ek cümle daha burada yer alıyor.'.repeat(4)}` })) };
+  assert.throws(() => S.validateStory(long, { duration: 45 }), /çok uzun/);
+});

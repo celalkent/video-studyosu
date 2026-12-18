@@ -701,7 +701,9 @@
     "sfxReady": "{n} efekt hazır: {list}",
     "sfxEmpty": "assets/sfx klasörü boş. Efekt eklemek için README'ye bakın.",
     "musicNote": "Arka plan müziği bu sürümde yok. Efektler anlatımın altında yaklaşık −18 dB seviyesinde çalar.",
-    "quota": "Kalan karakter kotası: {n}"
+    "quota": "Kalan karakter kotası: {n}",
+    "dialogue": "Diyalog (karakterler konuşsun)",
+    "dialogueNote": "Anlatıcıya ek olarak karakterler birbiriyle kendi sesleriyle konuşur; konuşan karakterin ağzı oynar. Senaryoyu güçlü senarist modeli yazar."
   },
   "summary": {
     "notSelected": "Seçilmedi",
@@ -714,7 +716,8 @@
     "briefAdded": "Anlatılacak noktalar eklendi",
     "sfxOn": "Ses efektleri açık",
     "sfxOff": "Ses efektleri kapalı",
-    "editAria": "{label} düzenle"
+    "editAria": "{label} düzenle",
+    "dialogueOn": "diyalog"
   },
   "progress": {
     "eyebrow": "Üretim",

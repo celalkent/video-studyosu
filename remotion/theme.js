@@ -141,6 +141,8 @@ function normalizeDesign(design, audience) {
     // Ses (görüntüyü etkilemez)
     narration: bool(d.narration, true),
     sfx: bool(d.sfx, true),
+    // Diyalog: karakterler kendi sesleriyle konuşur (senarist aşaması gerekir); varsayılan kapalı
+    dialogue: bool(d.dialogue, false),
     voice: ['kadin', 'erkek'].includes(d.voice) ? d.voice : 'otomatik',
     // Panelin "Ses" adımı: hangi kitlenin sesi (boş = videonun kitlesi) ve ses sağlayıcısı (boş = .env'deki TTS_PROVIDER)
     voiceProfile: ['Çocuk', 'Genç', 'Yetişkin', 'Herkes'].includes(d.voiceProfile) ? d.voiceProfile : null,

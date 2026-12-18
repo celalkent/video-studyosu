@@ -6,6 +6,7 @@ import { DepthLayer, useEngine } from './ParallaxCamera';
 import { gurl } from './shading';
 import { HAND_POSES, RIGGED, clampTo, handPoseFor, rigFor } from './rig';
 import { blinkAt, blinkSchedule, breathScale, mouthOpen, springGate, sway } from './motion';
+import { speakerIndex } from '../speaker';
 
 // CharacterRenderer: the cast of one scene inside the 2.5D stage. Same casting rules as the classic Scene
 // (speaker per scene, mouth from the narration, poses, sizes, flips), but:
@@ -88,7 +89,7 @@ export const CastLayer = ({ scene, index, design, layout, cast, opacity, speechF
     const open = mouthOpen({ env: voice.env, videoFrame: frame + from, fps, leadFrames: voice.leadFrames, rate: voice.rate, speaking: inSpeech });
     mouth = { open, round: open > 0.08 && textMouth.round, talking: inSpeech };
   }
-  const speaker = index % cast.length;
+  const speaker = speakerIndex(scene, index, cast); // -1: narrator line, every mouth closed
   const xs = castPositions(cast.length, L.castSpread);
   const crowd = cast.length >= 4 ? 0.72 : cast.length === 3 ? 0.84 : cast.length === 2 ? 0.92 : 1;
   const enter = index === 0 ? spring({ frame: frame - 2, fps, config: { damping: 18, stiffness: 80 } }) : 1;

@@ -149,6 +149,17 @@ export function VoiceStudio({ values, update, embedded = false }) {
         </motion.div>
       )}
 
+      {values.narration && values.engine !== 'blender' && (
+        <section className="rounded-2xl border border-line bg-surface p-5">
+          <Switch
+            label={t('voiceStep.dialogue')}
+            description={t('voiceStep.dialogueNote')}
+            checked={!!values.dialogue}
+            onChange={(dialogue) => update({ dialogue })}
+          />
+        </section>
+      )}
+
       <section className="rounded-2xl border border-line bg-surface p-5">
         <Switch
           label={t('voiceStep.sfx')}

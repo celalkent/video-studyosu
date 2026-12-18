@@ -2,6 +2,7 @@ import React from 'react';
 import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { castPositions } from '../layout';
 import { Character, SIZE, mouthFor } from './Characters';
+import { speakerIndex } from '../speaker';
 
 // Illustration layer of one scene: the plan's characters. This is the only layer that changes per scene.
 // Background, vignette, grain and subtitle live outside (EduVideo) and stay for the whole video.
@@ -14,7 +15,7 @@ export const Scene = ({ scene, index, design, layout, cast, opacity, speechFrom,
   const L = layout;
   if (!design.characters || cast.length === 0) return null;
   const mouth = mouthFor(scene.text, frame - speechFrom, talkFrames);
-  const speaker = index % cast.length;
+  const speaker = speakerIndex(scene, index, cast);
   const xs = castPositions(cast.length, L.castSpread);
   const crowd = cast.length >= 4 ? 0.72 : cast.length === 3 ? 0.84 : cast.length === 2 ? 0.92 : 1;
   const enter = index === 0 ? spring({ frame: frame - 2, fps, config: { damping: 18, stiffness: 80 } }) : 1;

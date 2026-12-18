@@ -701,7 +701,9 @@
     "sfxReady": "{n} effects ready: {list}",
     "sfxEmpty": "The assets/sfx folder is empty. See the README to add effects.",
     "musicNote": "There is no background music in this version. Effects play about −18 dB under the narration.",
-    "quota": "Remaining character quota: {n}"
+    "quota": "Remaining character quota: {n}",
+    "dialogue": "Dialogue (characters talk)",
+    "dialogueNote": "Besides the narrator, the characters talk to each other in their own voices; the speaker's mouth moves. The script is written by the stronger writer model."
   },
   "summary": {
     "notSelected": "Not selected",
@@ -714,7 +716,8 @@
     "briefAdded": "Points to cover added",
     "sfxOn": "Sound effects on",
     "sfxOff": "Sound effects off",
-    "editAria": "Edit {label}"
+    "editAria": "Edit {label}",
+    "dialogueOn": "dialogue"
   },
   "progress": {
     "eyebrow": "Production",

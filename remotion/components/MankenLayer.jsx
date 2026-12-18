@@ -3,6 +3,7 @@ import { AbsoluteFill, Img, Sequence, useCurrentFrame, useVideoConfig } from 're
 import { castPositions } from '../engine/castLayout';
 import { mouthOpen } from '../engine/motion';
 import { mouthFor } from './Characters';
+import { speakerIndex } from '../speaker';
 
 // Mankenler (kullanıcının yüklediği karakter görselleri) için 2B katman.
 // - Durağan görsel; yalnızca hafif nefes alma (dikey ölçek), hafif sallanma (alt ortadan dönme) ve sahne boyunca
@@ -60,7 +61,7 @@ export const MankenLayer = ({ mankens, scenes, timing, opacities, xfadeFrames, l
         const items = ((scenes[i] && scenes[i].manken) || []).filter((m) => mankens.byId[m.id] && mankens.byId[m.id].poses[m.pose])
           .sort((a, b) => mankens.order.indexOf(a.id) - mankens.order.indexOf(b.id));
         const xs = castPositions(items.length, layout.castSpread);
-        const speaker = items.length ? i % items.length : -1;
+        const speaker = speakerIndex(scenes[i], i, items.map((m) => m.id));
         const speechFrom = Math.round(sc.speechStart * fps) - sc.startFrame;
         const talkFrames = Math.max(1, Math.round((sc.speechEnd - sc.speechStart) * fps));
         const talking = (f) => mankenMouth({ text: scenes[i] && scenes[i].text, frame: f, speechFrom, talkFrames, voice, videoFrame: f + sc.startFrame, fps });

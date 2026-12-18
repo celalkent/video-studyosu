@@ -31,6 +31,8 @@ const revisionLimit = () => Math.max(1, Number(process.env.REVISION_LIMIT) || 10
 
 function createApp(deps = {}) {
   const chat = deps.chat; // testlerde sahte LLM verilebilir
+  // Senarist (güçlü model, 1. aşama): testlerde yalnızca açıkça verilirse; gerçekte .env SCRIPT_WRITER=off ile kapanır
+  const writerChatFor = () => (deps.writerChat !== undefined ? deps.writerChat : deps.chat ? null : scriptLib.writerEnabled() ? scriptLib.writerChat : null);
   const renderVideo = deps.renderVideo || render.renderVideo;
   const buildAudio = deps.buildAudio || audioLib.buildAudio; // testlerde sahte ses verilebilir
   const renderStill = deps.renderStill || render.renderSceneStill; // storyboard küçük resimleri
@@ -364,7 +366,8 @@ function createApp(deps = {}) {
         script: rawScript, design, audience: project.audience, duration: project.duration, buildAudio,
         targetWords: (d) => scriptLib.targetWords(d, design.language),
         shorten: (s, o) => { checkCancel(job); return scriptLib.shortenNarration(s, { ...o, language: design.language, audience: project.audience, topic: project.topic }, { chat }); },
-        audioOpts: { onStage: (s) => { if (!job.cancelRequested) job.status = s; } },
+        // Diyalog: seçilen mankenlerin sesi tarifinden seçilir (kadın/erkek/çocuk)
+        audioOpts: { onStage: (s) => { if (!job.cancelRequested) job.status = s; }, describe: Object.fromEntries((project.characters || []).map((c) => [c.id, `${c.name || ''} ${c.description || ''}`.trim()])) },
       });
       const built = fit.built;
       if (fit.steps.length > 1) console.log(`[ses] süre denetimi: ${JSON.stringify(fit.steps)}`);
@@ -503,7 +506,7 @@ function createApp(deps = {}) {
     // Tasarım seçenekleri panelden gelir; "Çocuk" kitlesinde sinematik stil, açıklama satırı ve arayüz detayları kapanır.
     const design = scriptLib.normalizeDesign(
       { ...(custom ? fromProfile : {}), style: profile ? fromProfile.style : body?.style, quality: body?.quality, language: body?.language, format: body?.format, secondLine: body?.secondLine === true, uiDetails: body?.uiDetails === true,
-        narration: body?.narration !== false, sfx: body?.sfx !== false, voiceProfile: body?.voiceProfile, voice: body?.voice, ttsProvider: body?.ttsProvider, speechRate: body?.speechRate,
+        narration: body?.narration !== false, sfx: body?.sfx !== false, dialogue: body?.dialogue === true, voiceProfile: body?.voiceProfile, voice: body?.voice, ttsProvider: body?.ttsProvider, speechRate: body?.speechRate,
         engine: body?.engine },
       audience,
     );
@@ -539,7 +542,7 @@ function createApp(deps = {}) {
     const job = newJob(user, projectId);
     const summary = custom ? styles.promptSummary(profile) : null;
     runJob(job, async () => {
-      const r = await scriptLib.createScript({ topic, brief, audience, duration, style: design.style, format: design.format, styleProfile: summary, language: design.language, sceneCount, characters: cast.length ? chars.promptCast(cast) : null, wantedProps: wantedProps.length ? wantedProps : null }, { chat });
+      const r = await scriptLib.createScript({ topic, brief, audience, duration, style: design.style, format: design.format, styleProfile: summary, language: design.language, dialogue: design.dialogue, sceneCount, characters: cast.length ? chars.promptCast(cast) : null, wantedProps: wantedProps.length ? wantedProps : null }, { chat, writerChat: writerChatFor() });
       if (summary) r.script.plan = { ...r.script.plan, palette: summary.palette.slice(0, 5) }; // tasarım planı profilin paletinden
       return r;
     }, project);

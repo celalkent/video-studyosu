@@ -17,7 +17,7 @@ export function summaryRows(v, defaultProvider = null) {
     { step: 2, icon: Palette, label: t('stepNav.style'), value: style },
     { step: 3, icon: RectangleHorizontal, label: t('step.format'), value: FORMATS.find((f) => f.value === v.format)?.label },
     { step: 4, icon: Clock, label: t('step.duration'), value: t('durationStep.nSeconds', { n: v.duration }), extra: t('durationStep.approxScenes', { n: sceneCount(v.duration) }) },
-    { step: 5, icon: Mic2, label: t('voiceStep.narration'), value: voice, extra: v.sfx ? t('summary.sfxOn') : t('summary.sfxOff') },
+    { step: 5, icon: Mic2, label: t('voiceStep.narration'), value: voice, extra: `${v.sfx ? t('summary.sfxOn') : t('summary.sfxOff')}${v.dialogue && v.narration ? ` · ${t('summary.dialogueOn')}` : ''}` },
   ];
 }
 

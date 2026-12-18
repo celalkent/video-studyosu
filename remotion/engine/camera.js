@@ -7,6 +7,7 @@
 const { interpolate, spring, Easing } = require('remotion');
 const { castPositions } = require('./castLayout');
 const { ZC } = require('./projection');
+const { focusIndex } = require('../speaker');
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
@@ -88,7 +89,7 @@ function planShots(scenes, timing, { cast = [], layout, preset, speed = 1 }) {
   const a = (preset ? preset.camera : 0.6) * (layout.vertical ? 0.85 : 1) * k;
   return timing.scenes.map((sc, i) => {
     const pick = chooseShot(scenes[i], i, n);
-    const speaker = cast.length ? i % cast.length : -1;
+    const speaker = focusIndex(scenes[i], i, cast);
     const off = speaker >= 0 ? (xs[speaker] - 0.5) * layout.width : 0;
     return {
       ...pick,
@@ -140,9 +141,10 @@ function entranceAt(frame, d, fps, preset, u = 1) {
 // (slightly smaller, higher on the ground plane). Evaluated on the absolute frame so the two casts that overlap
 // in a crossfade stand in exactly the same places.
 const STAGGER = [0, 0.1, 0.05, 0.14];
-function stagingAt(frame, timing, castCount, fps) {
+// focus: optional character index in focus per scene (dialogue speaker); default: turns
+function stagingAt(frame, timing, castCount, fps, focus = null) {
   if (castCount <= 0) return [];
-  const depthFor = (i, j) => (castCount === 1 ? ZC : j === i % castCount ? ZC - 0.1 : ZC + 0.12 + STAGGER[j % 4]);
+  const depthFor = (i, j) => (castCount === 1 ? ZC : j === (focus && focus[i] >= 0 ? focus[i] : i % castCount) ? ZC - 0.1 : ZC + 0.12 + STAGGER[j % 4]);
   let i = 0;
   for (let k = 0; k < timing.scenes.length; k++) if (frame >= timing.scenes[k].startFrame) i = k;
   const local = frame - timing.scenes[i].startFrame;
