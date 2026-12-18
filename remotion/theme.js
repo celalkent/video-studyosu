@@ -156,6 +156,8 @@ function normalizeDesign(design, audience) {
     dialogue: bool(d.dialogue, false),
     // Anlatım şablonu (src/templates.js); sunucu bilinmeyen şablonu zaten 'klasik'e çevirir
     template: typeof d.template === 'string' && /^[a-z][a-z0-9-]{1,30}$/.test(d.template) ? d.template : 'klasik',
+    // Görünüm paketi (yalnız bilinen paketler; yoksa null = plan renkleri, eski davranış)
+    pack: typeof d.pack === 'string' && Object.prototype.hasOwnProperty.call(PACKS, d.pack) ? d.pack : null,
     // Otomatik görsel + ses efektleri (remotion/effects.js LEVELS); alan yoksa kapalı (eski videolar değişmez)
     effects: ['off', 'az', 'normal', 'cok'].includes(d.effects) ? d.effects : 'off',
     voice: ['kadin', 'erkek'].includes(d.voice) ? d.voice : 'otomatik',
@@ -277,14 +279,31 @@ function buildTheme(plan, style, audience) {
   };
 }
 
-// Video tarafı: normalize edilmiş tasarım + plandan üretilen renkler
+// Görünüm paketleri (anlatım şablonu, docs/belgesel-plani.md Aşama 3): senarist konuya göre seçer (adaptation.theme).
+// Paket plan renklerinin yerine kendi paletini, ışık ayarlarını ve bir doku katmanını (Atmosphere/PackTexture) getirir.
+// Mekânlar ve karakterler aynı kalır; yalnızca renk, ışık ve doku değişir.
+const PACKS = {
+  noir: { palette: ['#3a3029', '#c9a45c', '#6e5a48', '#e6d8bd'], grain: 0.5, vignette: 0.8, darkness: 0.22, texture: 'sepia', grade: [{ color: '#7a5634', blend: 'color', opacity: 0.5 }, { color: '#1a120c', blend: 'multiply', opacity: 0.18 }] },
+  arsiv: { palette: ['#c9a874', '#7a4f2c', '#f1e3c4', '#4a3424'], grain: 0.3, vignette: 0.5, darkness: 0.05, texture: 'paper', grade: [{ color: '#a8743c', blend: 'color', opacity: 0.32 }, { color: '#f0dcae', blend: 'multiply', opacity: 0.4 }] },
+  kozmik: { palette: ['#1c1a4a', '#f2c14e', '#7b5cd6', '#3b6fd8'], grain: 0.15, vignette: 0.65, darkness: 0.12, texture: 'stars', grade: [{ color: '#2a1f7a', blend: 'color', opacity: 0.38 }, { color: '#0b0a2a', blend: 'multiply', opacity: 0.35 }] },
+  laboratuvar: { palette: ['#dce9f2', '#2f80c8', '#1f3b57', '#7fd1c7'], grain: 0, vignette: 0.15, darkness: 0, texture: 'grid', grade: [{ color: '#7fc4e8', blend: 'soft-light', opacity: 0.45 }, { color: '#e8f4fa', blend: 'screen', opacity: 0.12 }] },
+  doga: { palette: ['#9ccf7a', '#f2b544', '#4f8a3a', '#fff3d6'], grain: 0.08, vignette: 0.3, darkness: 0, texture: 'light', grade: [{ color: '#7fbf4a', blend: 'soft-light', opacity: 0.45 }, { color: '#ffd98a', blend: 'soft-light', opacity: 0.3 }] },
+};
+const PACK_IDS = Object.keys(PACKS);
+// Doku katmanı renkleri (Atmosphere/PackTexture): bileşenlerde sabit renk kodu olmaz
+const TEXTURE_COLORS = { stain: 'rgba(120,80,40,0.17)', star: '#ffffff', sunlight: '#fff2c4' };
+
+// Video tarafı: normalize edilmiş tasarım + plandan üretilen renkler (paket varsa paketin renkleri ve ışığı)
 function resolveDesign(design, audience, plan) {
   const n = normalizeDesign(design, audience);
-  return { ...n, theme: { ...THEMES[n.style], palette: buildTheme(plan, n.style, audience) } };
+  const pack = n.pack && PACKS[n.pack];
+  if (!pack) return { ...n, theme: { ...THEMES[n.style], palette: buildTheme(plan, n.style, audience) } };
+  const lit = { ...n, grain: Math.max(n.grain, pack.grain), vignette: Math.max(n.vignette, pack.vignette), darkness: Math.max(n.darkness, pack.darkness), texture: pack.texture, grade: pack.grade, textureColors: TEXTURE_COLORS };
+  return { ...lit, theme: { ...THEMES[n.style], palette: buildTheme({ ...(plan || {}), palette: pack.palette }, n.style, audience) } };
 }
 
 module.exports = {
-  FONT_FAMILY, THEMES, DESIGN_KEYS, DETAIL, QUALITY_VALUES, LANGUAGES, MOOD_PALETTES, normalizeDesign, resolveDesign, buildTheme,
+  FONT_FAMILY, THEMES, PACKS, PACK_IDS, DESIGN_KEYS, DETAIL, QUALITY_VALUES, LANGUAGES, MOOD_PALETTES, normalizeDesign, resolveDesign, buildTheme,
   FX_COLORS, contrast, luminance, mix, alpha, normHex, hexToHsl, hslToHex, withL, moodKey,
   MOTION_SPEED, clampMotionSpeed, motionFactor,
 };

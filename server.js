@@ -310,7 +310,9 @@ function createApp(deps = {}) {
       const { design: newDesign, scope, attempts, locationFix, sentenceCheck } = made;
       let rawScript = made.script;
       checkCancel(job);
-      const design = newDesign || project.design;
+      // Şablon uyarlaması görünüm paketini seçtiyse tasarıma işlenir (kullanıcı başka paket seçtiyse o kalır)
+      const design0 = newDesign || project.design;
+      const design = rawScript.adaptation && rawScript.adaptation.theme && !(design0 && design0.pack) ? { ...design0, pack: rawScript.adaptation.theme } : design0;
       // Yazım/anlam denetimi (İş 16): seslendirmeden önce en fazla 1 yapay zekâ çağrısı; hata üretimi durdurmaz.
       let reviewWarnings = [];
       const propWarnings = [];

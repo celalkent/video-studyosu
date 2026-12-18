@@ -65,12 +65,15 @@ Referansın logosu, karakteri ve birebir tasarımı kopyalanmaz.
   Flor de la Mar 1511, Kehribar Oda 1941), ders "ZAMAN"; `out/admin/c2e5c7d2555b`, kalite ok.
 - Çizim henüz yok: grafikler ve tema paketleri Aşama 3-4'te ekrana gelecek.
 
-## Aşama 3: Tema paketleri (2B) — orta
+## Aşama 3: Tema paketleri — BİTTİ (2026-12-19)
 
-Her paket: palet, yazı tipi (açık lisanslı), doku (gren/kâğıt/yıldız), ışık, grafiklerin görünümü.
-İlk paketler: **noir** (sepya, daktilo, lamba ışığı), **arşiv** (parşömen, mürekkep), **kozmik** (lacivert, yıldız),
-**laboratuvar** (açık, teknik çizim), **doğa** (yeşil-toprak). Tarih/yer altyazısı ve kayıt çerçevesi pakete uyar.
-Test: tasarım testleri (renkler theme.js'te), paket başına kontrol karesi.
+- `remotion/theme.js` PACKS: noir, arsiv, kozmik, laboratuvar, doga. Her paket: palet (kıyafet, altyazı plakası),
+  ışık (gren, vinyet, karartma), tam ekran renk derecelendirmesi (`grade`) ve doku (`Atmosphere/PackTexture`:
+  kâğıt lekesi, yanıp sönen yıldızlar, ızgara, güneş ışığı).
+- `design.pack`: sunucu senaristin `adaptation.theme` seçimini tasarıma yazar (kullanıcı başka paket seçtiyse o kalır).
+  Paket yoksa eski görünüm aynen kalır.
+- Kontrol: kayıp hazineler videosundan 2 kare × 6 görünüm karşılaştırıldı; paketler ilk bakışta ayırt ediliyor.
+- Eksik: mekân çizimleri paketten bağımsız (yalnız derecelendirme ile renklenir); konuya özel set/kıyafet Aşama 5.
 
 ## Aşama 4: Grafik ekranlar — orta
 

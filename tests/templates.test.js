@@ -101,3 +101,18 @@ test('uyarlama: uzun metin kelime sınırında kısaltılır', () => {
   const c = T.cleanSceneTemplate({ caption: { place: 'Katerina Sarayı, Leningrad yakınlarındaki Puşkin' } });
   assert.strictEqual(c.caption.place, 'Katerina Sarayı, Leningrad');
 });
+
+test('görünüm paketi: tasarımda saklanır, paletin ve ışığın yerine geçer; paket yoksa eski davranış', () => {
+  const { resolveDesign, PACK_IDS } = require('../remotion/theme');
+  const plan = { palette: ['#ff0000', '#00ff00', '#0000ff'] };
+  assert.deepStrictEqual(PACK_IDS, T.THEME_IDS, 'senaristin seçebileceği paketlerin hepsi çizilebilir');
+  assert.strictEqual(normalizeDesign({ pack: 'pembe' }).pack, null);
+  const old = resolveDesign({}, 'Herkes', plan);
+  assert.strictEqual(old.texture, undefined);
+  for (const id of PACK_IDS) {
+    const d = resolveDesign({ pack: id }, 'Herkes', plan);
+    assert.ok(d.texture, id);
+    assert.notStrictEqual(d.theme.palette.bg, old.theme.palette.bg, `${id} kendi paletini kullanır`);
+  }
+  assert.ok(resolveDesign({ pack: 'noir' }, 'Herkes', plan).grain >= 0.5);
+});

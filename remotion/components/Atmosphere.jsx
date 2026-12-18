@@ -111,10 +111,47 @@ export const ToneLayer = ({ color, amount }) => (amount > 0 ? <AbsoluteFill data
 
 // Tüm atmosfer katmanları (mekânın üstünde); yoğunluk 0 ise ilgili katman kapalıdır.
 // Sıra: piksel deseni (mekânın dokusu) → vinyet → grain; altyazı bunların üstünde (EduVideo).
+// Görünüm paketi dokusu (remotion/theme.js PACKS): ekranın tamamına hafif bir katman. Deterministik (render tekrarlanabilir).
+const STARS = Array.from({ length: 90 }, (_, i) => {
+  const r = (k) => { const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+  return { x: r(1) * 100, y: r(2) * 100, s: 0.6 + r(3) * 1.8, ph: r(4) * Math.PI * 2 };
+});
+export const PackTexture = ({ texture, palette: p, colors: c }) => {
+  const frame = useCurrentFrame();
+  const { width, height } = useVideoConfig();
+  if (texture === 'sepia') return null; // noir: yalnız renk derecelendirmesi + gren
+  if (texture === 'paper') {
+    return (
+      <>
+        <AbsoluteFill style={{ pointerEvents: 'none', background: `radial-gradient(ellipse at 20% 15%, ${c.stain}, transparent 40%), radial-gradient(ellipse at 85% 80%, ${c.stain}, transparent 45%)` }} />
+      </>
+    );
+  }
+  if (texture === 'stars') {
+    return (
+      <AbsoluteFill style={{ pointerEvents: 'none', mixBlendMode: 'screen' }}>
+        <svg width={width} height={height} viewBox="0 0 100 100" preserveAspectRatio="none">
+          {STARS.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={(s.s * 160) / Math.max(width, height)} fill={c.star} opacity={0.45 + 0.45 * (0.5 + 0.5 * Math.sin(frame / 18 + s.ph))} />)}
+        </svg>
+      </AbsoluteFill>
+    );
+  }
+  if (texture === 'grid') {
+    const g = Math.round(Math.min(width, height) / 18);
+    return <AbsoluteFill style={{ pointerEvents: 'none', opacity: 0.16, backgroundImage: `linear-gradient(${p.line} 1px, transparent 1px), linear-gradient(90deg, ${p.line} 1px, transparent 1px)`, backgroundSize: `${g}px ${g}px` }} />;
+  }
+  if (texture === 'light') {
+    return <AbsoluteFill style={{ pointerEvents: 'none', mixBlendMode: 'screen', opacity: 0.22 + 0.04 * Math.sin(frame / 40), background: `radial-gradient(ellipse at 15% 0%, ${c.sunlight}, transparent 55%)` }} />;
+  }
+  return null;
+};
+
 export const Atmosphere = ({ design }) => {
   const p = design.theme.palette;
   return (
     <>
+      {(design.grade || []).map((g, i) => <AbsoluteFill key={`grade-${i}`} style={{ pointerEvents: 'none', background: g.color, mixBlendMode: g.blend, opacity: g.opacity }} />)}
+      {design.texture ? <PackTexture texture={design.texture} palette={p} colors={design.textureColors} /> : null}
       {design.grain > 0 ? <GrainDefs /> : null}
       <PixelOverlay intensity={design.pixel} color={p.black} />
       <Vignette intensity={design.vignette} color={p.black} />
