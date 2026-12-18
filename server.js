@@ -312,7 +312,8 @@ function createApp(deps = {}) {
       // Yazım/anlam denetimi (İş 16): seslendirmeden önce en fazla 1 yapay zekâ çağrısı; hata üretimi durdurmaz.
       let reviewWarnings = [];
       const propWarnings = [];
-      if (!scope) { // yalnızca yeni senaryo; düzeltme/storyboard/ses işlerinde metin zaten kullanıcıdan ya da önceki denetimden geçmiştir
+      // Senaristin metni kendi editöründen geçti: bu denetim onun üslubunu düzleştiriyordu, uygulanmaz
+      if (!scope && !made.story) { // yalnızca yeni senaryo; düzeltme/storyboard/ses işlerinde metin zaten kullanıcıdan ya da önceki denetimden geçmiştir
         try {
           const rv = await reviewNarration(rawScript, { chat, language: design.language, topic: project.topic, brief: project.brief });
           rawScript = rv.script; reviewWarnings = rv.warnings;

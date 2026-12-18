@@ -458,7 +458,8 @@ function validateScene(sc, i, audience, { requireLocation = false } = {}) {
   const raw = typeof sc.narration === 'string' && sc.narration.trim() ? sc.narration : sc.text;
   if (typeof raw !== 'string' || !raw.trim()) throw new Error(`${where}: "narration" eksik`);
   const text = raw.trim().replace(/\s+/g, ' ');
-  if (!isFullSentence(text)) throw new Error(`${where}: "narration" tam bir cümle değil ("${text.slice(0, 60)}"); en az ${MIN_SENTENCE_WORDS} kelimelik, noktalama ile biten bir cümle yaz`);
+  // Senaristin metni bilerek kısa vurgu cümleleri içerebilir ("Uzayda ses yoktur."): en az kelime kuralı ona uygulanmaz
+  if (!sc._story && !isFullSentence(text)) throw new Error(`${where}: "narration" tam bir cümle değil ("${text.slice(0, 60)}"); en az ${MIN_SENTENCE_WORDS} kelimelik, noktalama ile biten bir cümle yaz`);
   const out = {
     seconds,
     text,
@@ -883,7 +884,7 @@ function writerPrompt({ audience, duration, language = 'tr', sceneCount, charact
 }
 
 const cleanProse = (s) => String(s || '').replace(/\*\*?|__|#+\s/g, '').replace(/\s+/g, ' ').trim();
-function validateStory(o, { duration, language = 'tr', sceneCount, speakers = null } = {}) {
+function validateStory(o, { duration, language = 'tr', sceneCount, speakers = null, minRatio = 0.7 } = {}) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.scenes)) throw new Error('"scenes" listesi yok');
   const n = sceneCount || (speakers ? dialogueSceneCount(duration) : sceneCountFor(duration));
   // Diyalog: konuşan yalnızca anlatıcı ya da izinli bir karakter; replik başındaki "Ad:" ve tırnaklar atılır
@@ -907,40 +908,74 @@ function validateStory(o, { duration, language = 'tr', sceneCount, speakers = nu
   const total = scenes.reduce((a, s) => a + wordCount(s.narration), 0);
   const tw = targetWords(duration, language) || Math.round(2.3 * duration * 0.9);
   if (total > tw * 1.35) throw new Error(`metin çok uzun: ${total} kelime, hedef yaklaşık ${tw}`);
-  if (total < tw * 0.7) throw new Error(`metin çok kısa: ${total} kelime, hedef yaklaşık ${tw}; sahneleri ayrıntı ve örnekle genişlet`);
+  if (total < tw * minRatio) throw new Error(`metin çok kısa: ${total} kelime, hedef yaklaşık ${tw}; sahneleri ayrıntı ve örnekle genişlet`);
   return { story: { title: cleanProse(o.title).slice(0, 120) || null, scenes } };
 }
 
 async function writeStory({ topic, brief, audience, duration, language, sceneCount, characters, style, dialogue = false }, opts = {}) {
   const msgs = [{ role: 'system', content: writerPrompt({ audience, duration, language, sceneCount, characters, style, dialogue }) }, { role: 'user', content: topicText(topic, brief) }];
   const speakers = dialogue ? speakerOptions(characters).map((s) => s.id) : null;
-  const r = await requestJson(msgs, (o) => validateStory(o, { duration, language, sceneCount, speakers }), { ...opts, maxAttempts: 2 });
+  // Kısa kalan ama geçerli metin saklanır: uzatma denemeleri de kısa kalırsa zayıf modele dönmek yerine o kullanılır
+  // (süre denetimi sahneleri uzatır); iyi bir kısa metin, zayıf modelin metninden iyidir.
+  let short = null;
+  let r;
+  try {
+    r = await requestJson(msgs, (o) => {
+      try { return validateStory(o, { duration, language, sceneCount, speakers }); } catch (e) {
+        if (/çok kısa/.test(e.message)) { try { short = validateStory(o, { duration, language, sceneCount, speakers, minRatio: 0.4 }); } catch { /* başka sorun */ } }
+        throw e;
+      }
+    }, { ...opts, maxAttempts: 2 });
+  } catch (e) {
+    if (!short) throw e;
+    opts.log?.warn?.(`[senaryo] senarist metni hedeften kısa kaldı (${short.story.scenes.reduce((a, s) => a + wordCount(s.narration), 0)} kelime), yine de kullanılıyor`);
+    r = short;
+  }
   opts.log?.info?.(`[senaryo] senarist: ${r.story.scenes.length} sahne, ${r.story.scenes.reduce((a, s) => a + wordCount(s.narration), 0)} kelime`);
   // Editör: aynı model taslağı okur; bilgi hatası, dil pürüzü ve kopukluk düzeltilir. Olmazsa taslak kalır.
+  // Taslak kısaysa editör genişletir; hâlâ kısa kalırsa bir tur daha (en fazla 2 tur).
+  let cur = r.story;
+  for (let round = 0; round < 2; round++) {
+    const next = await editStory(cur, { topic, language, audience, duration, speakers }, opts);
+    if (!next) break;
+    cur = next;
+    const tw = targetWords(duration, language) || Math.round(2.3 * duration * 0.9);
+    if (cur.scenes.reduce((a, s) => a + wordCount(s.narration), 0) >= tw * 0.8) break;
+  }
+  return cur;
+}
+
+async function editStory(draft, { topic, language, audience, duration, speakers }, opts) {
+  const r = { story: draft };
   try {
-    const ed = await requestJson(editorMessages(r.story, { topic, language, audience }), (o) => {
-      const v = validateStory(o, { duration, language, sceneCount: r.story.scenes.length, speakers });
+    const tw = targetWords(duration, language) || Math.round(2.3 * duration * 0.9);
+    const draftWords = r.story.scenes.reduce((a, s) => a + wordCount(s.narration), 0);
+    const ed = await requestJson(editorMessages(r.story, { topic, language, audience, targetWords: draftWords < tw * 0.85 ? tw : null }), (o) => {
+      // Editör taslaktan kısa yazamaz; taslak kısaysa onu genişletmesi istenir (alt sınır taslağın uzunluğu)
+      const v = validateStory(o, { duration, language, sceneCount: r.story.scenes.length, speakers, minRatio: Math.min(0.7, (draftWords / tw) * 0.95) });
       if (v.story.scenes.length !== r.story.scenes.length) throw new Error(`sahne sayısı değişmemeli (${r.story.scenes.length})`);
       // Editör konuşanları değiştiremez
       v.story.scenes.forEach((s, i) => { if (r.story.scenes[i].speaker) s.speaker = r.story.scenes[i].speaker; if (!s.emotion && r.story.scenes[i].emotion) s.emotion = r.story.scenes[i].emotion; });
       return v;
     }, { ...opts, maxAttempts: 1 });
     const changed = ed.story.scenes.filter((s, i) => s.narration !== r.story.scenes[i].narration).length;
-    opts.log?.info?.(`[senaryo] editör: ${changed} sahne düzeltildi`);
+    opts.log?.info?.(`[senaryo] editör: ${changed} sahne düzeltildi, ${ed.story.scenes.reduce((a, s) => a + wordCount(s.narration), 0)} kelime`);
     return { ...ed.story, title: ed.story.title || r.story.title, edited: changed };
   } catch (e) {
     opts.log?.warn?.(`[senaryo] editör aşaması atlandı: ${e.lastError ? e.lastError.message : e.message}`);
-    return r.story;
+    return null;
   }
 }
 
-function editorMessages(story, { topic, language = 'tr', audience }) {
+function editorMessages(story, { topic, language = 'tr', audience, targetWords: grow = null }) {
   const sys = [
     `Sen titiz bir belgesel editörüsün. Aşağıdaki ${langName(language)} kısa film anlatım taslağını yayına hazırlıyorsun. Hedef kitle: ${audience}.`,
     '- BİLGİ: her sayıyı, ölçüyü, adı ve iddiayı kontrol et; yanlışsa doğrusunu yaz, emin değilsen o ayrıntıyı genel ama doğru bir ifadeyle değiştir.',
     '- DİL: yazım, ek ve kesme işareti hatalarını, anlamsız ya da çeviri kokan ifadeleri düzelt; doğal ve akıcı yap. Yabancı ya da yarı çevrilmiş kelimeleri (ör. "instinkt", "simülasyon" yerine uygunsa "içgüdü", "prova") Türkçe karşılığıyla değiştir; her kelimeyi tek tek kontrol et.',
     '- MANTIK: sahneler birbirine bağlansın; çelişki ve kopukluk kalmasın.',
-    '- KORU: hikâye yapısını, üslubu, sahne sayısını, sahne sırasını ve yaklaşık uzunluğu koru. Gereksiz yere yeniden yazma; iyi cümleye dokunma.',
+    grow
+      ? `- UZUNLUK: taslak kısa kaldı; anlatıcı bu metni okurken video boş kalıyor. Sahne sayısını ve sırasını koruyarak her sahneyi doğru, somut ayrıntılarla genişlet: toplam yaklaşık ${grow} kelime olsun (sahne başına ortalama ${Math.round(grow / story.scenes.length)}). Üslubu ve hikâyeyi koru.`
+      : '- KORU: hikâye yapısını, üslubu, sahne sayısını, sahne sırasını ve yaklaşık uzunluğu koru. Gereksiz yere yeniden yazma; iyi cümleye dokunma.',
     '- Markdown, açıklama, not yazma.',
     '- Diyalog varsa ("speaker" alanı): konuşanları değiştirme; replikler doğal konuşma dilinde kalsın.',
     'YALNIZCA aynı şemada geçerli bir JSON döndür (varsa "speaker" ve "emotion" alanlarıyla birlikte): { "title": "...", "scenes": [ { "speaker": "...", "narration": "...", "visual": "...", "emotion": "..." } ] }',
@@ -1031,7 +1066,7 @@ async function createScriptDraft(params, opts = {}) {
     const n = story.scenes.length;
     const m = o.scenes.length;
     if (m !== n) opts.log?.warn?.(`[senaryo] teknik plan ${m} sahne döndürdü, anlatım ${n} sahne: görsel alanlar orantılı eşlendi`);
-    const scenes = story.scenes.map((st, i) => ({ ...(o.scenes[Math.min(m - 1, Math.floor((i * m) / n))] || {}), narration: st.narration, ...(st.speaker ? { speaker: st.speaker } : {}), emotion: st.emotion || undefined }));
+    const scenes = story.scenes.map((st, i) => ({ ...(o.scenes[Math.min(m - 1, Math.floor((i * m) / n))] || {}), narration: st.narration, _story: true, ...(st.speaker ? { speaker: st.speaker } : {}), emotion: st.emotion || undefined }));
     // Konuşan yerleşik karakterler planda olmalı (seçilen mankenler zaten görünür)
     const talkers = [...new Set(story.scenes.map((s) => s.speaker).filter((x) => x && x !== NARRATOR && CHARACTERS[x]))];
     // Diyalogda ekranda yalnızca konuşanlar durur (konuşmayan figür kalabalık yapar)

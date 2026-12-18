@@ -131,3 +131,20 @@ test('senarist model zinciri: ilk model düşerse sıradaki denenir ve düşen m
     if (prev === undefined) delete process.env.SCRIPT_WRITER_MODEL; else process.env.SCRIPT_WRITER_MODEL = prev;
   }
 });
+
+test('senarist: kısa kalan geçerli metin, zayıf modele dönmek yerine kullanılır', async () => {
+  const shortStory = { title: 'Kısa', scenes: STORY.scenes.map((s) => ({ ...s, narration: s.narration.split(' ').slice(0, 7).join(' ') + '.' })) };
+  let n = 0;
+  const r = await S.createScript(params, { chat: async () => planReply(8), writerChat: async () => { n++; return JSON.stringify(shortStory); }, log: quiet });
+  assert.strictEqual(r.story, true);
+  assert.ok(n >= 2, 'önce uzatma istenir');
+  assert.strictEqual(r.script.scenes[0].text, shortStory.scenes[0].narration);
+});
+
+test('senarist: kısa vurgu cümlesi (4 kelimeden az) teknik aşamada reddedilmez', async () => {
+  const story = { ...STORY, scenes: STORY.scenes.map((s, i) => (i === 0 ? { ...s, narration: 'Uzayda ses yoktur.' } : s)) };
+  const r = await S.createScript(params, { chat: async () => planReply(8), writerChat: async () => JSON.stringify(story), log: quiet });
+  assert.strictEqual(r.story, true);
+  assert.strictEqual(r.script.scenes[0].text, 'Uzayda ses yoktur.');
+  assert.ok(!('_story' in r.script.scenes[0]), 'iç işaret senaryoya yazılmaz');
+});
