@@ -14,6 +14,7 @@ const { mediaDuration, joinAudio, loudnessEnvelope } = require('../server/audio/
 const { buildTimeline, silentTimeline } = require('../remotion/timeline');
 
 const sfxLib = require('../server/audio/sfx');
+const sfxLibrary = require('../server/audio/sfxLibrary');
 const { sfxDir, listSfx, sfxFile } = sfxLib; // assets/sfx araması ve sentetik efektler: server/audio/sfx.js
 const SFX_README = `Ses efektleri klasörü
 =====================
@@ -236,7 +237,7 @@ async function buildAudio(script, design, audience, duration, { log = console, p
       const tag = sfxLib.normTag(script.scenes[i].sfx);
       if (!tag || !sfxLib.isKnownTag(tag)) continue;
       const file = await generateSfx(tag, timing.scenes[i].seconds, { log });
-      if (file) sfx.push({ scene: i, file, tag });
+      if (file) sfx.push({ scene: i, file, tag, ...(sfxLibrary.isLoop(tag) ? { loop: true } : {}) });
       else failed++;
     }
     if (failed) warnings.push(SFX_FAILED_WARNING);
@@ -250,6 +251,8 @@ async function buildAudio(script, design, audience, duration, { log = console, p
     rate: timing.rate,
     narration,
     sfx,
+    // Arka plan müziği: görünüm paketinin yatağı (kütüphanede varsa); konuşma sırasında videoda otomatik kısılır
+    music: design.music !== false && sfxLibrary.bedFile(design.pack || 'klasik') ? { file: sfxLibrary.bedFile(design.pack || 'klasik') } : null,
     credit: narration ? credit : null,
   };
   return { scenes, audio, timing, warnings, total: timing.total };
@@ -268,7 +271,8 @@ function audioProps(audio) {
   return {
     rate: audio.rate || 1,
     narration: audio.narration && fs.existsSync(audio.narration.file) ? { src: url(audio.narration.file), seconds: audio.narration.seconds, rms: audio.narration.rms || null } : null,
-    sfx: (audio.sfx || []).filter((x) => fs.existsSync(x.file)).map((x) => ({ scene: x.scene, src: url(x.file) })),
+    sfx: (audio.sfx || []).filter((x) => fs.existsSync(x.file)).map((x) => ({ scene: x.scene, src: url(x.file), loop: !!x.loop })),
+    music: audio.music && fs.existsSync(audio.music.file) ? { src: url(audio.music.file) } : null,
     // Otomatik efektlerin sesleri (src/effects.js): kare tabanlı başlangıç ve süre
     fx: (audio.fx || []).filter((x) => fs.existsSync(x.file)).map((x) => ({ id: x.id, from: x.from, dur: x.dur, texture: !!x.texture, src: url(x.file) })),
   };

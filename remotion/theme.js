@@ -154,6 +154,8 @@ function normalizeDesign(design, audience) {
     sfx: bool(d.sfx, true),
     // Diyalog: karakterler kendi sesleriyle konuşur (senarist aşaması gerekir); varsayılan kapalı
     dialogue: bool(d.dialogue, false),
+    // Arka plan müziği (ses kütüphanesinde yatak varsa); varsayılan açık
+    music: bool(d.music, true),
     // Anlatım şablonu (src/templates.js); sunucu bilinmeyen şablonu zaten 'klasik'e çevirir
     template: typeof d.template === 'string' && /^[a-z][a-z0-9-]{1,30}$/.test(d.template) ? d.template : 'klasik',
     // Görünüm paketi (yalnız bilinen paketler; yoksa null = plan renkleri, eski davranış)

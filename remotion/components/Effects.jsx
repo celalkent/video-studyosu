@@ -249,7 +249,7 @@ export const EffectAudio = ({ fx }) => {
         const fade = Math.min(Math.round(0.4 * fps), Math.floor(x.dur / 3));
         return (
           <Sequence key={x.id} from={x.from} durationInFrames={Math.max(1, x.dur)} layout="none">
-            <Audio src={x.src} startFrom={0} endAt={Math.max(1, x.dur)}
+            <Audio src={x.src} startFrom={0} {...(x.texture ? { loop: true } : { endAt: Math.max(1, x.dur) })}
               volume={(f) => gain * (x.texture ? envelope(f, x.dur, Math.max(1, fade)) : interpolate(f, [x.dur - Math.max(1, fade), x.dur], [1, 0], clamp))} />
           </Sequence>
         );

@@ -75,6 +75,8 @@ async function generateSfx(tag, duration, { log = console, execFile = childProce
   if (!t) return null;
   const own = sfxFile(t);
   if (own) return own; // 1. the user's file wins
+  const real = require('./sfxLibrary').libraryFile(t);
+  if (real) return real; // 2. gerçekçi kütüphane kaydı (npm run sfx:library)
   if (!SYNTH_TAGS.includes(t)) return null; // unknown tag: silently skipped
   const out = cachePath(t, duration);
   if (fs.existsSync(out) && fs.statSync(out).size > 44) return out; // cached: Python is not started

@@ -131,3 +131,14 @@ test('sayaç: tarihteki gün (15 Ağustos) sayaç değildir; ardındaki gerçek 
   const r = E.findNumber('Dosya bir: 15 Ağustos 1977. Sinyal 72 saniye kaydedilir.');
   assert.strictEqual(r && `${r.value} ${r.suffix}`, '72 saniye');
 });
+
+test('şablon vuruşları: kancada riser, dosya açılışında daktilo, belge damgasında impact', () => {
+  const sc = [
+    { text: 'Bir kralın tacı kayıp.', segment: 'kanca' },
+    { text: 'Dosya bir: Ekim 1216, Wash Körfezi.', segment: 'dosya', caption: { date: 'Ekim 1216' } },
+    { text: 'Mahkeme kararı açıklandı.', segment: 'dosya', graphic: { function: 'belge', title: 'Karar', stamp: 'KAPANDI' } },
+    { text: 'Düz bir sahne.' },
+  ];
+  const c = E.ruleCues(sc).filter((x) => x.source === 'template').map((x) => `${x.scene}:${x.effect}`);
+  assert.deepStrictEqual(c, ['0:sfx:riser', '1:sfx:typing', '2:sfx:impact']);
+});

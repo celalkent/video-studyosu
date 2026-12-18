@@ -24,7 +24,8 @@
     "previews": "node scripts/render-previews.js",
     "studio-ui-check": "node scripts/studio-ui-check.js",
     "blender:hwtest": "node scripts/blender-hwtest.js",
-    "blender:demo": "node scripts/blender-demo.js"
+    "blender:demo": "node scripts/blender-demo.js",
+    "sfx:library": "node scripts/sfx-library.js"
   },
   "engines": {
     "node": ">=18"

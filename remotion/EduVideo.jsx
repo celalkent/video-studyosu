@@ -11,7 +11,7 @@ import { Camera } from './components/Camera';
 import { Atmosphere, Light, BaseLayer, ToneLayer } from './components/Atmosphere';
 import { VideoSubtitle } from './components/Subtitle';
 import { Hud } from './components/Hud';
-import { NarrationAudio, SfxAudio } from './components/SceneAudio';
+import { NarrationAudio, SfxAudio, MusicAudio } from './components/SceneAudio';
 import { MankenLayer } from './components/MankenLayer';
 import { EffectCamera, EffectsLayer, EffectAudio, useResolvedEffects } from './components/Effects';
 import { speakerName, isDialogue } from './speaker';
@@ -110,6 +110,7 @@ export const EduVideo = ({ scenes: rawScenes, plan, design: rawDesign, audience,
         <>
           <NarrationAudio narration={audio.narration} rate={audio.rate} leadFrames={Math.round((timing.lead || 0) * fps)} />
           <SfxAudio sfx={audio.sfx} scenes={timing.scenes} fps={fps} />
+          <MusicAudio music={audio.music} narration={audio.narration} rate={audio.rate} leadFrames={Math.round((timing.lead || 0) * fps)} fps={fps} total={durationInFrames} />
           <EffectAudio fx={audio.fx} />
         </>
       ) : null}

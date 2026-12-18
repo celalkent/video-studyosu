@@ -203,6 +203,11 @@ function ruleCues(scenes) {
   const counted = new Set();
   (scenes || []).forEach((s, i) => {
     const text = s.text || s.narration || '';
+    // Anlatım şablonu vuruşları (src/templates.js alanları): açılış kancasında yükselen gerilim, dosya açılışında
+    // tarih/yer yazılırken daktilo, belge damgasında vuruş. Az ama yerinde: her kesmeye ses konmaz.
+    if (s.segment === 'kanca' && i === 0) out.push({ scene: i, effect: 'sfx:riser', word: 0, source: 'template' });
+    if (s.caption) out.push({ scene: i, effect: 'sfx:typing', word: 0, source: 'template' });
+    if (s.graphic && s.graphic.function === 'belge') out.push({ scene: i, effect: 'sfx:impact', word: Math.max(0, words(text).length - 1), source: 'template' });
     for (const r of RULES) {
       const w = findWord(text, r.stems);
       if (w < 0) continue;
