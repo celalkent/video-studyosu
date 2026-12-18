@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { ProgressBar } from '../../components/ui/Feedback';
 import { cn } from '../../lib/cn';
 import { LocationReview } from './LocationReview';
+import { AdaptationCard } from './AdaptationCard';
 import { useT, fmtPercent } from '../../i18n';
 import { etaUpdate, etaRemaining } from '../../lib/eta';
 
@@ -70,6 +71,7 @@ export function GenerationProgress({ job, title, format = 'dikey' }) {
           })}
         </ol>
 
+        {job.adaptation ? <AdaptationCard adaptation={job.adaptation} /> : null}
         {job.status === 'locations' && job.awaitingLocations && job.locations?.length ? <LocationReview job={job} format={format} /> : null}
 
         <ProgressBar className="mt-8" value={bar} label={t('progress.barLabel')} />

@@ -52,15 +52,18 @@ Referansın logosu, karakteri ve birebir tasarımı kopyalanmaz.
 - Süre 3-5 dk açılması Aşama 6'ya bırakıldı (bölüm bölüm üretim olmadan uzun video güvenilir değil).
 - Görünüm henüz klasik 2B (tema paketleri Aşama 3, sunucu Aşama 5).
 
-## Aşama 2: Konuya göre uyarlama (Claude) — orta
+## Aşama 2: Claude uyarlama — BİTTİ (2026-12-19)
 
-Senaryodan önce bir **uyarlama adımı**: Claude konuya bakıp formülü doldurur:
-1. Dosyalar: konunun N maddesi (ör. 3-5 gizem/icat/olay), her biri tarih, yer, ana sayı, sonuç.
-2. **Tema paketi** seçimi (Aşama 3 listesinden): konu soygunsa noir, uzaysa kozmik, tarihse arşiv...
-3. Sunucunun kostümü ve seti (dedektif ofisi / gözlemevi / kütüphane / laboratuvar).
-4. Her sahne için grafik işlevi seçimi (yukarıdaki tablo); grafik yalnızca anlatımı destekliyorsa.
-Çıktı kullanıcıya senaryo onayında gösterilir, düzenlenebilir.
-Test: uyarlama çıktısının doğrulanması (dosya sayısı, tema adı, grafik alanları).
+- Senarist şablonla birlikte `adaptation` yazar: görünüm paketi (noir/arsiv/kozmik/laboratuvar/doga), sunucunun
+  kıyafeti ve seti, dosyalar (başlık, tarih, yer, simge), tek kelimelik ortak ders.
+- Her sahne: `segment` (kanca/sunucu_acilis/dosya/gecis/kapanis), `dossier`, `caption` (tarih+yer), `graphic`
+  (yer_rota, kiyas, zaman, belge, kisiler, kayit, tutar, dosya_kartlari). `src/templates.js` temizler; geçersiz olan atılır.
+- Alanlar editör, son okuma, teknik plan ve revizyon boyunca korunur; `script.adaptation` videoda saklanır.
+- Panel: mekân onayında "Konuya uyarlama" kartı.
+- Dayanıklılık: NVIDIA yanıt vermezse planlama Claude Code (abonelik, Sonnet) ile sürer; NVIDIA 10 dk atlanır.
+- Deneme: "Tarihin hâlâ bulunamayan kayıp hazineleri" → arşiv görünümü, 3 dosya (Kral John'un kervanı 1216,
+  Flor de la Mar 1511, Kehribar Oda 1941), ders "ZAMAN"; `out/admin/c2e5c7d2555b`, kalite ok.
+- Çizim henüz yok: grafikler ve tema paketleri Aşama 3-4'te ekrana gelecek.
 
 ## Aşama 3: Tema paketleri (2B) — orta
 

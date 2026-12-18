@@ -79,8 +79,121 @@ function templatePrompt(t, { duration } = {}) {
   ].filter((l) => l !== null).join('\n');
 }
 
+// --- Aşama 2: konuya göre uyarlama --------------------------------------------------------------------
+// Görünüm paketleri (çizimi Aşama 3): senarist konuya göre birini seçer.
+const THEMES = {
+  noir: 'sepya ve koyu tonlar, lamba ışığı, daktilo yazısı (suç, soygun, casusluk, kayıp, sır)',
+  arsiv: 'parşömen, mürekkep, eski harita (tarih, imparatorluklar, icatlar, keşifler)',
+  kozmik: 'lacivert ve mor, yıldızlar, ışıltı (uzay, gökbilim, evren)',
+  laboratuvar: 'açık renkler, teknik çizim, ızgara (bilim, teknoloji, tıp, deney)',
+  doga: 'yeşil ve toprak tonları, doğal ışık (hayvanlar, doğa, iklim, okyanus)',
+};
+const THEME_IDS = Object.keys(THEMES);
+// Grafik işlevleri ve alanları (çizimi Aşama 4). Alanlar kısa metin; sayılar sayı.
+const GRAPHIC_FIELDS = {
+  yer_rota: ['places'],
+  kiyas: ['left', 'right'],
+  zaman: ['label'],
+  belge: ['title', 'stamp'],
+  kisiler: ['count', 'label'],
+  kayit: ['label'],
+  tutar: ['value', 'unit'],
+  dosya_kartlari: [],
+};
+const SEGMENTS = ['kanca', 'sunucu_acilis', 'dosya', 'gecis', 'kapanis'];
+// Uzun metin kelime sınırında kısaltılır ("Leningrad yak" gibi yarım kelime kalmaz)
+const short = (v, max = 40) => {
+  if (typeof v !== 'string' || !v.trim()) return null;
+  const t = v.trim().replace(/\s+/g, ' ');
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max + 1).replace(/\s+\S*$/, '').replace(/[\s,;:.-]+$/, '');
+  return cut || t.slice(0, max);
+};
+const pair = (v) => (v && typeof v === 'object' && short(v.label, 30) && (short(v.value, 30) || Number.isFinite(v.value)) ? { label: short(v.label, 30), value: String(v.value).slice(0, 30) } : null);
+
+// Sahnenin grafiği: bilinmeyen işlev ya da eksik zorunlu alan → grafik yok (sahne düşmez)
+function cleanGraphic(g) {
+  if (!g || typeof g !== 'object') return null;
+  const fn = String(g.function || '').trim();
+  if (!(fn in GRAPHIC_FIELDS)) return null;
+  const out = { function: fn };
+  if (fn === 'yer_rota') {
+    const places = (Array.isArray(g.places) ? g.places : []).map((p) => short(p, 30)).filter(Boolean).slice(0, 4);
+    if (!places.length) return null;
+    out.places = places;
+  } else if (fn === 'kiyas') {
+    const left = pair(g.left);
+    const right = pair(g.right);
+    if (!left || !right) return null;
+    Object.assign(out, { left, right });
+  } else if (fn === 'kisiler') {
+    const count = Math.round(Number(g.count));
+    if (!(count >= 1 && count <= 12)) return null;
+    out.count = count;
+    out.label = short(g.label, 30) || '';
+  } else if (fn === 'tutar') {
+    const value = Number(String(g.value).replace(/[.\s]/g, '').replace(',', '.'));
+    if (!Number.isFinite(value) || value <= 0) return null;
+    out.value = value;
+    out.unit = short(g.unit, 20) || '';
+  } else {
+    for (const k of GRAPHIC_FIELDS[fn]) {
+      const v = short(g[k], k === 'title' ? 50 : 30);
+      if (!v) return null;
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+// Sahneye özel şablon alanları: bölüm, dosya no, grafik, tarih/yer altyazısı. Yalnız geçerli olanlar eklenir.
+function cleanSceneTemplate(sc) {
+  const out = {};
+  if (!sc || typeof sc !== 'object') return out;
+  if (SEGMENTS.includes(sc.segment)) out.segment = sc.segment;
+  const d = Math.round(Number(sc.dossier));
+  if (d >= 1 && d <= 8) out.dossier = d;
+  const g = cleanGraphic(sc.graphic);
+  if (g) out.graphic = g;
+  const c = sc.caption && typeof sc.caption === 'object' ? { date: short(sc.caption.date, 30), place: short(sc.caption.place, 30) } : null;
+  if (c && (c.date || c.place)) out.caption = Object.fromEntries(Object.entries(c).filter(([, v]) => v));
+  return out;
+}
+
+// Videonun uyarlaması: görünüm paketi, sunucu (kıyafet + set), dosyalar, ortak ders
+function cleanAdaptation(a) {
+  if (!a || typeof a !== 'object') return null;
+  const theme = THEME_IDS.includes(a.theme) ? a.theme : null;
+  if (!theme) return null;
+  const host = a.host && typeof a.host === 'object' ? { costume: short(a.host.costume, 50), set: short(a.host.set, 50) } : {};
+  const dossiers = (Array.isArray(a.dossiers) ? a.dossiers : []).slice(0, 8).map((x, i) => (x && typeof x === 'object' && short(x.title, 60) ? {
+    no: i + 1, title: short(x.title, 60), ...(short(x.date, 30) ? { date: short(x.date, 30) } : {}), ...(short(x.place, 30) ? { place: short(x.place, 30) } : {}), ...(short(x.icon, 30) ? { icon: short(x.icon, 30) } : {}),
+  } : null)).filter(Boolean);
+  return { theme, host: Object.fromEntries(Object.entries(host).filter(([, v]) => v)), dossiers, ...(short(a.lesson, 24) ? { lesson: short(a.lesson, 24).toLocaleUpperCase('tr') } : {}) };
+}
+
+// Senaristten istenen JSON alanları (şablon varken)
+function adaptationPrompt(t, { duration } = {}) {
+  if (!t) return null;
+  const n = dossierCount(t, duration);
+  return [
+    '',
+    'UYARLAMA (JSON\'a ek alanlar; görünüm konuya göre seçilir, referans videonun görünümü kopyalanmaz):',
+    `- Üst düzeyde "adaptation": { "theme": ${THEME_IDS.map((x) => `"${x}"`).join(' | ')}, "host": { "costume": "sunucunun kıyafeti (konuya uygun)", "set": "sunucunun durduğu yer (konuya uygun)" }, "dossiers": [ ${n} öge: { "title": "kısa başlık", "date": "tarih", "place": "yer", "icon": "tek nesne simgesi" } ], "lesson": "TEK KELİMELİK ORTAK DERS" }.`,
+    `- Görünüm paketleri: ${THEME_IDS.map((x) => `${x} = ${THEMES[x]}`).join('; ')}.`,
+    `- Her sahneye "segment": ${SEGMENTS.map((x) => `"${x}"`).join(' | ')}; dosya sahnelerine "dossier": dosya numarası.`,
+    '- Her dosyanın ilk sahnesine "caption": { "date": "...", "place": "..." } (ekrana yazılacak tarih ve yer).',
+    '- Bir sahnenin anlatımı bir bilgi grafiğiyle desteklenecekse "graphic" ekle (sahnelerin en fazla yarısında):',
+    '  yer_rota { "function": "yer_rota", "places": ["yer 1", "yer 2"] } · kiyas { "function": "kiyas", "left": { "label": "...", "value": "..." }, "right": { "label": "...", "value": "..." } }',
+    '  zaman { "function": "zaman", "label": "65 YIL" } · belge { "function": "belge", "title": "belge adı", "stamp": "RET|ONAYLANDI|ARANIYOR|KAPANDI|..." }',
+    '  kisiler { "function": "kisiler", "count": 8, "label": "GÖZALTI" } · kayit { "function": "kayit", "label": "kayıt adı" } · tutar { "function": "tutar", "value": 20000000, "unit": "TL" }',
+    '  dosya_kartlari { "function": "dosya_kartlari" } (sunucu açılışında ve kapanışta).',
+    '- Grafikteki her değer anlatımda geçen bilgiyle aynı olsun; uydurma sayı yazma.',
+  ].join('\n');
+}
+
 // Panel için kısa liste (klasik her zaman ilk)
 const templateList = () => [{ id: DEFAULT_TEMPLATE, name: 'Klasik eğitici', description: 'Tek konulu, akıcı eğitici anlatım (şablonsuz).' },
   ...templates().map((t) => ({ id: t.id, name: t.name, description: t.description }))];
 
-module.exports = { SCHEMA, DEFAULT_TEMPLATE, validateTemplate, loadTemplates, templates, findTemplate, normalizeTemplateId, dossierCount, templatePrompt, templateList, resetTemplateCache };
+module.exports = { THEMES, THEME_IDS, GRAPHIC_FIELDS, SEGMENTS, cleanGraphic, cleanSceneTemplate, cleanAdaptation, adaptationPrompt, SCHEMA, DEFAULT_TEMPLATE, validateTemplate, loadTemplates, templates, findTemplate, normalizeTemplateId, dossierCount, templatePrompt, templateList, resetTemplateCache };

@@ -32,7 +32,7 @@ const MAX_BRIEF = 2000;
 const revisionLimit = () => Math.max(1, Number(process.env.REVISION_LIMIT) || 10);
 
 function createApp(deps = {}) {
-  const chat = deps.chat; // testlerde sahte LLM verilebilir
+  const chat = deps.chat || scriptLib.plannerChat; // testlerde sahte LLM verilebilir; yoksa NVIDIA (yanıt vermezse Claude Code)
   // Senarist (güçlü model, 1. aşama): testlerde yalnızca açıkça verilirse; gerçekte .env SCRIPT_WRITER=off ile kapanır
   const writerChatFor = () => (deps.writerChat !== undefined ? deps.writerChat : deps.chat ? null : scriptLib.writerEnabled() ? scriptLib.writerChat : null);
   const renderVideo = deps.renderVideo || render.renderVideo;
@@ -281,6 +281,7 @@ function createApp(deps = {}) {
       const byId = Object.fromEntries(locStore.list(j.user, j.projectId, j.locationIds).map((e) => [e.id, e]));
       out.locations = j.locationIds.map((id) => byId[id]).filter(Boolean);
       out.awaitingLocations = !!j.awaitingLocations;
+      if (j.adaptation) out.adaptation = j.adaptation;
     }
     return out;
   }
@@ -339,6 +340,8 @@ function createApp(deps = {}) {
         job.status = 'locations';
         locStore.prepare(job.user, job.projectId, rawScript, { design, audience: project.audience, plan: rawScript.plan, topic: project.topic });
         job.locationIds = places;
+        // Şablon uyarlaması (görünüm paketi, sunucu, dosyalar) mekân onayında gösterilir
+        if (rawScript.adaptation) job.adaptation = rawScript.adaptation;
         // Otomatik onay (sihirbazda seçildiyse): her mekânın ilk adayı onaylanır, iş beklemeden sürer
         if (project.autoLocations) {
           for (const l of locStore.list(job.user, job.projectId, places)) if (l.status !== 'approved') locStore.approve(job.user, job.projectId, l.id, l.candidates[0].k);

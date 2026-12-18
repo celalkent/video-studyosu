@@ -1430,5 +1430,18 @@
     "klasikHint": "Tek konulu, akıcı eğitici anlatım.",
     "dosya": "Dosya belgeseli",
     "dosyaHint": "Numaralı dosyalarla gizem belgeseli: kanca, sunucu, dosya dosya olaylar, ortak ders ve soru."
+  },
+  "adaptation": {
+    "title": "Konuya uyarlama",
+    "theme": "Görünüm",
+    "lesson": "Ortak ders",
+    "dossier": "Dosya {n}",
+    "themes": {
+      "noir": "Noir (gizem, suç)",
+      "arsiv": "Arşiv (tarih)",
+      "kozmik": "Kozmik (uzay)",
+      "laboratuvar": "Laboratuvar (bilim)",
+      "doga": "Doğa"
+    }
   }
 }

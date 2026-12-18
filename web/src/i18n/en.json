@@ -1430,5 +1430,18 @@
     "klasikHint": "A single-topic, flowing educational narration.",
     "dosya": "Case-file documentary",
     "dosyaHint": "A mystery documentary told in numbered case files: hook, host, case by case, a shared lesson and a question."
+  },
+  "adaptation": {
+    "title": "Adapted to the topic",
+    "theme": "Look",
+    "lesson": "Shared lesson",
+    "dossier": "Case {n}",
+    "themes": {
+      "noir": "Noir (mystery, crime)",
+      "arsiv": "Archive (history)",
+      "kozmik": "Cosmic (space)",
+      "laboratuvar": "Lab (science)",
+      "doga": "Nature"
+    }
   }
 }

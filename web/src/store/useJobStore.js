@@ -33,7 +33,7 @@ export const useJobStore = create((set, get) => ({
         await sleep(2500); // temporary network problem: keep trying
         continue;
       }
-      const next = { ...get().job, status: j.status, stages: j.stages || cur.stages, progress: j.progress || 0, projectId: j.projectId || cur.projectId, error: j.error || null, locations: j.locations || null, awaitingLocations: !!j.awaitingLocations };
+      const next = { ...get().job, status: j.status, stages: j.stages || cur.stages, progress: j.progress || 0, projectId: j.projectId || cur.projectId, error: j.error || null, locations: j.locations || null, awaitingLocations: !!j.awaitingLocations, adaptation: j.adaptation || null };
       set({ job: next });
       if (j.status === 'done') {
         set({ job: { ...next, result: j.result } });

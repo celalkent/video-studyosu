@@ -247,3 +247,30 @@ test('senarist zinciri: claude-code (abonelik) seçilince Claude Code çağrıl�
     if (keep === undefined) delete process.env.SCRIPT_WRITER_MODEL; else process.env.SCRIPT_WRITER_MODEL = keep;
   }
 });
+
+test('requestJson: zaman aşımında istek bir kez daha denenir; ikinci zaman aşımı anlaşılır hata verir', async () => {
+  const S = require('../src/script');
+  const timeout = () => Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' });
+  let n = 0;
+  const r = await S.requestJson([{ role: 'user', content: 'x' }], (o) => ({ v: o.v }), { chat: async () => { n += 1; if (n === 1) throw timeout(); return '{"v": 1}'; }, log: { warn() {} } });
+  assert.strictEqual(r.v, 1);
+  assert.strictEqual(n, 2);
+  await assert.rejects(S.requestJson([{ role: 'user', content: 'x' }], (o) => o, { chat: async () => { throw timeout(); }, log: { warn() {} } }), (e) => /zamanında yanıt vermedi/.test(e.userMessage));
+});
+
+test('planlayıcı: NVIDIA zaman aşımında Claude Code yedeği; sonraki istekler 10 dk doğrudan yedeğe gider', async () => {
+  const S = require('../src/script');
+  S.resetPlannerCooldown();
+  let nv = 0; const cc = [];
+  const deps = { nvidia: async () => { nv += 1; throw Object.assign(new Error('timeout'), { name: 'TimeoutError' }); }, claudeCode: async (m, o) => { cc.push(o.model); return '{"ok":1}'; }, available: () => true, now: () => 1000, log: { warn() {} } };
+  assert.strictEqual(await S.plannerChat([{ role: 'user', content: 'x' }], {}, deps), '{"ok":1}');
+  assert.strictEqual(await S.plannerChat([{ role: 'user', content: 'y' }], {}, deps), '{"ok":1}');
+  assert.strictEqual(nv, 1, 'ikinci istekte NVIDIA atlanır');
+  assert.deepStrictEqual(cc, ['sonnet', 'sonnet']);
+  S.resetPlannerCooldown();
+  // Geçersiz anahtar gibi servis dışı hatalar yedeğe gitmez
+  await assert.rejects(S.plannerChat([], {}, { ...deps, nvidia: async () => { throw new Error('NVIDIA API hatası 401: x'); } }), /401/);
+  // Yedek yoksa hata aynen döner
+  await assert.rejects(S.plannerChat([], {}, { ...deps, available: () => false }), /timeout/);
+  S.resetPlannerCooldown();
+});

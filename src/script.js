@@ -472,6 +472,8 @@ function validateScene(sc, i, audience, { requireLocation = false } = {}) {
   };
   // El/kol hareketi (2.5D rig): yalnızca bilinen değerler; yoksa çizimde pozdan türetilir
   if (RIG.HAND_POSE_IDS.includes(sc.hand_pose)) out.hand_pose = sc.hand_pose;
+  // Anlatım şablonu alanları (bölüm, dosya, grafik, tarih/yer altyazısı): yalnız geçerli olanlar
+  Object.assign(out, TPL.cleanSceneTemplate(sc));
   // Diyalog: konuşan (anlatıcı ya da karakter kimliği); kimlik senarist aşamasında doğrulanır
   if (typeof sc.speaker === 'string' && /^[\w-]{1,40}$/.test(sc.speaker)) out.speaker = sc.speaker;
   const emotion = normEmotion(sc.emotion);
@@ -614,17 +616,48 @@ async function nvidiaChat(messages, { model: modelOpt, maxTokens = 3072, tempera
   return json?.choices?.[0]?.message?.content ?? '';
 }
 
+// Planlayıcı (teknik plan, efekt, mekân, kısaltma...): önce hızlı NVIDIA modeli. NVIDIA yanıt vermezse ya da
+// sunucu hatası verirse aynı istek Claude Code'a (abonelik, ek ücret yok) gider; NVIDIA 10 dk boyunca atlanır ki
+// her istek 90 sn beklemesin. PLANNER_CLAUDE_CODE=off yedeği kapatır.
+const PLANNER_COOLDOWN_MS = 10 * 60_000;
+let nvidiaDownUntil = 0;
+const isServiceDown = (e) => !!e && (e.name === 'TimeoutError' || e.name === 'AbortError' || /fetch failed|ECONNRESET|ETIMEDOUT|socket hang up|NVIDIA API hatası (5\d\d|429)/i.test(String(e.message)));
+async function plannerChat(messages, opts = {}, { nvidia = nvidiaChat, claudeCode = claudeCodeChat, available = claudeCodeAvailable, now = Date.now, log = console } = {}) {
+  const fallback = process.env.PLANNER_CLAUDE_CODE !== 'off' && available();
+  const viaClaude = () => claudeCode(messages, { model: process.env.PLANNER_CLAUDE_CODE_MODEL || 'sonnet', effort: 'medium', timeoutMs: 240_000 });
+  if (fallback && now() < nvidiaDownUntil) return viaClaude();
+  try {
+    return await nvidia(messages, opts);
+  } catch (e) {
+    if (!fallback || !isServiceDown(e)) throw e;
+    nvidiaDownUntil = now() + PLANNER_COOLDOWN_MS;
+    log.warn?.(`[senaryo] NVIDIA yanıt vermedi (${e.name === 'Error' ? e.message.slice(0, 60) : e.name}); planlama 10 dk Claude Code ile yapılacak`);
+    return viaClaude();
+  }
+}
+const resetPlannerCooldown = () => { nvidiaDownUntil = 0; };
+
 // LLM'den yanıt ister; doğrulanamazsa hatayı söyleyerek bir kez daha ister.
 // maxAttempts: first request + retries (creation: 2; revision: 3 = at most 2 re-asks)
 const ATTEMPT_WORDS = { 2: 'iki', 3: 'üç' };
 // stopOnLocations: a reply whose only problem is its locations (e.locationPlan) ends the loop at once, so the
 // caller can ask for the locations alone (createScript: 1 script request + at most 3 location requests).
-async function requestJson(messages, validate, { chat = nvidiaChat, log = console, maxAttempts = 2, stopOnLocations = false } = {}) {
+async function requestJson(messages, validate, { chat = plannerChat, log = console, maxAttempts = 2, stopOnLocations = false } = {}) {
   let lastError;
   let msgs = messages;
   let used = 0;
+  let netRetried = false;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const raw = await chat(msgs);
+    let raw;
+    try {
+      raw = await chat(msgs);
+    } catch (e) {
+      // Zaman aşımı / bağlantı kopması: aynı istek bir kez daha denenir (deneme hakkından sayılmaz)
+      const net = e && (e.name === 'TimeoutError' || e.name === 'AbortError' || /fetch failed|ECONNRESET|ETIMEDOUT|socket hang up/i.test(String(e.message)));
+      if (!net) throw e;
+      if (!netRetried) { netRetried = true; log.warn?.(`[senaryo] yapay zekâ isteği yanıt vermedi (${e.name || e.message}); bir kez daha deneniyor`); attempt--; continue; }
+      throw Object.assign(new Error(`yapay zekâ isteği yanıt vermedi: ${e.message}`), { cause: e, userMessage: 'Senaryo servisi zamanında yanıt vermedi. Lütfen biraz sonra tekrar deneyin.' });
+    }
     used = attempt;
     try {
       return { ...validate(extractJson(raw)), attempts: attempt };
@@ -692,6 +725,8 @@ function applyRevision(resp, { current, design, audience, duration }) {
     const title = typeof resp.title === 'string' && resp.title.trim() ? resp.title.trim().slice(0, 120) : current.title;
     script = { title, plan, scenes: withLocationRules(fitScenesToDuration(resp.scenes.map((sc, i) => validateScene(sc, i, audience, { requireLocation: true })), duration)) };
   }
+  // Şablon uyarlaması revizyonda değişmez (model onu görmez ve yazmaz)
+  if (current.adaptation) script.adaptation = current.adaptation;
   return { script, design: newDesign, scope };
 }
 
@@ -835,7 +870,7 @@ const isClaudeModel = (m) => /^claude-/.test(String(m || ''));
 // devreye girer (fallbacks: "default"); yine reddedilirse hata fırlatılır ve zincir NVIDIA'ya geçer.
 // Claude Code ile yazım: `claude -p` (araçsız, oturum kaydetmeden, kullanıcının ayarları ve MCP sunucuları yüklenmeden).
 // Sistem istemi geçici dosyadan, kullanıcı mesajı standart girdiden verilir; yanıt JSON çıktısının "result" alanıdır.
-function claudeCodeChat(messages, { model = process.env.SCRIPT_WRITER_CLAUDE_CODE_MODEL || 'opus', timeoutMs = 300_000 } = {}) {
+function claudeCodeChat(messages, { model = process.env.SCRIPT_WRITER_CLAUDE_CODE_MODEL || 'opus', timeoutMs = 300_000, effort = process.env.SCRIPT_WRITER_EFFORT || 'high' } = {}) {
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
@@ -844,7 +879,7 @@ function claudeCodeChat(messages, { model = process.env.SCRIPT_WRITER_CLAUDE_COD
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'senarist-'));
   const sysFile = path.join(dir, 'system.txt');
   fs.writeFileSync(sysFile, system || 'Yalnızca istenen JSON çıktısını ver.', 'utf8');
-  const args = ['-p', '--output-format', 'json', '--model', model, '--tools', '', '--no-session-persistence', '--strict-mcp-config', '--setting-sources', '', '--system-prompt-file', sysFile, '--effort', process.env.SCRIPT_WRITER_EFFORT || 'high'];
+  const args = ['-p', '--output-format', 'json', '--model', model, '--tools', '', '--no-session-persistence', '--strict-mcp-config', '--setting-sources', '', '--system-prompt-file', sysFile, '--effort', effort];
   return new Promise((resolve, reject) => {
     const env = { ...process.env };
     for (const k of ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN']) if (!env[k]) delete env[k]; // boş değer aboneliği gölgelemesin
@@ -963,6 +998,7 @@ function writerPrompt({ audience, duration, language = 'tr', sceneCount, charact
       ? '- Marka veya telifli içerik kullanma; gerçek olaylar ve kişiler için aşağıdaki şablon kurallarına uy. Markdown, yıldız, başlık, not, "P.S." yazma.'
       : '- Gerçek kişi, marka veya telifli içerik kullanma. Markdown, yıldız, başlık, not, "P.S." yazma.',
     tpl ? TPL.templatePrompt(tpl, { duration }) : null,
+    tpl ? TPL.adaptationPrompt(tpl, { duration }) : null,
     ...(dialogue ? [
       '',
       'DİYALOG MODU (karakterler kendi sesleriyle konuşur):',
@@ -999,7 +1035,7 @@ function validateStory(o, { duration, language = 'tr', sceneCount, speakers = nu
   const scenes = o.scenes.map((s) => {
     const sp = who(s);
     const emotion = normEmotion(s && s.emotion);
-    return { narration: sp ? line(s && (s.narration || s.text)) : cleanProse(s && (s.narration || s.text)), visual: cleanProse(s && s.visual).slice(0, 160), ...(placeName(s && s.place) ? { place: placeName(s.place) } : {}), ...(sp ? { speaker: sp } : {}), ...(emotion ? { emotion } : {}) };
+    return { narration: sp ? line(s && (s.narration || s.text)) : cleanProse(s && (s.narration || s.text)), visual: cleanProse(s && s.visual).slice(0, 160), ...(placeName(s && s.place) ? { place: placeName(s.place) } : {}), ...(sp ? { speaker: sp } : {}), ...(emotion ? { emotion } : {}), ...TPL.cleanSceneTemplate(s) };
   }).filter((s) => s.narration);
   if (speakers && !scenes.some((s) => s.speaker !== NARRATOR)) throw new Error('diyalog modunda karakter repliği yok');
   if (scenes.length < Math.max(3, n - 2) || scenes.length > n + 2) throw new Error(`sahne sayısı ${scenes.length}; yaklaşık ${n} olmalı`);
@@ -1011,7 +1047,9 @@ function validateStory(o, { duration, language = 'tr', sceneCount, speakers = nu
   const tw = targetWords(duration, language) || Math.round(2.3 * duration * 0.9);
   if (total > tw * maxRatio) throw new Error(`metin çok uzun: ${total} kelime, hedef yaklaşık ${tw}; sahneleri kısalt`);
   if (total < tw * minRatio) throw new Error(`metin çok kısa: ${total} kelime, hedef yaklaşık ${tw}; sahneleri ayrıntı ve örnekle genişlet`);
-  return { story: { title: cleanProse(o.title).slice(0, 120) || null, scenes } };
+  // Şablon uyarlaması (görünüm paketi, sunucu, dosyalar): yalnız geçerliyse saklanır
+  const adaptation = TPL.cleanAdaptation(o.adaptation);
+  return { story: { title: cleanProse(o.title).slice(0, 120) || null, scenes, ...(adaptation ? { adaptation } : {}) } };
 }
 
 async function writeStory({ topic, brief, audience, duration, language, sceneCount, characters, style, dialogue = false, template = null }, opts = {}) {
@@ -1169,7 +1207,9 @@ async function editStory(draft, { topic, language, audience, duration, speakers 
     }, { ...opts, maxAttempts: 1 });
     const changed = ed.story.scenes.filter((s, i) => s.narration !== r.story.scenes[i].narration).length;
     opts.log?.info?.(`[senaryo] editör: ${changed} sahne düzeltildi, ${ed.story.scenes.reduce((a, s) => a + wordCount(s.narration), 0)} kelime`);
-    return { ...ed.story, title: ed.story.title || r.story.title, edited: changed };
+    // Editör yalnız metni düzeltir: şablon alanları (bölüm, grafik, altyazı) ve uyarlama taslaktan korunur
+    const scenes = ed.story.scenes.map((s, i) => ({ ...s, ...TPL.cleanSceneTemplate(r.story.scenes[i]) }));
+    return { ...ed.story, scenes, title: ed.story.title || r.story.title, ...(r.story.adaptation ? { adaptation: r.story.adaptation } : {}), edited: changed };
   } catch (e) {
     opts.log?.warn?.(`[senaryo] editör aşaması atlandı: ${e.lastError ? e.lastError.message : e.message}`);
     return null;
@@ -1278,7 +1318,7 @@ async function createScriptDraft(params, opts = {}) {
     const n = story.scenes.length;
     const m = o.scenes.length;
     if (m !== n) opts.log?.warn?.(`[senaryo] teknik plan ${m} sahne döndürdü, anlatım ${n} sahne: görsel alanlar orantılı eşlendi`);
-    const scenes = story.scenes.map((st, i) => ({ ...(o.scenes[Math.min(m - 1, Math.floor((i * m) / n))] || {}), narration: st.narration, _story: true, ...(st.speaker ? { speaker: st.speaker } : {}), emotion: st.emotion || undefined }));
+    const scenes = story.scenes.map((st, i) => ({ ...(o.scenes[Math.min(m - 1, Math.floor((i * m) / n))] || {}), narration: st.narration, _story: true, ...TPL.cleanSceneTemplate(st), ...(st.speaker ? { speaker: st.speaker } : {}), emotion: st.emotion || undefined }));
     // Konuşan yerleşik karakterler planda olmalı (seçilen mankenler zaten görünür)
     const talkers = [...new Set(story.scenes.map((s) => s.speaker).filter((x) => x && x !== NARRATOR && CHARACTERS[x]))];
     // Diyalogda ekranda yalnızca konuşanlar durur (konuşmayan figür kalabalık yapar)
@@ -1336,6 +1376,7 @@ async function createScriptDraft(params, opts = {}) {
     }
   }
   })();
+  if (story && story.adaptation && res && res.script) res.script.adaptation = story.adaptation;
   return story ? { ...res, story: true } : res;
 }
 
@@ -1509,6 +1550,7 @@ function buildNarration(script) {
 }
 
 module.exports = {
+  plannerChat, resetPlannerCooldown,
   AUDIENCES, DEFAULT_AUDIENCE, DURATIONS, LANGUAGES, STYLES, MOTIONS, POSES, WORDS_PER_SEC, MIN_SCENE, MAX_SCENE,
   normalizeAudience, sceneCountFor, buildSystemPrompt, buildReviseMessages, validateScript, validatePlan,
   extractJson, fitDurations, isFullSentence, wordCount, applyRevision, createScript, reviseScript, changedScenes, REVISE_ATTEMPTS,
