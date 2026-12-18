@@ -32,7 +32,7 @@ test('Karakter hizalaması kelime zamanlarına çevrilir', () => {
   assert.deepStrictEqual(w, [{ text: 'Su', start: 0, end: 0.2 }, { text: 'akar.', start: 0.4, end: 0.9 }]);
 });
 
-test('ElevenLabs: resmî SDK ile zaman damgalı seslendirme; kelime zamanları döner', env({ ELEVENLABS_API_KEY: 'test-key', ELEVENLABS_MODEL: null }, async () => {
+test('ElevenLabs (v2): resmî SDK ile zaman damgalı seslendirme; kelime zamanları döner', env({ ELEVENLABS_API_KEY: 'test-key', ELEVENLABS_MODEL: 'eleven_multilingual_v2' }, async () => {
   const seen = [];
   const chars = [...'Merhaba dünya'];
   eleven._setClientFactory((apiKey) => ({
@@ -45,6 +45,23 @@ test('ElevenLabs: resmî SDK ile zaman damgalı seslendirme; kelime zamanları d
   assert.strictEqual(seen[0].req.voiceSettings.speed, 1.2, 'hız 0,7-1,2 aralığına sıkıştırılır');
   assert.deepStrictEqual(r.wordTimings.map((x) => x.text), ['Merhaba', 'dünya']);
   assert.ok(Math.abs(r.durationSec - 1.3) < 0.05);
+}));
+
+test('ElevenLabs (v4, varsayılan): duygu etiketi, stil/hız yok; hız ffmpeg ile, kelime zamanları ölçeklenir, etiket ayıklanır', env({ ELEVENLABS_API_KEY: 'test-key', ELEVENLABS_MODEL: null }, async () => {
+  const seen = [];
+  const chars = [...'[excited] Merhaba dünya'];
+  eleven._setClientFactory(() => ({
+    textToSpeech: { async convertWithTimestamps(voice, req) { seen.push(req); return { audioBase64: wavBytes(1.5).toString('base64'), alignment: { characters: chars, characterStartTimesSeconds: chars.map((_, i) => i * 0.06), characterEndTimesSeconds: chars.map((_, i) => i * 0.06 + 0.06) } }; } },
+  }));
+  const r = await eleven.synthesize({ text: 'Merhaba dünya', voice: 'v', rate: 1.25, emotion: 'heyecan', outPath: out('v4.mp3') });
+  assert.strictEqual(seen[0].modelId, 'eleven_v4');
+  assert.strictEqual(seen[0].text, '[excited] Merhaba dünya');
+  assert.strictEqual(seen[0].voiceSettings.speed, undefined);
+  assert.strictEqual(seen[0].voiceSettings.style, undefined);
+  assert.deepStrictEqual(r.wordTimings.map((x) => x.text), ['Merhaba', 'dünya']);
+  // mp3 çerçeve dolgusu düşük örnekleme hızlı test sesinde ~0,17 sn ekler (44,1 kHz gerçek seste ~0,03 sn)
+  assert.ok(r.durationSec < 1.45 && Math.abs(r.durationSec - 1.5 / 1.25) < 0.22, `süre ${r.durationSec}`);
+  assert.ok(Math.abs(r.wordTimings[0].start - (10 * 0.06) / 1.25) < 0.002, 'kelime zamanı hızla ölçeklenir');
 }));
 
 test('ElevenLabs: anahtar ve kota hataları ayrı Türkçe mesajlar; anahtar yoksa servis çağrılmaz', env({ ELEVENLABS_API_KEY: 'gizli-anahtar-123' }, async () => {

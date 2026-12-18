@@ -61,3 +61,37 @@ test('duygu: ElevenLabs duyguya göre ses ayarı gönderir, önbellek anahtarı 
     if (prev === undefined) delete process.env.AUDIO_CACHE_DIR; else process.env.AUDIO_CACHE_DIR = prev;
   }
 });
+
+test('ElevenLabs v4: duygu ses etiketiyle gider, stil/hız gönderilmez, etiket kelime zamanlarına girmez; önbellek modele göre ayrılır', async () => {
+  const el = require('../server/audio/providers/elevenlabs');
+  const tts = require('../server/audio');
+  const os = require('os');
+  const path = require('path');
+  const fs = require('fs');
+  const old = { m: process.env.ELEVENLABS_MODEL, k: process.env.ELEVENLABS_API_KEY };
+  process.env.ELEVENLABS_MODEL = 'eleven_v4';
+  process.env.ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY || 'test-key';
+  const sent = [];
+  const chars = '[curious] Merhaba dünya.'.split('');
+  el._setClientFactory(() => ({ textToSpeech: { convertWithTimestamps: async (voice, req) => { sent.push(req); return { audioBase64: Buffer.from('x').toString('base64'), alignment: { characters: chars, characterStartTimesSeconds: chars.map((_, i) => i * 0.05), characterEndTimesSeconds: chars.map((_, i) => i * 0.05 + 0.04) } }; } } }));
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'v4-')), 'a.mp3');
+  const media = require('../server/audio/media');
+  const md = media.mediaDuration;
+  try {
+    let r;
+    try { r = await el.synthesize({ text: 'Merhaba dünya.', voice: 'v', emotion: 'merak', outPath: out }); } catch (e) { if (!/süresi okunamadı|ffprobe/.test(e.message)) throw e; /* sahte ses dosyası ölçülemez */ }
+    assert.strictEqual(sent[0].text, '[curious] Merhaba dünya.');
+    assert.strictEqual(sent[0].modelId, 'eleven_v4');
+    assert.deepStrictEqual(Object.keys(sent[0].voiceSettings).sort(), ['similarityBoost', 'stability']);
+    if (r) assert.deepStrictEqual(r.wordTimings.map((w) => w.text), ['Merhaba', 'dünya.']);
+    assert.strictEqual(el.cacheTag, 'eleven_v4');
+    const a = tts.cacheKey({ provider: 'elevenlabs', voice: 'v', text: 't' });
+    assert.notStrictEqual(a, tts.cacheKey({ provider: 'elevenlabs', voice: 'v', text: 't', model: 'eleven_v4' }), 'v4 eski v2 önbelleğini kullanmaz');
+    process.env.ELEVENLABS_MODEL = 'eleven_multilingual_v2';
+    assert.strictEqual(el.cacheTag, null, 'v2 önbellek anahtarı değişmez');
+  } finally {
+    media.mediaDuration = md;
+    if (old.m === undefined) delete process.env.ELEVENLABS_MODEL; else process.env.ELEVENLABS_MODEL = old.m;
+    if (old.k === undefined) delete process.env.ELEVENLABS_API_KEY; else process.env.ELEVENLABS_API_KEY = old.k;
+  }
+});

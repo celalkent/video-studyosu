@@ -44,12 +44,12 @@ function baseRate(raw = process.env.TTS_RATE) {
 }
 
 // Cache key: provider + voice + rate + sha256(text) (+ emotion, only when set: older cached files stay valid)
-function cacheKey({ provider, voice, rate = 1, text, emotion = null }) {
+function cacheKey({ provider, voice, rate = 1, text, emotion = null, model = null }) {
   const textHash = crypto.createHash('sha256').update(String(text)).digest('hex');
-  return crypto.createHash('sha256').update(`${provider}|${voice}|${Number(rate).toFixed(3)}|${textHash}${emotion ? `|e:${emotion}` : ''}`).digest('hex').slice(0, 40);
+  return crypto.createHash('sha256').update(`${provider}|${voice}|${Number(rate).toFixed(3)}|${textHash}${emotion ? `|e:${emotion}` : ''}${model ? `|m:${model}` : ''}`).digest('hex').slice(0, 40);
 }
 function cachePath(opts, provider) {
-  return path.join(cacheDir(), `${cacheKey({ ...opts, provider: provider.name })}.${provider.ext}`);
+  return path.join(cacheDir(), `${cacheKey({ ...opts, provider: provider.name, model: provider.cacheTag || null })}.${provider.ext}`);
 }
 function isCached(opts, provider) {
   const f = cachePath(opts, provider);

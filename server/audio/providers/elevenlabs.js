@@ -4,7 +4,8 @@
 // Word timings come from the "with timestamps" endpoint (character alignment -> words).
 // Voice cloning is NOT implemented. VOICE_* may hold a voice ID you created from your own voice only.
 const fs = require('fs');
-const { mediaDuration } = require('../media');
+const { mediaDuration, ffmpegPath } = require('../media');
+const { execFileSync } = require('child_process');
 const { NETWORK_MESSAGE, userError, requireText, wordsFromChars } = require('./common');
 
 const key = () => process.env.ELEVENLABS_API_KEY || '';
@@ -96,11 +97,32 @@ const EMOTION_SETTINGS = {
   huzun: { stability: 0.55, style: 0.4, speed: 0.92 },
 };
 
+// Duygusal modeller (eleven_v4, eleven_v3): duygu metnin başındaki ses etiketiyle verilir (okunmaz, yalnız tonu belirler).
+// Bu modeller style/speed ayarı almaz: stabilite düşük tutulur (canlı tonlama), hız ise üretimden sonra ffmpeg atempo ile.
+const EMOTION_TAGS = {
+  sakin: '[calm]', merak: '[curious]', heyecan: '[excited]', saskinlik: '[surprised]',
+  gizem: '[mysterious]', ciddi: '[serious]', neseli: '[cheerful]', huzun: '[sad]',
+};
+const EXPRESSIVE_STABILITY = { sakin: 0.5, ciddi: 0.5, huzun: 0.4, gizem: 0.35, merak: 0.3, saskinlik: 0.25, heyecan: 0.25, neseli: 0.3 };
+const modelId = () => process.env.ELEVENLABS_MODEL || 'eleven_v4';
+const isExpressive = (m = modelId()) => /^eleven_v[34]/.test(m);
+const TAG_WORD = /^\[[^\]]*\]$/;
+
+// Hız değişimi (atempo, perde korunur): dosya yerinde değişir, kelime zamanları aynı oranda ölçeklenir
+function retime(file, rate, words) {
+  const tmp = `${file}.tempo.mp3`;
+  execFileSync(ffmpegPath(), ['-v', 'error', '-y', '-i', file, '-filter:a', `atempo=${rate.toFixed(4)}`, '-c:a', 'libmp3lame', '-b:a', '128k', tmp], { stdio: ['ignore', 'ignore', 'pipe'] });
+  fs.renameSync(tmp, file);
+  return words ? words.map((w) => ({ text: w.text, start: Math.round((w.start / rate) * 1000) / 1000, end: Math.round((w.end / rate) * 1000) / 1000 })) : words;
+}
+
 async function synthesize({ text, voice, rate = 1, emotion = null, outPath }) {
   requireText(text);
   needKey();
   if (!voice) throw userError('ElevenLabs için .env dosyasında VOICE_… ses kimliklerini doldurun.', 'ElevenLabs ses kimliği yok', 'INVALID_VOICE');
-  const request = { text, modelId: process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2', outputFormat: process.env.ELEVENLABS_OUTPUT_FORMAT || 'mp3_44100_128' }; // 64 kbps sounded muffled
+  const model = modelId();
+  if (isExpressive(model)) return synthesizeExpressive({ text, voice, rate, emotion, outPath, model });
+  const request = { text, modelId: model, outputFormat: process.env.ELEVENLABS_OUTPUT_FORMAT || 'mp3_44100_128' }; // 64 kbps sounded muffled
   // ElevenLabs accepts speed between 0.7 and 1.2
   if (typeof rate === 'number' && rate !== 1) request.voiceSettings = { speed: Math.min(1.2, Math.max(0.7, rate)) };
   const tone = emotion && EMOTION_SETTINGS[emotion];
@@ -119,14 +141,40 @@ async function synthesize({ text, voice, rate = 1, emotion = null, outPath }) {
   return { path: outPath, durationSec: mediaDuration(outPath), wordTimings: wordsFromChars(r.alignment || r.normalizedAlignment) };
 }
 
+async function synthesizeExpressive({ text, voice, rate, emotion, outPath, model }) {
+  const tag = emotion && EMOTION_TAGS[emotion];
+  const request = {
+    text: tag ? `${tag} ${text}` : text, modelId: model, outputFormat: process.env.ELEVENLABS_OUTPUT_FORMAT || 'mp3_44100_128',
+    voiceSettings: { stability: (emotion && EXPRESSIVE_STABILITY[emotion]) || 0.4, similarityBoost: 0.8 },
+  };
+  if (process.env.ELEVENLABS_LANGUAGE) request.languageCode = process.env.ELEVENLABS_LANGUAGE;
+  let r;
+  try {
+    r = await clientFactory(key()).textToSpeech.convertWithTimestamps(voice, request);
+  } catch (e) {
+    throw mapError(e, voice);
+  }
+  if (!r || !r.audioBase64) throw userError('ElevenLabs ses servisi boş yanıt verdi.', 'ElevenLabs: audioBase64 yok', 'FAILED');
+  fs.writeFileSync(outPath, Buffer.from(r.audioBase64, 'base64'));
+  // Etiket okunmaz ama hizalamada görünebilir: altyazı ve efekt zamanlamasına girmesin
+  let words = wordsFromChars(r.alignment || r.normalizedAlignment);
+  if (words) words = words.filter((w) => !TAG_WORD.test(w.text));
+  const k = typeof rate === 'number' ? Math.min(1.5, Math.max(0.7, rate)) : 1;
+  if (Math.abs(k - 1) > 0.005) words = retime(outPath, k, words);
+  return { path: outPath, durationSec: mediaDuration(outPath), wordTimings: words && words.length ? words : null };
+}
+
 async function available() {
   return key() ? { ok: true } : { ok: false, reason: 'ElevenLabs API anahtarı .env dosyasında tanımlı değil.' };
 }
 
 module.exports = {
   name: 'elevenlabs',
-  emotions: true, // reads scene.emotion (EMOTION_SETTINGS)
+  emotions: true, // reads scene.emotion (EMOTION_SETTINGS; duygusal modellerde EMOTION_TAGS)
   EMOTION_SETTINGS,
+  EMOTION_TAGS,
+  // Önbellek anahtarına model eklenir (yalnız duygusal modellerde: eski v2 önbelleği geçerli kalır)
+  get cacheTag() { return isExpressive() ? modelId() : null; },
   label: 'ElevenLabs (ücretli)',
   ext: 'mp3',
   paid: true,
