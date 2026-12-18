@@ -1,65 +1,104 @@
-# "Gizem dosyası" belgeselleri: plan (kolaydan zora)
+# Format profili: referans videonun tarzını alıp her konuya göre yeniden kurmak
 
 Kaynak: kullanıcının eklediği referans video ("Türkiye Tarihindeki En Büyük Soygunlar! Hâlâ Bulunamadılar..",
-12 dk 52 sn, 1280×720), 2026-12-18 incelemesi. Kararlar (kullanıcı): **karma görsel** (2B grafikler + kısa 3B
-çekimler), **3-5 dk ile başla**, **kendi sabit sunucu karakterimiz**.
+12 dk 52 sn), 2026-12-18 incelemesi.
 
-Referansın logosu, karakteri ve birebir tasarımı kopyalanmaz; aynı türde, kendi kimliği olan bir stil yapılır.
+**Amaç:** Referansın kendisini değil, **anlatım tarzını** almak. Aynı formül (kanca, sunucu, numaralı dosyalar,
+grafik dili, tempo) her konuda o konuya uygun görünüm, sunucu, mekân ve grafiklerle yeniden kurulur.
+Soygun konusu noir bir dedektif ofisinde geçer; "Uzayın çözülemeyen gizemleri" gözlemevinde, kozmik renklerle;
+"Osmanlı'nın unutulan icatları" arşiv/parşömen görünümünde, kütüphanede.
 
-## Referansın yapısı (ölçüm)
+Kararlar (kullanıcı): karma görsel (2B grafikler + kısa 3B çekimler), 3-5 dk ile başla, kendi sabit sunucu karakterimiz.
+Referansın logosu, karakteri ve birebir tasarımı kopyalanmaz.
 
-- ~104 çekim, ortalama 6-8 sn/çekim (açılışta ~6, sonda ~8,6).
-- 5 vaka ("DOSYA NO. 1-5"); her vaka: olay → kaçış → soruşturma → "hâlâ bulunamadı". Açılış ve kapanışta dosya kartları.
-- Sabit sunucu (fötr şapkalı dedektif) aynı ofiste: açılış, vaka arası geçişler, kapanış.
-- Görsel: düz gölgeli low-poly 3B, sepya/noir palet, loş ışık; daktilo yazı tipi.
-- Grafik ekranlar: rota çizgili harita, terazi/karşılaştırma ("1961 ↔ 2026 · 65 YIL"), takvim yaprakları,
-  ödül ilanı, belge + "RET" damgası, "8 GÖZALTI" fotoğraf panosu, güvenlik kamerası çerçevesi, ekrana yazılan tutarlar.
-- Tarih/yer altyazısı ("7 TEMMUZ 2008 · BALGAT").
+---
 
-## Aşama 1: Noir görsel kimlik (2B) — kolay
+## Referanstan çıkarılan formül
 
-1. **`noir` stili**: sepya/koyu palet, kenar karartma, film greni, sıcak lamba ışığı (theme.js + Atmosphere).
-2. **Daktilo yazı tipi**: açık lisanslı (OFL/Apache) bir yazı tipi; başlık ve altyazı etiketlerinde.
-3. **Tarih/yer altyazısı**: sahneye `caption: { date, place }`; daktilo efektiyle yazılır.
-4. **Güvenlik kamerası çerçevesi**: sahneye `overlay: 'cctv'` (zaman damgası, kayıt noktası, gren).
-Test: tasarım testleri (renkler theme.js'te), her öğe için kontrol karesi.
+**Yapı (konudan bağımsız):**
+1. Kanca: karanlık açılış, merak sorusu (ilk 10-20 sn).
+2. Sunucu açılışı: konuyu ve kaç "dosya" olduğunu söyler.
+3. Dosya tanıtımı: numaralı kartlar (her biri tek simgeyle).
+4. Her dosya: bağlam (tarih + yer altyazısı) → olay → dönüm noktası (sayı/şaşırtıcı bilgi) → sonuç / açık soru.
+5. Dosya arası: sunucu kısa geçiş cümlesi.
+6. Kapanış: kartlar yeniden, ortak tema (tek kelimelik ders, ör. "GÜVEN"), izleyiciye soru.
 
-## Aşama 2: Grafik ekranlar — orta
+**Tempo:** ~6-8 sn/çekim (açılış daha hızlı); bir dosya 30-90 sn.
 
-Sahnenin türü `kind: 'graphic'` olunca arka plan yerine bir grafik çizilir; alanları senaryo planı doldurur:
-1. `dossier` dosya kartları (vaka no + simge), açılış/kapanış dizisi.
-2. `map` rota haritası (Türkiye / Avrupa; kamuya açık Natural Earth verisinden sade SVG), işaret + kesik çizgi rota.
-3. `compare` karşılaştırma / terazi (iki değer, ok, fark etiketi).
-4. `calendar` takvim yaprakları (tarih sayımı), `document` belge + damga (RET/ARANIYOR/KAPANDI).
-5. `board` fotoğraf panosu (N kişi, isimsiz siluetler), `amount` büyük tutar sayacı (mevcut sayaç geliştirilir).
-Senaryo istemi her grafiğin ne zaman kullanılacağını anlatır; Claude (abonelik) seçer.
-Test: her grafik için birim testi (alan doğrulama) + kontrol karesi.
+**Grafik dili (konudan bağımsız işlev → konuya göre görünüm):**
+| İşlev | Referanstaki hâli | Başka konuda örnek |
+|---|---|---|
+| Yer / yolculuk | rota çizgili harita | uzay aracının yörüngesi, göç yolu |
+| İki değer kıyası | terazi (30 KG ↔ 144 MİLYON TL) | Dünya ↔ Jüpiter boyutu |
+| Zaman | takvim yaprakları, "65 YIL" | ışık yılı, yüzyıllar |
+| Belge / karar | iade talebi + "RET" damgası | patent belgesi + "ONAYLANDI" |
+| Kişiler | "8 GÖZALTI" panosu | "5 BİLİM İNSANI" panosu |
+| Kanıt / kayıt | güvenlik kamerası görüntüsü | teleskop görüntüsü, arşiv filmi |
+| Tutar / sayı | ekrana yazılan tutar | sayaç (mevcut, birimli) |
 
-## Aşama 3: Sabit sunucu — orta
+**Ses:** tek anlatıcı/sunucu, ciddi-gizemli ton, alt müzik, daktilo/klik efektleri.
 
-1. Mankenler kütüphanesinden ya da yeni tasarlanan sabit sunucu karakter (kendi tasarımımız).
-2. Sunucu seti: ofis/masa arka planı (noir ışık), sunucu sahneleri `speaker: 'sunucu'`.
-3. Senaryo yapısı: açılış (kanca + vakaları tanıtma), vaka arası geçiş cümleleri, kapanış.
-4. Sunucu sesi sabit (ElevenLabs), ağız hareketi mevcut manken ağzıyla.
+---
 
-## Aşama 4: Uzun format (3-5 dk) — zor
+## Aşama 1: Format profili (veri) — kolay
 
-1. Süre seçenekleri 180 ve 300 sn (sihirbaz, toplu üretim, seri).
-2. **Bölüm planı**: Claude önce vakaları/bölümleri çıkarır (başlık, tarih, yer, olay örgüsü), sonra her bölümü ayrı
-   yazar (uzun metinde tutarlılık ve süre kontrolü). Editör ve son okuma bölüm bölüm.
-3. **Bölüm bölüm render** + ffmpeg ile birleştirme (bellek sınırlı bilgisayar); bölüm başarısızsa yalnız o yeniden.
-4. Seslendirme bölüm bölüm, önbellekli; ElevenLabs karakter kotası tahmini panelde gösterilir.
-5. Kalite raporu ve yayın paketi uzun videoya uyarlanır (bölüm işaretleri = YouTube zaman damgaları).
+1. `style_profiles` şemasını genişlet: `reference-style-profile/1` görünüşü tutuyor; yanına
+   `format` bölümü (yapı adımları, tempo, grafik sözlüğü, sunucu kullanımı, altyazı türü).
+2. İlk profil: **"Dosya belgeseli"** (yukarıdaki formül), elle yazılır.
+3. Sihirbazda "Format" seçimi (Klasik eğitici / Dosya belgeseli); seçilince süre 3-5 dk açılır.
+Test: şema doğrulama, eski profiller aynen çalışır.
 
-## Aşama 5: Kısa low-poly 3B olay çekimleri — en zor
+## Aşama 2: Konuya göre uyarlama (Claude) — orta
 
-1. Mevcut Blender yolunda noir ışık ön ayarı ve low-poly set kütüphanesi: banka içi, gece sokağı, kasa dairesi,
-   otopark, kır yolu.
-2. 3-6 sn'lik kısa çekimler; Remotion'a video katmanı olarak girer; önbelleklenir (aynı çekim yeniden render edilmez).
-3. Her videoda yalnız önemli 3-6 an 3B olur (render süresi ve bellek için); gerisi 2B.
+Senaryodan önce bir **uyarlama adımı**: Claude konuya bakıp formülü doldurur:
+1. Dosyalar: konunun N maddesi (ör. 3-5 gizem/icat/olay), her biri tarih, yer, ana sayı, sonuç.
+2. **Tema paketi** seçimi (Aşama 3 listesinden): konu soygunsa noir, uzaysa kozmik, tarihse arşiv...
+3. Sunucunun kostümü ve seti (dedektif ofisi / gözlemevi / kütüphane / laboratuvar).
+4. Her sahne için grafik işlevi seçimi (yukarıdaki tablo); grafik yalnızca anlatımı destekliyorsa.
+Çıktı kullanıcıya senaryo onayında gösterilir, düzenlenebilir.
+Test: uyarlama çıktısının doğrulanması (dosya sayısı, tema adı, grafik alanları).
+
+## Aşama 3: Tema paketleri (2B) — orta
+
+Her paket: palet, yazı tipi (açık lisanslı), doku (gren/kâğıt/yıldız), ışık, grafiklerin görünümü.
+İlk paketler: **noir** (sepya, daktilo, lamba ışığı), **arşiv** (parşömen, mürekkep), **kozmik** (lacivert, yıldız),
+**laboratuvar** (açık, teknik çizim), **doğa** (yeşil-toprak). Tarih/yer altyazısı ve kayıt çerçevesi pakete uyar.
+Test: tasarım testleri (renkler theme.js'te), paket başına kontrol karesi.
+
+## Aşama 4: Grafik ekranlar — orta
+
+Sahne türü `kind: 'graphic'`: harita/rota, kıyas (terazi ya da yan yana), zaman (takvim/sayaç), belge + damga,
+kişi panosu (isimsiz silüetler), kayıt çerçevesi, dosya kartları. Hepsi tema paketine göre çizilir.
+Harita verisi kamuya açık (Natural Earth), sade SVG.
+Test: alan doğrulama + her grafik için kontrol karesi.
+
+## Aşama 5: Sabit sunucu — orta
+
+Tek karakter, kendi tasarımımız; kostüm ve set tema paketine göre değişir (aynı yüz, farklı ortam).
+Açılış, dosya arası geçiş ve kapanış sahneleri; sabit ses (ElevenLabs), mevcut ağız hareketi.
+
+## Aşama 6: Uzun format (3-5 dk) — zor
+
+1. Süre 180 / 300 sn (sihirbaz, toplu üretim, seri).
+2. Claude önce dosya planını, sonra her dosyayı ayrı yazar; editör ve son okuma dosya dosya.
+3. Bölüm bölüm render + ffmpeg ile birleştirme (bellek sınırlı); başarısız bölüm yalnız yeniden.
+4. Seslendirme bölüm bölüm, önbellekli; ElevenLabs kota tahmini panelde.
+5. Yayın paketi: dosya başlıkları = YouTube bölüm zaman damgaları.
+
+## Aşama 7: Kısa low-poly 3B çekimler — en zor
+
+Mevcut Blender yolunda tema paketine uygun ışık ve set (banka içi, gece sokağı, gözlemevi, kütüphane...);
+her videoda yalnız 3-6 önemli an, 3-6 sn; önbelleklenir. Gerisi 2B.
+
+## Aşama 8: Başka referanslardan format çıkarma — sonra
+
+Yeni bir referans video yüklenince: kare örnekleme + kesme ölçümü (bu incelemede kullanılan yöntem) ve Claude ile
+yapı/grafik dili çıkarımı → yeni format profili taslağı; kullanıcı onaylar.
+
+---
 
 ## İçerik kuralları (gerçek olaylar)
 
-- Gerçek suç konularında yalnızca kamuya açık, doğrulanabilir bilgiler; emin olunmayan ayrıntı genel ifadeyle.
-- Mahkûm olmamış kişiler suçlu gibi anlatılmaz; özel kişilerin adı verilmez (fotoğraf panosunda isimsiz siluetler).
+- Yalnızca kamuya açık, doğrulanabilir bilgiler; emin olunmayan ayrıntı genel ifadeyle.
+- Mahkûm olmamış kişiler suçlu gibi anlatılmaz; özel kişilerin adı verilmez (panoda isimsiz silüetler).
 - Senarist istemine bu kurallar eklenir; son okuma "iddia / kanıt" ayrımını da denetler.
