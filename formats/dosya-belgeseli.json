@@ -1,0 +1,33 @@
+{
+  "schema": "narrative-template/1",
+  "id": "dosya",
+  "name": "Dosya belgeseli",
+  "description": "Numaralı dosyalarla anlatılan gizem belgeseli: kanca, sunucu, dosya dosya olaylar, ortak ders ve soru.",
+  "source": "Kullanıcının eklediği referans videonun anlatım tarzı (2026-12-18 incelemesi); birebir kopya değil, her konuya göre yeniden kurulur.",
+  "dossiers": { "15": 2, "30": 2, "45": 3, "60": 3, "180": 4, "300": 5 },
+  "structure": [
+    { "step": "kanca", "purpose": "Karanlık, merak uyandıran açılış: tek bir şaşırtıcı soru ya da görüntü. Selamlama yok." },
+    { "step": "sunucu_acilis", "purpose": "Sunucu konuyu ve kaç dosya olduğunu söyler; izleyiciyi dosyaları birlikte açmaya çağırır." },
+    { "step": "dosya", "purpose": "Her dosya: bağlam (tarih + yer) → olay → dönüm noktası (şaşırtıcı sayı ya da bilgi) → sonuç ya da hâlâ cevapsız soru.", "repeat": true },
+    { "step": "gecis", "purpose": "Dosyalar arasında sunucunun kısa geçiş cümlesi; bir sonraki dosyaya merak bırakır.", "between": "dosya" },
+    { "step": "kapanis", "purpose": "Dosyaları birbirine bağlayan tek kelimelik ortak ders (ör. GÜVEN, SABIR) ve izleyiciye bir soru." }
+  ],
+  "pacing": { "shot_seconds": [6, 8], "opening_faster": true },
+  "graphics": [
+    { "function": "yer_rota", "use": "olayın geçtiği yer ya da bir yolculuk (kaçış yolu, yörünge, göç)" },
+    { "function": "kiyas", "use": "iki değerin karşılaştırılması (ağırlık ↔ değer, o gün ↔ bugün, küçük ↔ büyük)" },
+    { "function": "zaman", "use": "tarih, geçen süre, geri sayım (takvim yaprakları, 'N YIL')" },
+    { "function": "belge", "use": "resmî karar, ilan, patent, rapor; üstünde damga (RET, ONAYLANDI, ARANIYOR, KAPANDI)" },
+    { "function": "kisiler", "use": "olaydaki kişi sayısı (isimsiz silüetlerle pano: '5 ŞÜPHELİ', '3 BİLİM İNSANI')" },
+    { "function": "kayit", "use": "kanıt ya da kayıt görüntüsü (güvenlik kamerası, teleskop, arşiv filmi)" },
+    { "function": "tutar", "use": "ekranda büyüyen tutar ya da sayı (para, mesafe, adet)" },
+    { "function": "dosya_kartlari", "use": "açılışta dosyaların tanıtımı, kapanışta toplu dönüş (her kart tek simge)" }
+  ],
+  "host": { "use": true, "moments": ["sunucu_acilis", "gecis", "kapanis"] },
+  "captions": { "date_place": true },
+  "rules": [
+    "Gerçek olaylarda yalnızca kamuya açık, doğrulanabilir bilgileri kullan; emin olmadığın ayrıntıyı genel ifadeyle yaz.",
+    "Mahkûm olmamış kişileri suçlu gibi anlatma; özel kişilerin adını verme (kurumlar, yerler, tarihler kullanılabilir).",
+    "Her dosyada en az bir somut tarih ya da yer ve bir sayı olsun."
+  ]
+}

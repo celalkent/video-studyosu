@@ -15,7 +15,7 @@ export function summaryRows(v, defaultProvider = null) {
     { step: 0, icon: FileText, label: t('step.topic'), value: v.topic.trim() || '—', extra: [t('summary.language', { lang: LANGUAGES.find((l) => l.value === (v.language || 'tr'))?.label }), v.brief.trim() ? t('summary.briefAdded') : null].filter(Boolean).join(' · ') },
     { step: 1, icon: Users, label: t('step.audience'), value: AUDIENCES.find((a) => a.value === v.audience)?.label, extra: [FOCUS.find((x) => x.value === v.focus)?.label, LEVELS.find((x) => x.value === v.level)?.label, PURPOSES.find((x) => x.value === v.purpose)?.label].join(' · ') },
     { step: 2, icon: Palette, label: t('stepNav.style'), value: style },
-    { step: 3, icon: RectangleHorizontal, label: t('step.format'), value: FORMATS.find((f) => f.value === v.format)?.label },
+    { step: 3, icon: RectangleHorizontal, label: t('step.format'), value: FORMATS.find((f) => f.value === v.format)?.label, extra: t(`templateStep.${v.template === 'dosya' ? 'dosya' : 'klasik'}`) },
     { step: 4, icon: Clock, label: t('step.duration'), value: t('durationStep.nSeconds', { n: v.duration }), extra: t('durationStep.approxScenes', { n: sceneCount(v.duration) }) },
     { step: 5, icon: Mic2, label: t('voiceStep.narration'), value: voice, extra: `${v.sfx ? t('summary.sfxOn') : t('summary.sfxOff')}${v.dialogue && v.narration ? ` · ${t('summary.dialogueOn')}` : ''}${v.effects && v.effects !== 'off' ? ` · ${t('summary.effects')}: ${t(`voiceStep.effectLevel.${v.effects}`)}` : ''}` },
   ];

@@ -126,3 +126,8 @@ test('sayaç: aynı sayı (diyalogda tekrar) yalnız ilk geçtiği yerde sayıl�
   assert.strictEqual(matchBackground('Ay yüzeyi'), 'uzay');
   assert.strictEqual(matchBackground('Mercan resifi'), 'deniz');
 });
+
+test('sayaç: tarihteki gün (15 Ağustos) sayaç değildir; ardındaki gerçek sayı bulunur', () => {
+  const r = E.findNumber('Dosya bir: 15 Ağustos 1977. Sinyal 72 saniye kaydedilir.');
+  assert.strictEqual(r && `${r.value} ${r.suffix}`, '72 saniye');
+});

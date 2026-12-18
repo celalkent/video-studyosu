@@ -1422,5 +1422,13 @@
     "pruneTitle": "Clean up old versions?",
     "pruneBody": "The video files of {n} old versions will be deleted ({size} freed). You cannot go back to these versions; the latest version of each video stays as is.",
     "pruned": "{n} versions cleaned up, {size} freed."
+  },
+  "templateStep": {
+    "title": "Narrative template",
+    "description": "How the video tells its story. Look, places and host are chosen for the topic.",
+    "klasik": "Classic explainer",
+    "klasikHint": "A single-topic, flowing educational narration.",
+    "dosya": "Case-file documentary",
+    "dosyaHint": "A mystery documentary told in numbered case files: hook, host, case by case, a shared lesson and a question."
   }
 }

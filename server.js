@@ -18,6 +18,7 @@ const { registerSettingsRoutes } = require('./src/settingsRoutes');
 const { sceneCountForProfile } = require('./src/referenceProfiles');
 const { fitNarration } = require('./src/narrationFit');
 const effectsLib = require('./src/effects');
+const templatesLib = require('./src/templates');
 const { reviewNarration, preCheck } = require('./src/narrationReview');
 const LOC = require('./remotion/locations');
 const { toSrt, silentTimeline } = require('./remotion/timeline');
@@ -529,7 +530,7 @@ function createApp(deps = {}) {
     // Tasarım seçenekleri panelden gelir; "Çocuk" kitlesinde sinematik stil, açıklama satırı ve arayüz detayları kapanır.
     const design = scriptLib.normalizeDesign(
       { ...(custom ? fromProfile : {}), style: profile ? fromProfile.style : body?.style, quality: body?.quality, language: body?.language, format: body?.format, secondLine: body?.secondLine === true, uiDetails: body?.uiDetails === true,
-        narration: body?.narration !== false, sfx: body?.sfx !== false, dialogue: body?.dialogue === true, effects: body?.effects, voiceProfile: body?.voiceProfile, voice: body?.voice, ttsProvider: body?.ttsProvider, speechRate: body?.speechRate,
+        narration: body?.narration !== false, sfx: body?.sfx !== false, dialogue: body?.dialogue === true, template: templatesLib.normalizeTemplateId(body?.template), effects: body?.effects, voiceProfile: body?.voiceProfile, voice: body?.voice, ttsProvider: body?.ttsProvider, speechRate: body?.speechRate,
         engine: body?.engine },
       audience,
     );
@@ -565,7 +566,7 @@ function createApp(deps = {}) {
     const job = newJob(user, projectId);
     const summary = custom ? styles.promptSummary(profile) : null;
     runJob(job, async () => {
-      const r = await scriptLib.createScript({ topic, brief, audience, duration, style: design.style, format: design.format, styleProfile: summary, language: design.language, dialogue: design.dialogue, sceneCount, characters: cast.length ? chars.promptCast(cast) : null, wantedProps: wantedProps.length ? wantedProps : null }, { chat, writerChat: writerChatFor(), log: console });
+      const r = await scriptLib.createScript({ topic, brief, audience, duration, style: design.style, format: design.format, styleProfile: summary, language: design.language, dialogue: design.dialogue, template: design.template, sceneCount, characters: cast.length ? chars.promptCast(cast) : null, wantedProps: wantedProps.length ? wantedProps : null }, { chat, writerChat: writerChatFor(), log: console });
       if (summary) r.script.plan = { ...r.script.plan, palette: summary.palette.slice(0, 5) }; // tasarım planı profilin paletinden
       return r;
     }, project);

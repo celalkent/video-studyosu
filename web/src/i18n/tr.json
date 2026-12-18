@@ -1422,5 +1422,13 @@
     "pruneTitle": "Eski sürümler temizlensin mi?",
     "pruneBody": "{n} eski sürümün video dosyası silinecek ({size} yer açılır). Bu sürümlere geri dönülemez; her videonun en son sürümü olduğu gibi kalır.",
     "pruned": "{n} sürüm temizlendi, {size} yer açıldı."
+  },
+  "templateStep": {
+    "title": "Anlatım şablonu",
+    "description": "Videonun anlatım tarzı. Görünüm, mekân ve sunucu konuya göre seçilir.",
+    "klasik": "Klasik eğitici",
+    "klasikHint": "Tek konulu, akıcı eğitici anlatım.",
+    "dosya": "Dosya belgeseli",
+    "dosyaHint": "Numaralı dosyalarla gizem belgeseli: kanca, sunucu, dosya dosya olaylar, ortak ders ve soru."
   }
 }

@@ -152,6 +152,8 @@ function wordNumber(ws, i) {
   return { value: total + cur, len: n, word: lowerWord(ws[i]) };
 }
 
+const MONTHS = /^(ocak|subat|mart|nisan|mayis|haziran|temmuz|agustos|eylul|ekim|kasim|aralik|january|february|march|april|may|june|july|august|september|october|november|december)/;
+
 function findNumber(text) {
   const ws = words(text);
   for (let i = 0; i < ws.length; i++) {
@@ -182,6 +184,8 @@ function findNumber(text) {
     if (!Number.isFinite(n) || n < 10 || n > 1e9) continue;
     const next = bare(ws[i + 1] || '');
     const unit = /^(bin|milyon|milyar|thousand|million|billion)/.test(next) ? next.replace(/[^a-z]/g, '') : '';
+    // Tarih: "15 Ağustos", "3 March" gibi gün + ay adı sayaç değildir
+    if (MONTHS.test(bare(ws[i + 1] || ''))) continue;
     const measure = unit ? '' : unitAfter(ws, i);
     // yıl: "1923 yılında" gibi; birimli ölçü ("1500 metre") yıl sayılmaz
     if (!pct && !unit && (!measure || measure === 'yıl' || measure === 'years') && n >= 1000 && n <= 2100) continue;

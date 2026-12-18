@@ -22,6 +22,7 @@ export const DEFAULTS = {
   autoLocations: false, // mekânlar otomatik onaylansın (ilk aday); kapalıysa her mekân elle onaylanır
   characterIds: [], // Mankenler kütüphanesinden en fazla 2 karakter (Görsel stil adımı); boşsa eski davranış
   format: 'dikey',
+  template: 'klasik', // anlatım şablonu: klasik (eski yol) ya da dosya (dosya belgeseli, src/templates.js)
   engine: '2d',
   duration: 30,
   secondLine: false,
@@ -63,7 +64,7 @@ export function buildRequest(v) {
   const body = {
     topic: v.topic.trim(), audience: v.audience, duration: v.duration, style: v.style, format: v.format,
     quality: v.quality || 'auto', language: v.language === 'en' ? 'en' : 'tr', secondLine: v.secondLine && v.audience !== 'Çocuk', uiDetails: v.uiDetails && v.style === 'sinematik',
-    narration: v.narration, sfx: v.sfx, dialogue: !!(v.dialogue && v.narration && v.engine !== 'blender'), effects: v.engine === 'blender' ? 'off' : v.effects || 'normal', brief: lines.join('\n').slice(0, 2000),
+    narration: v.narration, sfx: v.sfx, dialogue: !!(v.dialogue && v.narration && v.engine !== 'blender'), effects: v.engine === 'blender' ? 'off' : v.effects || 'normal', template: v.template || 'klasik', brief: lines.join('\n').slice(0, 2000),
   };
   if (v.engine === 'blender') body.engine = 'blender';
   body.styleProfileId = v.styleProfileId; // zorunlu (Stil adımı profil seçilmeden geçilmez; sunucu da reddeder)

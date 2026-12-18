@@ -40,13 +40,17 @@ Referansın logosu, karakteri ve birebir tasarımı kopyalanmaz.
 
 ---
 
-## Aşama 1: Format profili (veri) — kolay
+## Aşama 1: Format profili (veri) — BİTTİ (2026-12-19)
 
-1. `style_profiles` şemasını genişlet: `reference-style-profile/1` görünüşü tutuyor; yanına
-   `format` bölümü (yapı adımları, tempo, grafik sözlüğü, sunucu kullanımı, altyazı türü).
-2. İlk profil: **"Dosya belgeseli"** (yukarıdaki formül), elle yazılır.
-3. Sihirbazda "Format" seçimi (Klasik eğitici / Dosya belgeseli); seçilince süre 3-5 dk açılır.
-Test: şema doğrulama, eski profiller aynen çalışır.
+- Görünüşten bağımsız **anlatım şablonu**: `formats/*.json` (schema `narrative-template/1`), `src/templates.js`
+  (yükleme, doğrulama, süreye göre dosya sayısı, senarist istemi). "klasik" = şablonsuz eski yol.
+- İlk şablon: `formats/dosya-belgeseli.json` (yukarıdaki formül, içerik kuralları dahil).
+- Sihirbaz: Video formatı adımında "Anlatım şablonu" (Klasik eğitici / Dosya belgeseli); `design.template`.
+- Senarist (ve senaristsiz tek aşamalı yol) şablonu istemine alır; konuyu N dosyaya böler.
+- Deneme: "Uzayın çözülemeyen gizemleri" (60 sn, yatay) → kanca, sunucu açılışı, 3 dosya (Wow! sinyali 1977,
+  Kuğu'daki kararan yıldız 2015, Oumuamua 2017), geçişler, ortak ders "sabır", soru. `out/admin/e6e5827be265`.
+- Süre 3-5 dk açılması Aşama 6'ya bırakıldı (bölüm bölüm üretim olmadan uzun video güvenilir değil).
+- Görünüm henüz klasik 2B (tema paketleri Aşama 3, sunucu Aşama 5).
 
 ## Aşama 2: Konuya göre uyarlama (Claude) — orta
 

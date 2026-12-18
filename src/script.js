@@ -10,6 +10,7 @@ const LOC = require('../remotion/locations');
 const SENTENCE = require('./sentenceCheck');
 const { keepsKeyConcepts, keyConcepts } = require('./keyConcepts');
 const { cleanSceneManken } = require('./characters');
+const TPL = require('./templates');
 
 // Kitleye göre dil (panelden gelir, sistem talimatına eklenir)
 const AUDIENCES = {
@@ -225,9 +226,11 @@ function topicText(topic, brief) {
     : `Konu: ${topic}`;
 }
 
-function buildCreateMessages({ topic, brief, audience, duration, style, format, styleProfile, language, sceneCount, characters, wantedProps, story = null }) {
+function buildCreateMessages({ topic, brief, audience, duration, style, format, styleProfile, language, sceneCount, characters, wantedProps, story = null, template = null }) {
+  // Şablon yalnız senarist yokken (tek aşamalı yol) yapıyı belirler; senarist varsa metin zaten şablona göre yazıldı
+  const tpl = !story ? TPL.findTemplate(template) : null;
   return [
-    { role: 'system', content: buildSystemPrompt({ audience, duration, style, format, styleProfile, language, sceneCount: story ? story.scenes.length : sceneCount, characters, wantedProps }) + (story ? storyBlock(story) : '') },
+    { role: 'system', content: buildSystemPrompt({ audience, duration, style, format, styleProfile, language, sceneCount: story ? story.scenes.length : sceneCount, characters, wantedProps }) + (tpl ? TPL.templatePrompt(tpl, { duration }) : '') + (story ? storyBlock(story) : '') },
     { role: 'user', content: topicText(topic, brief) },
   ];
 }
@@ -930,7 +933,8 @@ function speakerOptions(characters) {
   return Object.entries(CHARACTERS).map(([id, c]) => ({ id, name: id, desc: c.desc }));
 }
 
-function writerPrompt({ audience, duration, language = 'tr', sceneCount, characters, style = 'sade', dialogue = false }) {
+function writerPrompt({ audience, duration, language = 'tr', sceneCount, characters, style = 'sade', dialogue = false, template = null }) {
+  const tpl = TPL.findTemplate(template);
   const tw = targetWords(duration, language);
   const wps = PROMPT_WPS[langOf(language)];
   const words = tw || Math.round(((wps.min + wps.max) / 2) * duration * 0.9);
@@ -955,7 +959,10 @@ function writerPrompt({ audience, duration, language = 'tr', sceneCount, charact
     '- Aynı kelimeyle cümle başlatma, aynı özneyi her cümlede tekrarlama; zamir ve eş anlamlı kullan.',
     '- Anlatım ders kitabı gibi değil, bir film anlatıcısı gibi olsun; ama bilgiler doğru kalsın, emin olmadığın ayrıntıyı yazma.',
     cast ? `- Videoda görünen karakterler: ${cast}. Anlatımda adlarıyla ya da rolleriyle onlardan söz edebilirsin.` : null,
-    '- Gerçek kişi, marka veya telifli içerik kullanma. Markdown, yıldız, başlık, not, "P.S." yazma.',
+    tpl && tpl.rules && tpl.rules.length
+      ? '- Marka veya telifli içerik kullanma; gerçek olaylar ve kişiler için aşağıdaki şablon kurallarına uy. Markdown, yıldız, başlık, not, "P.S." yazma.'
+      : '- Gerçek kişi, marka veya telifli içerik kullanma. Markdown, yıldız, başlık, not, "P.S." yazma.',
+    tpl ? TPL.templatePrompt(tpl, { duration }) : null,
     ...(dialogue ? [
       '',
       'DİYALOG MODU (karakterler kendi sesleriyle konuşur):',
@@ -1007,8 +1014,8 @@ function validateStory(o, { duration, language = 'tr', sceneCount, speakers = nu
   return { story: { title: cleanProse(o.title).slice(0, 120) || null, scenes } };
 }
 
-async function writeStory({ topic, brief, audience, duration, language, sceneCount, characters, style, dialogue = false }, opts = {}) {
-  const msgs = [{ role: 'system', content: writerPrompt({ audience, duration, language, sceneCount, characters, style, dialogue }) }, { role: 'user', content: topicText(topic, brief) }];
+async function writeStory({ topic, brief, audience, duration, language, sceneCount, characters, style, dialogue = false, template = null }, opts = {}) {
+  const msgs = [{ role: 'system', content: writerPrompt({ audience, duration, language, sceneCount, characters, style, dialogue, template }) }, { role: 'user', content: topicText(topic, brief) }];
   const speakers = dialogue ? speakerOptions(characters).map((s) => s.id) : null;
   // Kısa kalan ama geçerli metin saklanır: uzatma denemeleri de kısa kalırsa zayıf modele dönmek yerine o kullanılır
   // (süre denetimi sahneleri uzatır); iyi bir kısa metin, zayıf modelin metninden iyidir.

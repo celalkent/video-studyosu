@@ -154,6 +154,8 @@ function normalizeDesign(design, audience) {
     sfx: bool(d.sfx, true),
     // Diyalog: karakterler kendi sesleriyle konuşur (senarist aşaması gerekir); varsayılan kapalı
     dialogue: bool(d.dialogue, false),
+    // Anlatım şablonu (src/templates.js); sunucu bilinmeyen şablonu zaten 'klasik'e çevirir
+    template: typeof d.template === 'string' && /^[a-z][a-z0-9-]{1,30}$/.test(d.template) ? d.template : 'klasik',
     // Otomatik görsel + ses efektleri (remotion/effects.js LEVELS); alan yoksa kapalı (eski videolar değişmez)
     effects: ['off', 'az', 'normal', 'cok'].includes(d.effects) ? d.effects : 'off',
     voice: ['kadin', 'erkek'].includes(d.voice) ? d.voice : 'otomatik',

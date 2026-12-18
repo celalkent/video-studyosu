@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Smartphone, Monitor, Square } from 'lucide-react';
+import { Smartphone, Monitor, Square, BookOpen, FolderOpen } from 'lucide-react';
 import { FORMATS } from '../../lib/options';
 import { OptionGroup } from '../../components/ui/Form';
 import { StepHeader } from './StepHeader';
@@ -7,6 +7,7 @@ import { EngineSelector } from './EngineSelector';
 import { useT } from '../../i18n';
 
 const ICONS = { dikey: Smartphone, yatay: Monitor, kare: Square };
+const TEMPLATE_ICONS = { klasik: BookOpen, dosya: FolderOpen };
 
 export function FormatSelector({ values, update }) {
   const t = useT();
@@ -41,6 +42,28 @@ export function FormatSelector({ values, update }) {
           );
         }}
       />
+      <div className="space-y-3">
+        <div>
+          <div className="font-semibold text-ink">{t('templateStep.title')}</div>
+          <div className="text-[13px] text-muted">{t('templateStep.description')}</div>
+        </div>
+        <OptionGroup
+          label={t('templateStep.title')}
+          value={values.template || 'klasik'}
+          onChange={(template) => update({ template })}
+          columns="grid-cols-1 sm:grid-cols-2"
+          options={['klasik', 'dosya'].map((value) => ({ value, label: t(`templateStep.${value}`), hint: t(`templateStep.${value}Hint`) }))}
+          renderOption={(o) => {
+            const Icon = TEMPLATE_ICONS[o.value];
+            return (
+              <div className="p-5">
+                <div className="flex items-center gap-2 font-semibold text-ink"><Icon className="size-4 text-brand-600" aria-hidden />{o.label}</div>
+                <div className="mt-1 text-[13px] text-muted">{o.hint}</div>
+              </div>
+            );
+          }}
+        />
+      </div>
       <EngineSelector values={values} update={update} />
     </div>
   );
