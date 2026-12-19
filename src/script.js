@@ -74,8 +74,13 @@ function sentenceRules(language) {
 // İngilizcede mevcut aralık (PROMPT_WPS.en) kullanılır.
 const TR_WPS = 2.5;
 const TR_MARGIN = 0.9;
-function targetWords(duration, language = 'tr') {
-  return langOf(language) === 'en' ? null : Math.round(duration * TR_WPS * TR_MARGIN);
+// pace: seslendirme sağlayıcısının tempo çarpanı (duygulu ElevenLabs modeli daha yavaş okur: 0,85)
+function targetWords(duration, language = 'tr', pace = ttsPace()) {
+  return langOf(language) === 'en' ? null : Math.round(duration * TR_WPS * TR_MARGIN * pace);
+}
+function ttsPace() {
+  if (process.env.SCRIPT_TTS_PACE === 'off') return 1;
+  try { return require('../server/audio').paceFactor(); } catch { return 1; }
 }
 
 function normalizeAudience(a) {
@@ -1492,7 +1497,9 @@ function shortenNarration(script, { duration, language = 'tr', targetWords: tota
   const keptWords = words.reduce((a, w, i) => a + (cand.includes(i) ? 0 : w), 0);
   const candSum = cand.reduce((a, i) => a + words[i], 0) || 1;
   const pool = Math.max(0, total - keptWords);
-  const budget = words.map((w, i) => (cand.includes(i) ? Math.max(MIN_SENTENCE_WORDS + 2, Math.floor((w * pool) / candSum)) : w));
+  // Bir turda sahne başına en fazla %30 kısaltma: daha sıkı bütçe modeli telgraf diline itiyordu
+  // ("Almanlar Königsberg taşır bırakmadan."); kalan fark hız ayarı ya da ikinci turla kapanır
+  const budget = words.map((w, i) => (cand.includes(i) ? Math.max(MIN_SENTENCE_WORDS + 2, Math.floor((w * pool) / candSum), Math.ceil(w * 0.7)) : w));
   const targets = cand.filter((i) => words[i] > budget[i]);
   if (!targets.length) throw Object.assign(new Error('kısaltılacak sahne yok'), { noTargets: true });
   const user = [

@@ -175,6 +175,10 @@ module.exports = {
   EMOTION_TAGS,
   // Önbellek anahtarına model eklenir (yalnız duygusal modellerde: eski v2 önbelleği geçerli kalır)
   get cacheTag() { return isExpressive() ? modelId() : null; },
+  // Duygulu modeller duraklamalarla daha yavaş okur (ölçülen ~1,9 kelime/sn): senaryo hedefi buna göre küçülür;
+  // hız perdeyi koruyan atempo ile ayarlandığından %25'e kadar hızlandırma doğal kalır
+  get paceFactor() { return isExpressive() ? 0.85 : 1; },
+  get maxRateBoost() { return isExpressive() ? 0.25 : null; },
   label: 'ElevenLabs (ücretli)',
   ext: 'mp3',
   paid: true,

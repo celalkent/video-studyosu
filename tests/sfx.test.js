@@ -11,6 +11,7 @@ const childProcess = require('child_process');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sfx-test-'));
 process.env.SFX_DIR = path.join(tmp, 'assets');
 process.env.SFX_CACHE_DIR = path.join(tmp, 'cache');
+process.env.SFX_AI_DIR = path.join(tmp, 'sfx-ai'); // gerçek kütüphane (cache/sfx-ai) sentetik yolu gölgelemesin
 process.env.OUT_DIR = path.join(tmp, 'out');
 const USER_PYTHON = process.env.SFX_PYTHON; // Python tests use the configured command
 delete process.env.SFX_PYTHON; // Node tests check the default

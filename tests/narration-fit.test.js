@@ -221,3 +221,26 @@ test('İş 14: fitNarration, bir sahne bozuk dönse bile süreye sığar (yalnı
   assert.ok(totalWords(r.script) < 68);
   assert.strictEqual(r.script.scenes[5].text, S.shortenNarration ? umbrella().scenes[5].text : '', 'bozuk dönen sahne orijinali');
 });
+
+test('Duygulu sağlayıcı: hedef kelime tempo çarpanıyla küçülür', () => {
+  assert.strictEqual(S.targetWords(60, 'tr', 0.85), Math.round(60 * 2.5 * 0.9 * 0.85));
+});
+
+test('Duygulu sağlayıcı (hız sınırı %25): %20 uzun anlatım kısaltılmadan hızlandırılarak sığar', async () => {
+  const log = [];
+  const w = [14, 14, 14]; // 15 sn hedefte ~%20 uzun
+  const d0 = dev(42);
+  assert.ok(d0 > 0.15 && d0 <= 0.25, String(d0));
+  const r = await fitNarration({ script: scriptOf(w), design: { speechRate: 1 }, duration: 15, buildAudio: fakeAudio(log), shorten: () => assert.fail('kısaltma istenmemeli'), log: quiet, maxRateBoost: 0.25 });
+  assert.ok(r.deviation <= 0.1);
+  assert.ok(log[1].rate > 1.15);
+});
+
+test('Kısaltma: bir turda sahne başına en fazla %30 kısaltma istenir (telgraf dili olmasın)', async () => {
+  let prompt = '';
+  const chat = async (m) => { prompt = m[1].content; return '{"scenes": []}'; };
+  const sc = { title: 'T', scenes: [20, 20, 20].map((n) => ({ seconds: 6, text: words(n) })) };
+  await S.shortenNarration(sc, { duration: 15, targetWords: 20 }, { chat, log: quiet, maxAttempts: 1 }).catch(() => {});
+  const budgets = [...prompt.matchAll(/en fazla (\d+) kelime/g)].map((m) => Number(m[1]));
+  assert.ok(budgets.length === 3 && budgets.every((b) => b >= 14), budgets.join(','));
+});

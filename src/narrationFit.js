@@ -26,7 +26,9 @@ function durationError(duration, deviation) {
 
 // buildAudio: src/audio.js buildAudio; shorten(script, { duration, targetWords, deviation }) → { script }.
 // targetWords(duration): plan aşamasındaki hedef (Türkçe: süre × 2,5 × 0,9); null ise ölçüme göre hesaplanır.
-async function fitNarration({ script, design, audience, duration, buildAudio, shorten, targetWords = () => null, audioOpts = {}, log = console }) {
+// maxRateBoost: sağlayıcı perdeyi koruyarak daha çok hızlandırabiliyorsa (duygulu ElevenLabs: 0,25) kısaltmadan önce o kadar hızlanır
+async function fitNarration({ script, design, audience, duration, buildAudio, shorten, targetWords = () => null, audioOpts = {}, log = console, maxRateBoost = MAX_RATE_BOOST }) {
+  const rateDev = Math.max(RATE_DEVIATION, maxRateBoost);
   const notes = [];
   const steps = []; // ölçüm geçmişi (sunucu günlüğü ve testler için)
   let cur = script;
@@ -45,8 +47,8 @@ async function fitNarration({ script, design, audience, duration, buildAudio, sh
     if (!hasNarration(built)) return { built, script: cur, notes, steps };
     let dev = overrun(built);
     if (dev <= OK_DEVIATION) return done(built, dev);
-    if (dev <= RATE_DEVIATION + 1e-9) {
-      boost = Math.min(MAX_RATE_BOOST, Math.round(dev * 1000) / 1000);
+    if (dev <= rateDev + 1e-9) {
+      boost = Math.min(maxRateBoost, Math.round(dev * 1000) / 1000);
       log.warn?.(`[ses] seslendirme ${pct(dev)} uzun; konuşma hızı +${pct(boost)} ile yeniden üretiliyor`);
       built = await run(boost);
       dev = overrun(built);

@@ -127,4 +127,12 @@ async function providerStatus() {
   return out;
 }
 
-module.exports = { baseRate, PROVIDER_IDS, providerName, getProvider, synthesize, cacheKey, cachePath, isCached, cacheDir, providerStatus, mediaDuration };
+// Etkin sağlayıcının konuşma temposu çarpanı (senaryo kelime hedefi için); bilinmiyorsa 1
+function paceFactor(name) {
+  try { const p = getProvider(name); return (p && typeof p.paceFactor === 'number' && p.paceFactor > 0) ? p.paceFactor : 1; } catch { return 1; }
+}
+function maxRateBoost(name) {
+  try { const p = getProvider(name); return (p && typeof p.maxRateBoost === 'number') ? p.maxRateBoost : null; } catch { return null; }
+}
+
+module.exports = { paceFactor, maxRateBoost, baseRate, PROVIDER_IDS, providerName, getProvider, synthesize, cacheKey, cachePath, isCached, cacheDir, providerStatus, mediaDuration };

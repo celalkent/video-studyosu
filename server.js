@@ -373,6 +373,8 @@ function createApp(deps = {}) {
       const fit = await fitNarration({
         script: rawScript, design, audience: project.audience, duration: project.duration, buildAudio,
         targetWords: (d) => scriptLib.targetWords(d, design.language),
+        // Gerçek sağlayıcının hız sınırı (sahte ses verilen testlerde varsayılan sınır)
+        maxRateBoost: deps.buildAudio ? undefined : require('./server/audio').maxRateBoost(design.ttsProvider || undefined) || undefined,
         shorten: (s, o) => { checkCancel(job); return scriptLib.shortenNarration(s, { ...o, language: design.language, audience: project.audience, topic: project.topic }, { chat }); },
         // Diyalog: seçilen mankenlerin sesi tarifinden seçilir (kadın/erkek/çocuk)
         audioOpts: { onStage: (s) => { if (!job.cancelRequested) job.status = s; }, describe: Object.fromEntries((project.characters || []).map((c) => [c.id, `${c.name || ''} ${c.description || ''}`.trim()])) },
