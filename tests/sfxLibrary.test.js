@@ -50,3 +50,10 @@ test('müzik kısması: konuşma sırasında iner, sessizlikte tam ses', async (
   assert.strictEqual(duckGain(rms, 0.5), 1);
   assert.ok(duckGain(rms, 3) < 0.5);
 });
+
+test('ses kütüphanesi: anahtar izni yoksa ilk hatada açık mesajla durur', async () => {
+  let n = 0;
+  const client = { textToSoundEffects: { convert: async () => { n += 1; throw Object.assign(new Error('Status code: 401 missing the permission'), { statusCode: 401 }); } } };
+  await assert.rejects(lib.buildLibrary({ client, log: { info() {}, warn() {} } }), /Sound Effects/);
+  assert.strictEqual(n, 1);
+});

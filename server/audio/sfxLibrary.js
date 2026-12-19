@@ -106,6 +106,12 @@ async function buildLibrary({ client, log = console, only = null } = {}) {
       done.push(j.name);
       log.info?.(`[ses kütüphanesi] ${j.name} hazır`);
     } catch (e) {
+      // Anahtar izni yoksa (401) diğerlerini denemenin anlamı yok: hemen durulur
+      if (e && (e.statusCode === 401 || /Status code: 401|missing the permission/i.test(String(e.message)))) {
+        const err = new Error('ElevenLabs API anahtarında "Sound Effects" (ses efekti) izni yok. elevenlabs.io > Developers > API Keys bölümünde anahtarı düzenleyip Sound Effects iznini açın, sonra tekrar çalıştırın.');
+        err.code = 'NO_PERMISSION';
+        throw err;
+      }
       failed.push({ name: j.name, error: e.message });
       log.warn?.(`[ses kütüphanesi] ${j.name} üretilemedi: ${String(e.message).slice(0, 160)}`);
     }

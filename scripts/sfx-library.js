@@ -10,7 +10,13 @@ const lib = require('../server/audio/sfxLibrary');
   if (!m.tags.length && !m.beds.length) return console.log('Kütüphane tamam.');
   if (process.argv.includes('--dry')) return;
   if (!process.env.ELEVENLABS_API_KEY) { console.error('ELEVENLABS_API_KEY .env dosyasında tanımlı değil.'); process.exit(1); }
-  const r = await lib.buildLibrary({ client: new ElevenLabsClient({ apiKey: process.env.ELEVENLABS_API_KEY }), log: console });
+  let r;
+  try {
+    r = await lib.buildLibrary({ client: new ElevenLabsClient({ apiKey: process.env.ELEVENLABS_API_KEY }), log: console });
+  } catch (e) {
+    console.error(e.message);
+    process.exit(1);
+  }
   console.log(`Bitti: ${r.done.length} hazır, ${r.failed.length} başarısız${r.failed.length ? ': ' + r.failed.map((f) => f.name).join(', ') : ''}`);
   if (r.failed.length) process.exitCode = 1;
 })();
