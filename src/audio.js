@@ -58,22 +58,31 @@ function voiceFor(audience, choice = 'otomatik', provider = getProvider(), voice
 // Her konuşan karaktere anlatıcıdan ve birbirinden farklı bir ses: önce karakterin doğasına uygun ses
 // (çocuk/hayvan → genç ses, anne/nine → kadın, baba/dede → erkek), o ses alınmışsa havuzdaki sıradaki ses.
 // Sağlayıcının yeterli sesi yoksa (Edge Türkçede 2 ses) sesler tekrar eder; bu bir uyarı olarak bildirilir.
+// Cinsiyet, karakterin ekranda çizildiği hâline göre (remotion/engine/rig.js): çocuk at kuyruklu bir kız, öğretmen
+// topuzlu bir kadın, bilim insanı ve doktor erkek. Hayvan/nesne karakterlerde cinsiyet yok (null).
 const ROLE_VOICE = {
   cocuk: 'VOICE_CHILD', kedi: 'VOICE_CHILD', kopek: 'VOICE_TEEN', kus: 'VOICE_CHILD', ari: 'VOICE_CHILD', balik: 'VOICE_CHILD',
   kelebek: 'VOICE_CHILD', damla: 'VOICE_CHILD', gunes: 'VOICE_TEEN', agac: 'VOICE_ADULT', dunya: 'VOICE_FEMALE',
   anne: 'VOICE_FEMALE', nine: 'VOICE_FEMALE', baba: 'VOICE_MALE', dede: 'VOICE_ADULT', ogretmen: 'VOICE_FEMALE',
-  bilimci: 'VOICE_MALE', doktor: 'VOICE_FEMALE', astronot: 'VOICE_TEEN', robot: 'VOICE_TEEN',
+  bilimci: 'VOICE_MALE', doktor: 'VOICE_MALE', astronot: 'VOICE_TEEN', robot: 'VOICE_TEEN',
 };
+const ROLE_GENDER = { cocuk: 'f', anne: 'f', nine: 'f', ogretmen: 'f', dunya: 'f', baba: 'm', dede: 'm', bilimci: 'm', doktor: 'm', astronot: 'm' };
+// Her ses anahtarının cinsiyeti; bütün sağlayıcıların varsayılanlarında aynı (server/audio/providers/*)
+const KEY_GENDER = { VOICE_CHILD: 'f', VOICE_ALL: 'f', VOICE_FEMALE: 'f', VOICE_TEEN: 'm', VOICE_ADULT: 'm', VOICE_MALE: 'm' };
 const POOL = ['VOICE_CHILD', 'VOICE_TEEN', 'VOICE_MALE', 'VOICE_FEMALE', 'VOICE_ADULT', 'VOICE_ALL'];
-// Seçilen mankenlerin tarifinden tahmin (kimlik yerleşik değilse)
+// Seçilen mankenlerin tarifinden tahmin (kimlik yerleşik değilse): { key, gender }
 function roleFromText(t) {
   const s = String(t || '').toLocaleLowerCase('tr');
-  if (/çocuk|kız|oğlan|bebek|yavru|minik|child|kid|girl|boy/.test(s)) return 'VOICE_CHILD';
-  if (/kadın|anne|nine|teyze|hanım|woman|mother|female|lady/.test(s)) return 'VOICE_FEMALE';
-  if (/erkek|adam|baba|dede|amca|bey|man|father|male/.test(s)) return 'VOICE_MALE';
+  const female = /kız|kadın|anne|nine|teyze|hanım|abla|hala|girl|woman|mother|female|lady|grandma/.test(s);
+  const male = !female && /oğlan|erkek|adam|baba|dede|amca|dayı|abi|\bbey\b|boy|\bman\b|father|\bmale\b|grandpa/.test(s);
+  const gender = female ? 'f' : male ? 'm' : null;
+  if (/çocuk|kız|oğlan|bebek|yavru|minik|child|kid|girl|boy/.test(s)) return { key: gender === 'm' ? 'VOICE_TEEN' : 'VOICE_CHILD', gender };
+  if (gender) return { key: gender === 'f' ? 'VOICE_FEMALE' : 'VOICE_MALE', gender };
   return null;
 }
 
+// Önce karakterin kendi sesi, sonra aynı cinsiyetten boştaki ses; aynı cinsiyetten boş ses kalmadıysa aynı cinsiyetten
+// bir ses paylaşılır (anlatıcınınki dahil). Kadın karaktere asla erkek ses verilmez, erkeğe de kadın ses.
 function speakerVoices(scenes, narratorVoice, { provider = getProvider(), language = 'tr', describe = {} } = {}) {
   const pick = (k) => voiceKey(k, provider, language);
   const ids = [...new Set((scenes || []).map((s) => s && s.speaker).filter((x) => x && x !== NARRATOR))];
@@ -81,10 +90,14 @@ function speakerVoices(scenes, narratorVoice, { provider = getProvider(), langua
   const out = {};
   let shared = false;
   for (const id of ids) {
-    const want = ROLE_VOICE[id] || roleFromText(describe[id]) || POOL[ids.indexOf(id) % POOL.length];
-    const order = [want, ...POOL.filter((k) => k !== want)].map(pick).filter(Boolean);
-    let v = order.find((x) => !used.has(x));
-    if (!v) { v = order.find((x) => x !== narratorVoice) || order[0] || narratorVoice; shared = true; }
+    const guess = ROLE_VOICE[id] ? null : roleFromText(describe[id]);
+    const want = ROLE_VOICE[id] || (guess && guess.key) || POOL[ids.indexOf(id) % POOL.length];
+    const gender = ROLE_VOICE[id] ? ROLE_GENDER[id] || null : (guess && guess.gender) || null;
+    const keys = [want, ...POOL.filter((k) => k !== want)];
+    const same = (gender ? keys.filter((k) => KEY_GENDER[k] === gender) : keys).map(pick).filter(Boolean);
+    const any = keys.map(pick).filter(Boolean);
+    let v = same.find((x) => !used.has(x)) || (!gender && any.find((x) => !used.has(x)));
+    if (!v) { v = same.find((x) => x !== narratorVoice) || same[0] || any.find((x) => x !== narratorVoice) || any[0] || narratorVoice; shared = true; }
     out[id] = v;
     used.add(v);
   }

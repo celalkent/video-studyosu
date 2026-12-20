@@ -25,16 +25,22 @@ test('speakerVoices: her konuşana anlatıcıdan ve birbirinden farklı ses; ses
     const r = A.speakerVoices(scenes, 'n', { provider });
     assert.strictEqual(r.voices.cocuk, 'c');
     assert.strictEqual(r.voices.baba, 'a');
-    assert.notStrictEqual(r.voices.anne, 'n', 'anlatıcının sesi kullanılmaz');
-    assert.strictEqual(new Set(Object.values(r.voices)).size, 3);
-    assert.strictEqual(r.shared, false);
+    // kadın sesleri (c, n) bitti: anne erkek sese (t) düşmez, kız çocukla aynı kadın sesi paylaşır
+    assert.strictEqual(r.voices.anne, 'c', 'kadına erkek ses verilmez; anlatıcının sesi de son çare');
+    assert.strictEqual(r.shared, true);
     // seçilen manken: tariften kadın sesi
     const m = A.speakerVoices([{ speaker: 'm1' }], 'a', { provider, describe: { m1: 'Ayşe, genç bir kadın' } });
     assert.strictEqual(m.voices.m1, 'n');
+    assert.strictEqual(A.speakerVoices([{ speaker: 'm2' }], 'a', { provider, describe: { m2: 'Ali, erkek çocuk' } }).voices.m2, 't');
     const two = { name: 'y', defaults: { VOICE_CHILD: 'e', VOICE_TEEN: 'h', VOICE_ADULT: 'h', VOICE_ALL: 'e', VOICE_FEMALE: 'e', VOICE_MALE: 'h' } };
     const s = A.speakerVoices(scenes, 'e', { provider: two });
     assert.strictEqual(s.shared, true);
-    assert.ok(Object.values(s.voices).every((v) => v === 'h'));
+    assert.deepStrictEqual(s.voices, { cocuk: 'e', anne: 'e', baba: 'h' }, 'iki sesli sağlayıcıda da cinsiyet korunur');
+    // son videodaki durum (ElevenLabs İngilizce, anlatıcı Daniel): bilim insanı erkek, kız çocuk kadın sesle konuşur
+    const el = require('../server/audio/providers/elevenlabs');
+    const g = A.speakerVoices([{ speaker: 'bilimci' }, { speaker: 'cocuk' }], el.defaultsEn.VOICE_ADULT, { provider: el, language: 'en' });
+    assert.strictEqual(g.voices.bilimci, el.defaultsEn.VOICE_TEEN, 'bilim insanı: Liam (erkek)');
+    assert.strictEqual(g.voices.cocuk, el.defaultsEn.VOICE_CHILD, 'kız çocuk: Bella (kadın)');
     assert.deepStrictEqual(A.speakerVoices([{}, { speaker: 'anlatici' }], 'n', { provider }).voices, {});
   } finally {
     for (const [k, v] of Object.entries(saved)) if (v !== undefined) process.env[k] = v;
