@@ -176,7 +176,8 @@ function normalizeDesign(design, audience) {
     // Parlaklık hedefi: ölçülmüş profilin lum_mean değeri (0-1) ya da null. exposure: render öncesi ölçülerek
     // bulunan ton katmanı oranı (0 = kapalı); mekânın üstünde, vinyetin altında zemin rengine doğru karıştırır.
     targetLum: typeof d.targetLum === 'number' && d.targetLum > 0 && d.targetLum < 1 ? Math.round(d.targetLum * 1000) / 1000 : null,
-    exposure: num(d.exposure, 0, 0, 0.9),
+    // Üst sınır 0.3 (src/render.js MAX_EXPOSURE): daha koyu bir perde kareyi gri bir sise boğar; eski sürümler de buna iner.
+    exposure: num(d.exposure, 0, 0, 0.3),
     // Görüntü motoru: "2d" (Remotion çizimi; eski videolar) ya da "blender" (her sahne GPU'da 3B render edilir)
     engine: d.engine === 'blender' ? 'blender' : '2d',
   };

@@ -104,7 +104,7 @@ export const EduVideo = ({ scenes: rawScenes, plan, design: rawDesign, audience,
       <Atmosphere design={design} />
       {fxCues.length ? <EffectsLayer cues={fxCues} layout={layout} palette={p} language={design.language} /> : null}
       <VideoSubtitle timing={timing} scenes={scenes} showNotes={notesOn} layout={layout} scale={design.subtitleScale} palette={p} cinematic={cinematic}
-        nameOf={isDialogue(scenes) ? (id) => speakerName(id, { mankens, characters: CHARACTERS }) : null} />
+        nameOf={isDialogue(scenes) ? (id) => speakerName(id, { mankens, characters: CHARACTERS, language: design.language }) : null} />
       {design.uiDetails ? <Hud layout={layout} palette={p} /> : null}
       {audio ? (
         <>

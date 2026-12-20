@@ -125,6 +125,9 @@ function renderSceneStill(script, frame, output, { scale = 0.3 } = {}) {
 // Katman zemin rengine doğru doğrusal karıştırır: L(k) ≈ L0 + k (Lz - L0). Bir ölçüm + iki düzeltme (sekant).
 const CALIB_POINTS = [0.15, 0.5, 0.85];
 const CALIB_TOLERANCE = 0.02;
+// Ton katmanının üst sınırı: düz koyu bir perde kontrastı öldürür. Koyu bir referans profil (ör. V3, lum 0.26) parlak bir
+// mekâna uygulanınca 0.78'e kadar çıkıp kareyi gri-mavi bir sise boğuyordu; hedefe yaklaşılır ama kare asla boğulmaz.
+const MAX_EXPOSURE = 0.3;
 async function meanLum(script, design, totalFrames, tag) {
   const os = require('os');
   const fs = require('fs');
@@ -156,11 +159,11 @@ async function calibrateExposure(script, { log = console } = {}) {
   const [r, g, b] = [0, 2, 4].map((j) => parseInt(h.slice(j, j + 2), 16) / 255);
   const lz = 0.2126 * r + 0.7152 * g + 0.0722 * b; // zemin renginin gama kodlu lumasi
   // ilk tahmin: zemin rengine doğru doğrusal karışım
-  let k1 = Math.min(0.9, Math.max(0, (l0 - target) / Math.max(0.05, l0 - lz)));
+  let k1 = Math.min(MAX_EXPOSURE, Math.max(0, (l0 - target) / Math.max(0.05, l0 - lz)));
   let l1 = await meanLum(script, { ...design, exposure: k1 }, totalFrames, 'b');
   steps.push({ exposure: k1, lum: l1 });
-  if (Math.abs(l1 - target) > CALIB_TOLERANCE && Math.abs(l1 - l0) > 1e-4) {
-    const k2 = Math.min(0.9, Math.max(0, k1 + ((target - l1) * (k1 - k0)) / (l1 - l0)));
+  if (k1 < MAX_EXPOSURE && Math.abs(l1 - target) > CALIB_TOLERANCE && Math.abs(l1 - l0) > 1e-4) {
+    const k2 = Math.min(MAX_EXPOSURE, Math.max(0, k1 + ((target - l1) * (k1 - k0)) / (l1 - l0)));
     const l2 = await meanLum(script, { ...design, exposure: k2 }, totalFrames, 'c');
     steps.push({ exposure: k2, lum: l2 });
     if (Math.abs(l2 - target) < Math.abs(l1 - target)) { k1 = k2; l1 = l2; }
@@ -170,4 +173,4 @@ async function calibrateExposure(script, { log = console } = {}) {
   return { design: { ...design, exposure }, measured: l1, target, steps };
 }
 
-module.exports = { limitPeak, renderVideo, renderSceneStill, renderComposition, getBundle, compositionId, calibrateExposure };
+module.exports = { limitPeak, renderVideo, renderSceneStill, renderComposition, getBundle, compositionId, calibrateExposure, MAX_EXPOSURE };

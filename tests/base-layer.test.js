@@ -38,8 +38,8 @@ test('katman sırası: zemin → mekân → ton → vinyet → grain → altyaz�
   assert.match(atm, /BaseLayer = \(\{ color \}\) => <AbsoluteFill data-layer="base" style=\{\{ backgroundColor: color \}\} \/>/);
 });
 
-test('medikal-neon-piksel render: kare parlaklığı lum_mean ± 0,05', { timeout: 600000 }, async () => {
-  const { calibrateExposure, renderSceneStill } = require('../src/render');
+test('medikal-neon-piksel render: kare hedefe doğru kararır ama ton katmanı sınırı aşmaz (boğulmaz)', { timeout: 600000 }, async () => {
+  const { calibrateExposure, renderSceneStill, MAX_EXPOSURE } = require('../src/render');
   const { frameStats } = require('../src/frameStats');
   const fx = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'v3-render.json'), 'utf8'));
   const prof = REF.findReference('ref-v3-medikal-neon-piksel');
@@ -59,7 +59,10 @@ test('medikal-neon-piksel render: kare parlaklığı lum_mean ± 0,05', { timeou
   }
   const mean = lums.reduce((a, b) => a + b, 0) / lums.length;
   console.log(`[V3 parlaklık] ton katmanı yok: ${cal.steps[0].lum.toFixed(3)} | kalibre (ölçüm kareleri): ${cal.measured.toFixed(3)} | bağımsız kareler: ${lums.map((x) => x.toFixed(3)).join(', ')} → ortalama ${mean.toFixed(3)} | hedef ${target} | ton ${cal.design.exposure}`);
-  assert.ok(Math.abs(cal.measured - target) <= 0.05, `kalibrasyon kareleri ${cal.measured.toFixed(3)}, hedef ${target} ± 0,05`);
-  assert.ok(Math.abs(mean - target) <= 0.05, `bağımsız kareler ${mean.toFixed(3)}, hedef ${target} ± 0,05`);
+  assert.ok(cal.design.exposure <= MAX_EXPOSURE, `ton katmanı ${cal.design.exposure} ≤ ${MAX_EXPOSURE}`);
+  // hedef koyu olsa da kare boğulmaz: ölçülen parlaklık hedefin altına inmez ve ton katmanı olmadan ölçülenden düşüktür
+  assert.ok(cal.measured >= target - 0.05, `kalibrasyon kareleri ${cal.measured.toFixed(3)} hedefin (${target}) çok altında`);
+  assert.ok(cal.measured < cal.steps[0].lum, 'ton katmanı kareyi biraz karartır');
+  assert.ok(mean >= target - 0.05, `bağımsız kareler ${mean.toFixed(3)} hedefin (${target}) çok altında`);
   fs.rmSync(dir, { recursive: true, force: true });
 });

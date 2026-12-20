@@ -105,3 +105,14 @@ test('Piper + Bryce: gerçek İngilizce seslendirme (model kuruluysa)', { skip: 
     fs.rmSync(out, { force: true });
   }
 });
+
+test('English video: built-in speaker names in the subtitle tag are English, Turkish stays Turkish', () => {
+  const { speakerName } = require('../remotion/speaker');
+  const { CHARACTERS } = require('../remotion/catalog');
+  assert.strictEqual(speakerName('bilimci', { characters: CHARACTERS, language: 'en' }), 'Scientist');
+  assert.strictEqual(speakerName('cocuk', { characters: CHARACTERS, language: 'en' }), 'Kid');
+  assert.strictEqual(speakerName('bilimci', { characters: CHARACTERS, language: 'tr' }), 'Bilim insanı');
+  for (const id of Object.keys(CHARACTERS)) assert.ok(speakerName(id, { characters: CHARACTERS, language: 'en' }), `${id} has an English name`);
+  // a chosen manken keeps the name the user gave it
+  assert.strictEqual(speakerName('m1', { mankens: { byId: { m1: { name: 'Ayşe' } } }, language: 'en' }), 'Ayşe');
+});
