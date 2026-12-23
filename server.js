@@ -21,6 +21,7 @@ const effectsLib = require('./src/effects');
 const templatesLib = require('./src/templates');
 const refs = require('./src/referenceVideo');
 const pixel = require('./src/pixelVideo');
+const ink = require('./src/inkVideo');
 const { copiedRuns } = require('./src/originality');
 const { reviewNarration, preCheck } = require('./src/narrationReview');
 const LOC = require('./remotion/locations');
@@ -136,6 +137,7 @@ function createApp(deps = {}) {
   // Videodan Üret (/api/references/*): izleyiciyi tutan nedenlerin analizi + aynı tarzda yeni video şablonu
   refs.registerReferenceRoutes(app, { interpret: deps.interpretReference, transcribe: deps.transcribe });
   pixel.registerPixelRoutes(app, { chat: deps.pixelChat, render: deps.pixelRender });
+  ink.registerInkRoutes(app, { chat: deps.inkChat, render: deps.inkRender });
   // Ayarlar > Yapay zekâ modeli (.env'e yazar, hemen geçerli olur)
   registerSettingsRoutes(app, { fetchImpl: deps.settingsFetch, envFile: deps.envFile });
   // Mankenler (/api/characters/*): karakter kütüphanesi (yükleme, kayıt, liste, silme)

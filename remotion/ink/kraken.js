@@ -44,7 +44,7 @@
 
   const SEA = { env: 0, sunD: nrm([-0.55, 0.42, -0.6]), sunC: [1.45, 0.92, 0.46], skyLo: [1.02, 0.6, 0.27], skyHi: [0.13, 0.27, 0.33], fogC: [0.92, 0.6, 0.33], seaLo: [0.012, 0.085, 0.115], seaHi: [0.07, 0.4, 0.38], ambC: [0.27, 0.36, 0.4], fogD: 0.021, storm: 1, stars: 0, sunSize: 0.9985 };
   const NIGHT = { ...SEA, sunD: nrm([0.45, 0.6, -0.55]), sunC: [0.62, 0.78, 1.0], skyLo: [0.2, 0.36, 0.47], skyHi: [0.02, 0.045, 0.12], fogC: [0.14, 0.27, 0.36], seaLo: [0.008, 0.03, 0.07], seaHi: [0.04, 0.2, 0.28], ambC: [0.24, 0.27, 0.4], stars: 0.9, sunSize: 0.9975 };
-  const DAWN = { ...SEA, sunD: nrm([0.13, 0.17, -0.9]), sunC: [1.3, 0.92, 0.6], skyLo: [0.98, 0.68, 0.5], skyHi: [0.25, 0.36, 0.6], fogC: [0.9, 0.66, 0.54], seaLo: [0.05, 0.11, 0.2], seaHi: [0.24, 0.42, 0.5], ambC: [0.4, 0.4, 0.5], storm: 0.22, fogD: 0.018, sunSize: 0.9965 };
+  const DAWN = { ...SEA, warm: 1, sunD: nrm([0.13, 0.17, -0.9]), sunC: [1.3, 0.92, 0.6], skyLo: [0.98, 0.68, 0.5], skyHi: [0.25, 0.36, 0.6], fogC: [0.9, 0.66, 0.54], seaLo: [0.05, 0.11, 0.2], seaHi: [0.24, 0.42, 0.5], ambC: [0.4, 0.4, 0.5], storm: 0.22, fogD: 0.018, sunSize: 0.9965 };
   const UNDER = { ...SEA, env: 1, seaHi: [0.075, 0.42, 0.42], seaLo: [0.006, 0.035, 0.08], sunC: [1.1, 0.85, 0.5], ambC: [0.24, 0.38, 0.44], fogD: 0.075, storm: 0.55, sunD: nrm([-0.35, 0.8, 0.5]) };
   const BATH = { ...SEA, env: 2, sunD: nrm([-0.55, 0.75, 0.62]), sunC: [1.12, 0.88, 0.62], ambC: [0.34, 0.4, 0.5], skyLo: [0.9, 0.8, 0.6], seaHi: [0.3, 0.5, 0.55], fogC: [0.2, 0.4, 0.45], storm: 0 };
 
@@ -161,5 +161,5 @@
     [[0.12, 'yuksel', 0.8], [0.5, 'gicirti', 0.6]], [[0.05, 'vantuz', 0.6], [0.28, 'vantuz', 0.7], [0.5, 'vantuz', 0.7], [0.72, 'vantuz', 0.8]], [[0, 'ciglik', 0.9]], [[0.0, 'ding', 0.5], [0.3, 'firca', 0.6], [0.48, 'firca', 0.6], [0.66, 'firca', 0.6], [0.6, 'parilti', 0.6]],
     [[0, 'gecis', 0.7], [0.14, 'gicir', 0.6], [0.32, 'gicir', 0.7], [0.55, 'pop', 1], [0.92, 'duck', 0.7]], [[0, 'gecis', 0.7], [0.15, 'kayma', 0.9], [0.62, 'dalga', 1]], [[0.12, 'gecis', 0.8], [0.42, 'sicrama', 1]], [[0.02, 'canavar', 0.55]], [[0, 'huzur', 0.8]], [[0.45, 'yuksel', 1], [0.75, 'canavar', 1]],
   ];
-  root.InkStory = { id: 'kraken', LINES, TEXT, GULL, CAPTION_Y, CUES, stage, helpers: { cl, mix, ez, seg, es, hash, noise, nrm, sub, len } };
+  root.InkStory = { id: 'kraken', LINES, TEXT, GULL, CAPTION_Y, CUES, stage, helpers: { cl, mix, ez, seg, es, hash, noise, nrm, sub, len, back, add, mul, lerp, camera, rot, at, stand, sway, bus, looks: { SEA, NIGHT, DAWN, UNDER, BATH } }, info: (k) => ({ y: CAPTION_Y[k], yell: k === GULL, tr: { 3: 'zoom', 8: 'pan', 9: 'pan', 6: 'cut', 7: 'pan', 12: 'fade' }[k] }), sound: { bed: (k) => (k >= 1 && k <= 3 ? 'alti' : k === 8 ? 'oda' : k >= 12 ? 'sakin' : 'deniz'), major: (k) => [7, 8, 10, 11, 12].includes(k), calm: (k) => k === 12, hush: [[0, 0.66, 1], [4, 0.55, 1], [6, 0, 1]], beats: [{ k: 10, u: 0.5, to: 11, per: 0.55, g: 0.75, end: 0.25, hz: 82 }, { k: 13, u: 0, to: 13, per: 0.21, drum: 1 }] } };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -23,7 +23,7 @@ test('mürekkep: her sahnenin her anında kamera, kollar ve sis geçerli sayıla
 
 test('mürekkep: ses miksi videoyu tam doldurur ve kırpılmaz', () => {
   const shots = S.LINES.tr.map((_, i) => ({ from: i, to: i + 1, start: i + 0.1, samples: Float32Array.from({ length: SR / 2 }, (_, j) => 0.3 * Math.sin(j / 30)) }));
-  const [L, R] = mix({ shots, seconds: shots.length, cues: S.CUES });
+  const [L, R] = mix({ shots, seconds: shots.length, cues: S.CUES, sound: S.sound });
   assert.strictEqual(L.length, shots.length * SR);
   for (const c of [L, R]) assert.ok(c.every((v) => Number.isFinite(v) && Math.abs(v) <= 0.98));
 });

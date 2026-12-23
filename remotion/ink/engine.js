@@ -14,7 +14,7 @@ void main(){ivec2 c=ivec2(gl_FragCoord.xy),mx=ivec2(R)-1;vec3 best=vec3(0);float
   const COMP = root.INK_COMMON + `out vec4 o;uniform sampler2D A,G,S,S2;uniform vec2 R;uniform float T,actZ,act2Z,focal,lineK;uniform vec3 inkC,puffLit,puffDk;uniform vec4 puff[40];uniform vec4 puffX[40];uniform int nP;uniform vec3 camP;uniform mat3 camM;
 float edge(vec2 u,float w){vec2 e=w/R;vec4 c=texture(G,u),r=texture(G,u+vec2(e.x,0)),l=texture(G,u-vec2(e.x,0)),t=texture(G,u+vec2(0,e.y)),b=texture(G,u-vec2(0,e.y));
   float i=step(.015,abs(r.w-l.w))+step(.015,abs(t.w-b.w));float z=c.z,d=max(abs(r.z+l.z-2.*z),abs(t.z+b.z-2.*z))/(.02*z+.03);
-  float n=length(r.xy-l.xy)+length(t.xy-b.xy);bool wa=abs(c.w-1.)<.01;if(wa){d*=.3;n*=.0;}
+  float n=length(r.xy-l.xy)+length(t.xy-b.xy);bool wa=abs(c.w-1.)<.01||abs(c.w-30.)<.01;if(wa){d*=.3;n*=.0;}
   float k=max(max(min(i,1.),smoothstep(1.2,2.6,d)),smoothstep(.62,1.05,n)*.8);return k;}
 vec4 mist(vec2 uv,float zMin,float zMax){vec4 a=vec4(0);
   for(int i=0;i<nP;i++){vec4 p=puff[i];float z=p.z;if(z<zMin||z>=zMax||puffX[i].x<=0.)continue;vec2 d=(uv-p.xy)/p.w;float l=length(d);if(l>1.35)continue;

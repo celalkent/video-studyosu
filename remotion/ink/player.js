@@ -12,6 +12,7 @@
     for (let i = 0; i < n - 2; i++) { const A0 = J(i), B0 = P[i + 1], D0 = J(i + 1); let L = 0, last = A0; for (let j = 1; j <= 12; j++) { const t = j / 12, q = A0.map((v, a) => mix(mix(v, B0[a], t), mix(B0[a], D0[a], t), t)); L += Math.hypot(...sub(q, last)) / mix(mix(jr(i), rad(i + 1), t), mix(rad(i + 1), jr(i + 1), t), t); last = q; } u += L; out[i + 1][3] = u; }
     return out;
   }
+  function prims({ M }) { const P = M.prims.slice(0, 120), G = M.groups.slice(0, 14); return { nPrim: P.length, nGrp: G.length, pA: pad(P.map((p) => [...p.pos, p.t]), 120, 4), pQ: pad(P.map((p) => p.q), 120, 4), pS: pad(P.map((p) => p.s), 120, 4), pC: pad(P.map((p) => [...p.c, p.mat]), 120, 4), pK: pad(P.map((p) => [p.k, 0, 0, 0]), 120, 4), gB: pad(G.map((g) => [...g.c, g.R]), 14, 4), gR: pad(G.map((g) => [g.a, Math.min(g.b, 120), 0, 0]), 14, 4) }; }
   function worldUniforms(s, T) {
     const L = s.look, tents = s.tents.slice(0, 10), C = [], F = [], bs = [];
     for (const k of tents) {
@@ -20,7 +21,7 @@
       bs.push([...c, Math.max(...k.P.map((p) => Math.hypot(...p.map((v, a) => v - c[a])))) + k.r0 * 1.15]);
     }
     const I = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-    return { T, focal: s.cam.focal, camP: s.cam.pos, camM: s.cam.M, env: L.env, sunD: L.sunD, sunC: L.sunC, skyLo: L.skyLo, skyHi: L.skyHi, fogC: L.fogC, seaLo: L.seaLo, seaHi: L.seaHi, ambC: L.ambC, fogD: L.fogD, storm: L.storm, stars: L.stars, sunSize: L.sunSize,
+    return { T, focal: s.cam.focal, camP: s.cam.pos, camM: s.cam.M, env: L.env, sunD: L.sunD, sunC: L.sunC, skyLo: L.skyLo, skyHi: L.skyHi, fogC: L.fogC, seaLo: L.seaLo, seaHi: L.seaHi, ambC: L.ambC, fogD: L.fogD, storm: L.storm, stars: L.stars, sunSize: L.sunSize, ...(s.M ? prims(s) : { nPrim: 0, nGrp: 0 }), ground: L.ground || 0, room: s.room ? 1 : 0, flatC: s.flatC || [0, 0, 0], cave: s.cave || [0, -9, 6, 3],
       nT: tents.length, C: pad(C, 60, 4), F: pad(F, 60, 4), bs: pad(bs, 10, 4), hasBoat: s.boat ? 1 : 0, boatP: s.boat?.P || [0, 0, 0], boatM: s.boat?.M || I, grease: s.grease, lamp: s.lamp,
       hasBarrel: s.barrel ? 1 : 0, barP: s.barrel?.P || [0, 0, 0], barM: s.barrel?.M || I, hasHead: s.headP ? 1 : 0, headP: s.headP || [0, 0, 0], headS: s.headS || 1, lid: s.lid || 0, gaze: s.gaze || [0, 0],
       ring: pad(s.rings, 6, 4), soapP: s.soap?.P || [0, -9, 0], soapM: s.soap?.M || I };
@@ -28,8 +29,11 @@
 
   function weather(x, s, T, t, k) { // rain, flying drops, bubbles, sparkles: thin paint strokes over everything
     const L = s.look; x.lineCap = 'round';
-    if (L.env === 0 && L.storm > 0.5) for (let i = 0; i < 46; i++) { const u = (T * (1.5 + hash(i)) + hash(i * 3)) % 1, z = 0.4 + hash(i * 7), X = hash(i * 13) * 1300 - 60 - u * 190, Y = u * 2100 - 90; x.strokeStyle = `rgba(255,226,170,${0.16 + 0.3 * hash(i * 5)})`; x.lineWidth = 1.5 + z * 2.4; x.beginPath(); x.moveTo(X, Y); x.lineTo(X - 11 * z, Y + 84 * z); x.stroke(); }
-    if (L.env === 0 && k >= 12) for (let i = 0; i < 22; i++) { const X = (hash(i) * 1080 + Math.sin(T * 0.7 + i) * 40), Y = 1920 * ((hash(i * 3) - T * 0.02 * (1 + hash(i))) % 1 + 1) % 1920; x.fillStyle = `rgba(255,225,190,${0.25 + 0.3 * Math.sin(T * 2 + i)})`; x.beginPath(); x.arc(X, Y, 2 + 3 * hash(i * 9), 0, 7); x.fill(); }
+    const fly = { kar: [70, 0.16, 60, '#ffffff', 3, 5], kor: [34, -0.12, 30, '#ff9a3c', 2, 4], kum: [40, 0.02, 420, '#ffe2b0', 1.5, 2.5], toz: [26, -0.03, 30, '#ffe9a8', 2, 3] }[L.hava]; // snow, embers, blown sand, motes
+    if (fly && L.env !== 2) for (let i = 0; i < fly[0]; i++) { const u = (((hash(i * 3) + T * fly[1] * (0.7 + 0.8 * hash(i))) % 1) + 1) % 1, X = ((((hash(i) * 1200 + T * fly[2] * (0.6 + hash(i * 7)) + Math.sin(T * 1.3 + i) * 26) % 1200) + 1200) % 1200) - 60, r = fly[4] + fly[5] * hash(i * 9); x.globalAlpha = 0.35 + 0.5 * hash(i * 5); x.fillStyle = fly[3]; x.beginPath(); x.ellipse(X, u * 2000 - 40, r * (L.hava === 'kum' ? 4 : 1), r, 0, 0, 7); x.fill(); x.globalAlpha = 1; }
+    if (s.fx) s.fx(x);
+    if (L.env === 0 && (L.hava ? L.hava === 'yagmur' : L.storm > 0.5)) for (let i = 0; i < 46; i++) { const u = (T * (1.5 + hash(i)) + hash(i * 3)) % 1, z = 0.4 + hash(i * 7), X = hash(i * 13) * 1300 - 60 - u * 190, Y = u * 2100 - 90; x.strokeStyle = `rgba(255,226,170,${0.16 + 0.3 * hash(i * 5)})`; x.lineWidth = 1.5 + z * 2.4; x.beginPath(); x.moveTo(X, Y); x.lineTo(X - 11 * z, Y + 84 * z); x.stroke(); }
+    if (L.env === 0 && L.warm && !L.hava) for (let i = 0; i < 22; i++) { const X = (hash(i) * 1080 + Math.sin(T * 0.7 + i) * 40), Y = 1920 * ((hash(i * 3) - T * 0.02 * (1 + hash(i))) % 1 + 1) % 1920; x.fillStyle = `rgba(255,225,190,${0.25 + 0.3 * Math.sin(T * 2 + i)})`; x.beginPath(); x.arc(X, Y, 2 + 3 * hash(i * 9), 0, 7); x.fill(); }
     if (s.bubbles) for (let i = 0; i < 26; i++) { const u = (T * (0.05 + 0.07 * hash(i)) + hash(i * 3)) % 1, r = 4 + 13 * hash(i * 7) ** 2, X = hash(i * 11) * 1080 + Math.sin(T * 1.6 + i) * 16, Y = 1960 - u * 1700; const q = s.cam.project([0, 0, 0]); if (s.bubbles === 1 && Y < q.y + 30) continue; x.strokeStyle = 'rgba(190,255,240,.55)'; x.lineWidth = 2.2; x.beginPath(); x.arc(X, Y, r, 0, 7); x.stroke(); x.beginPath(); x.arc(X, Y, r * 0.6, 3.6, 4.6); x.stroke(); }
     if (s.bub) for (const [X, Y, Z, r] of s.bub) { const q = s.cam.project([X, Y, Z]), R = r * q.k; if (R < 2) continue; const g = x.createRadialGradient(q.x - R * 0.3, q.y - R * 0.35, R * 0.1, q.x, q.y, R); g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(0.75, 'rgba(190,240,255,.16)'); g.addColorStop(1, 'rgba(255,190,240,.5)'); x.fillStyle = g; x.beginPath(); x.arc(q.x, q.y, R, 0, 7); x.fill(); x.strokeStyle = 'rgba(30,16,20,.8)'; x.lineWidth = 3; x.stroke(); x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = R * 0.13; x.beginPath(); x.arc(q.x, q.y, R * 0.7, 3.5, 4.5); x.stroke(); }
     if (s.drops && t > s.drops.t0) for (let i = 0; i < 44; i++) { const q = t - s.drops.t0, life = 0.7 + 0.6 * hash(i), an = hash(i * 3) * 6.28, v = 0.6 + 1.5 * hash(i * 5), sc = s.drops.once ? 0.6 : 1; if (q > life) continue; const P = [s.drops.P[0] + Math.cos(an) * v * q * 1.5 * sc, s.drops.P[1] + (3.4 + 2.6 * hash(i * 7)) * q * sc - 5.2 * q * q, s.drops.P[2] + Math.sin(an) * v * q * sc]; if (P[1] < 0) continue; const e = s.cam.project(P), r = (0.012 + 0.018 * hash(i * 9)) * e.k; x.fillStyle = '#c4e6ee'; x.strokeStyle = 'rgba(20,20,40,.75)'; x.lineWidth = 1.8; x.beginPath(); x.ellipse(e.x, e.y, r * 0.75, r * 1.2, 0, 0, 7); x.fill(); x.stroke(); }
@@ -52,24 +56,22 @@
   }
 
   function create(canvas, plan) {
-    const E = root.InkEngine.create(canvas), S = root.InkStory, X = S.TEXT[plan.lang], shots = plan.shots; shots.forEach((q) => { q.caps = captions(q); });
-    // Transition into shot k: 'pan' whip, 'zoom' push, 'cut'
-    const TR = { 3: 'zoom', 8: 'pan', 9: 'pan', 6: 'cut', 7: 'pan', 12: 'fade' };
+    const E = root.InkEngine.create(canvas), S = plan.story ? root.InkGuide.make(plan.story) : root.InkStory, X = S.TEXT[plan.lang], shots = plan.shots; shots.forEach((q) => { q.caps = captions(q); });
     return {
       engine: E,
       draw(T) {
-        let k = shots.findIndex((q) => T < q.to); if (k < 0) k = shots.length - 1; const q = shots[k], t = T - q.from, D = q.to - q.from, p = cl(t / D), s = S.stage(k, { T, t, D, p, X });
+        let k = shots.findIndex((q) => T < q.to); if (k < 0) k = shots.length - 1; const q = shots[k], t = T - q.from, D = q.to - q.from, p = cl(t / D), s = S.stage(k, { T, t, D, p, X }), me = S.info(k), tr = me.tr;
         const uv = s.puffs.map(([P, r, a, sd, soft]) => ({ e: s.cam.project(P), r, a, sd, soft })).filter((o) => o.e.front && o.a > 0.01).sort((a, b) => b.e.z - a.e.z).slice(0, 40);
-        for (const [n, f] of [['act', s.act], ['act2', s.act2]]) { const { x } = E.layers[n]; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 1080, 1920); root.__x = x; if (f) f(x); if (f && s.look.env !== 2) { x.globalCompositeOperation = 'source-atop'; const n2 = s.look.stars; x.fillStyle = k >= 12 ? 'rgba(255,170,110,.12)' : n2 ? 'rgba(20,40,90,.2)' : 'rgba(255,180,80,.08)'; x.fillRect(0, 0, 1080, 1920); x.globalCompositeOperation = 'source-over'; } }
+        for (const [n, f] of [['act', s.act], ['act2', s.act2]]) { const { x } = E.layers[n]; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 1080, 1920); root.__x = x; if (f) f(x); if (f && s.look.env !== 2) { x.globalCompositeOperation = 'source-atop'; const n2 = s.look.stars; x.fillStyle = s.look.warm ? 'rgba(255,170,110,.12)' : n2 ? 'rgba(20,40,90,.2)' : 'rgba(255,180,80,.08)'; x.fillRect(0, 0, 1080, 1920); x.globalCompositeOperation = 'source-over'; } }
         const { x } = E.layers.over; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 1080, 1920); weather(x, s, T, t, k); if (s.overlay) s.overlay(x);
-        const c = q.caps.find((o) => T >= o.start && T < o.to); if (c) caption(x, c, T, S.CAPTION_Y[k], k === S.GULL);
-        const L = s.look, next = TR[k + 1], out = q.to - T, fin = { flash: 0, blurX: 0, zoomB: 0, fade: 0, sat: 1.12, tint: [1, 1, 1] };
-        if (next === 'pan' && out < 0.1) fin.blurX = 0.016 * (1 - out / 0.1); if (TR[k] === 'pan' && t < 0.13) fin.blurX = 0.016 * (1 - t / 0.13);
-        if (next === 'zoom' && out < 0.12) fin.zoomB = 0.022 * (1 - out / 0.12); if (TR[k] === 'zoom' && t < 0.14) fin.zoomB = 0.022 * (1 - t / 0.14);
-        if (next === 'fade' && out < 0.25) fin.fade = 1 - out / 0.25; if (TR[k] === 'fade' && t < 0.4) fin.fade = 1 - t / 0.4;
+        const c = q.caps.find((o) => T >= o.start && T < o.to); if (c) caption(x, c, T, me.y, me.yell);
+        const L = s.look, next = shots[k + 1] && S.info(k + 1).tr, out = q.to - T, fin = { flash: 0, blurX: 0, zoomB: 0, fade: 0, sat: 1.12, tint: [1, 1, 1] };
+        if (next === 'pan' && out < 0.1) fin.blurX = 0.016 * (1 - out / 0.1); if (tr === 'pan' && t < 0.13) fin.blurX = 0.016 * (1 - t / 0.13);
+        if (next === 'zoom' && out < 0.12) fin.zoomB = 0.022 * (1 - out / 0.12); if (tr === 'zoom' && t < 0.14) fin.zoomB = 0.022 * (1 - t / 0.14);
+        if (next === 'fade' && out < 0.25) fin.fade = 1 - out / 0.25; if (tr === 'fade' && t < 0.4) fin.fade = 1 - t / 0.4;
         const z = (P) => (P ? s.cam.project(P).z : 1e4), night = L.stars > 0;
         E.frame({ world: worldUniforms(s, T), comp: { actZ: z(s.actAt), act2Z: z(s.act2At), nP: uv.length, puff: pad(uv.map((o) => [o.e.u, o.e.v, o.e.z, o.r * o.e.kk]), 40, 4), puffX: pad(uv.map((o) => [o.a, o.sd, o.soft, 0]), 40, 4), inkC: night ? [0.02, 0.016, 0.035] : [0.075, 0.035, 0.03], lineK: 0.92,
-          puffLit: night ? [0.6, 0.8, 0.9] : k >= 12 ? [1.05, 0.78, 0.64] : [1.12, 0.82, 0.5], puffDk: night ? [0.09, 0.17, 0.26] : k >= 12 ? [0.5, 0.42, 0.52] : [0.5, 0.42, 0.34] }, final: fin });
+          puffLit: L.puffLit || (night ? [0.6, 0.8, 0.9] : L.warm ? [1.05, 0.78, 0.64] : [1.12, 0.82, 0.5]), puffDk: L.puffDk || (night ? [0.09, 0.17, 0.26] : L.warm ? [0.5, 0.42, 0.52] : [0.5, 0.42, 0.34]) }, final: fin });
       },
     };
   }
