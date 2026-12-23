@@ -1,12 +1,10 @@
-// Storyboard: "How does a broken arm heal inside the cast?" 900 frames at 30 fps, no narration, loops into its own start.
+// Drawings of the broken-arm story (world "anatomi"). Each one runs on its own frame clock; anatomy.js stretches it to the scene.
 const R = require('./raster');
-const { W, H, makeBuf, put, clamp, lerp, ramp, ease, easeOut, hash, rect, disc, line, tint, shiftBuf, glitch } = R;
-const { headline, label } = require('./font');
+const { W, H, put, clamp, lerp, ramp, ease, easeOut, hash, rect, disc, line, tint, shiftBuf } = R;
 const { drawSection, toScreen, BC, BL, BR } = require('./tissue');
 const { drawPark, drawRoom, drawArm, armScreen, drawBoard } = require('./exterior');
 
-const FPS = 30, TOTAL = 900, HIT = 20, BREAK = 90; // HIT: frame in the fall, BREAK: frame in the slow cut-away
-const SHOTS = [['fall', 0], ['replay', 48], ['slow', 66], ['section', 108], ['xray', 285], ['reduce', 375], ['cast', 450], ['day3', 525], ['week3', 595], ['week6', 670], ['year1', 745], ['healed', 800], ['loop', 865]];
+const HIT = 20, BREAK = 90; // HIT: frame in the fall, BREAK: frame in the slow cut-away
 
 const shake = (b, f, power, seed = 1) => { if (power > 0.3) shiftBuf(b, Math.round((hash(f, seed) - 0.5) * 2 * power), Math.round((hash(f, seed + 1) - 0.5) * 2 * power)); };
 // Square particles thrown from one point
@@ -19,7 +17,7 @@ const burst = (b, x, y, t, n, colors, { speed = 4, g = 0.25, up = 1, seed = 1, l
 };
 const rays = (b, x, y, t) => { if (t >= 0 && t < 5) for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + 0.2, r = 10 + t * 11; line(b, x + Math.cos(a) * r, y + Math.sin(a) * r, x + Math.cos(a) * (r + 14 - t * 2), y + Math.sin(a) * (r + 14 - t * 2), 0xffffff); } };
 
-const fall = (b, f, withText = true) => {
+const fall = (b, f) => {
   const t = clamp(f / HIT), after = f - HIT, z = after < 0 ? 1 : lerp(1.12, 1.05, clamp(after / 20)), cam = { x: 4, y: after < 0 ? lerp(-14, 0, t) : 10, z };
   drawPark(b, cam);
   const air = after < 0 ? -215 * (1 - t * t) : 0, br = easeOut(clamp(after / 5));
@@ -27,8 +25,8 @@ const fall = (b, f, withText = true) => {
   drawArm(b, cam, { dy: air, lean: after < 0 ? 0.25 * (1 - t) : -0.1 * br, kink: br, press: after < 0 ? 0 : 1 - 0.4 * clamp(after / 14), bruise: 0.9 * ramp(after, 4, 22) });
   const [hx, hy] = armScreen(cam, 112, 284);
   if (after >= 0) { burst(b, hx, hy, after, 46, [0xe9dfe4, 0xb7a9b4, 0x8a7d95, 0xffffff], { speed: 4.6, seed: 5 }); rays(b, ...armScreen(cam, 86, 205), after); if (after < 2) tint(b, 0xffffff, 0.75 - after * 0.4); }
-  if (withText) { label(b, 'AÇIK EL', 'BÜTÜN YÜK BİLEKTE', ...armScreen(cam, 98, 250), 66, 118, after - 5); }
   shake(b, f, after < 0 ? 0 : 7 * Math.exp(-after / 5));
+  return { el: armScreen(cam, 130, 270 + air), bilek: armScreen(cam, 98, 250 + air), kol: armScreen(cam, 86, 170 + air) };
 };
 
 const slow = (b, f) => {
@@ -36,16 +34,14 @@ const slow = (b, f) => {
   drawPark(b, cam);
   drawBoard(b, 150 + f * 0.5, 246 - f * 0.1, 0.5 + f * 0.012);
   drawArm(b, cam, { dy: -62 * (1 - t), lean: 0.08 * (1 - t), press: ramp(f, 34, 42) * 0.4 });
-  headline(b, '> YAVAŞ', f);
-  label(b, 'REFLEKS', 'ELİNİ UZATIRSIN', ...armScreen(cam, 140, 268 - 62 * (1 - t)), 78, 90, f - 5);
   // A window opens on the inside of the arm
   const o = easeOut(ramp(f, 30, 42)) * H / 2;
   if (o > 2) {
     const y0 = Math.round(170 - o * 1.06), y1 = Math.round(170 + o);
     drawSection(b, { f }, { x: 72, y: 0, z: 1 }, [Math.max(0, y0), Math.min(H, y1)]);
     for (const y of [y0, y1]) { rect(b, 0, y - 1, W, 3, 0xbfeaf5); rect(b, 0, y, W, 1, 0xffffff); }
-    headline(b, '> YAVAŞ', 99);
   }
+  return { el: armScreen(cam, 140, 268 - 62 * (1 - t)), bilek: armScreen(cam, 96, 246 - 62 * (1 - t)), kol: armScreen(cam, 84, 150 - 62 * (1 - t)) };
 };
 
 const section = (b, f) => {
@@ -64,23 +60,18 @@ const section = (b, f) => {
     for (let i = 0; i < 16; i++) { const q = (a * 0.03 + hash(i, 3, 7)) % 1; if (a > 18) disc(b, at[0] + (hash(i, 1, 7) - 0.5) * 70, at[1] - 30 + q * 62, hash(i, 2, 7) > 0.5 ? 1.5 : 1, 0xe8303a); }
   }
   shake(b, f, broke ? 9 * Math.exp(-a / 5) : f > 60 ? 1.3 : 0, 4);
-  headline(b, '> YAVAŞ', 99);
-  if (f < 42) label(b, 'DARBE', 'KEMİKTEN YUKARI ÇIKIYOR', ...toScreen(cam, BC, clamp(wy, -60, 90)), 22, 250, f - 2);
-  else if (!broke) label(b, 'ÖN KOL KEMİĞİ', 'ÇATLIYOR', ...toScreen(cam, BC + 12, 6), 52, 262, f - 46);
-  else if (a < 40) label(b, 'KEMİK', 'İKİYE AYRILDI', ...toScreen(cam, BC + 16, 14), 60, 262, a - 5);
-  else label(b, 'KIRIK YERİ', 'KANLA DOLUYOR', ...toScreen(cam, BL - 8, 16), 16, 262, a - 41);
+  return { kirik: at, kemik: toScreen(cam, BC, 60), kas: toScreen(cam, 47, 40), deri: toScreen(cam, 4, 30), damar: toScreen(cam, 171, -30) };
 };
 
 const DISPLACED = { broke: 1, dx: 19, dy: -9, rot: 0.13, gap: 3, frags: 1 };
-const xray = (b, f, withText = true) => {
+const xray = (b, f) => {
   const q = ease(ramp(f, 42, 60)), cam = { x: 118, y: lerp(0, -6, q), z: lerp(0.92, 1.5, q) };
   const scan = Math.round(ramp(f, 0, 16) * (H + 8));
   drawSection(b, { ...DISPLACED, f, tear: 46, swell: 0.1, bleed: 1 }, cam, [Math.min(H, scan), H]);
   drawSection(b, { ...DISPLACED, f, tear: 46, swell: 0.1, xray: true }, cam, [0, Math.min(H, scan)]);
   if (scan < H) { rect(b, 0, scan - 2, W, 4, 0x8fe3ff); rect(b, 0, scan - 1, W, 2, 0xffffff); }
   for (let i = 0; i < 40; i++) put(b, hash(i, f >> 1, 1) * W, hash(i, f >> 1, 2) * H, 0x3f7395);
-  if (!withText) return;
-  if (f < 50) { headline(b, 'RÖNTGEN', f - 6); label(b, 'KIRIK UÇLAR', 'YERİNDEN KAYMIŞ', ...toScreen(cam, BC + 34, 16), 60, 262, f - 16); } else headline(b, 'ESKİSİ GİBİ\nOLUR MU?', f - 50, 'yellow');
+  return { kirik: toScreen(cam, BC + 34, 16), kemik: toScreen(cam, BC, -60) };
 };
 
 const reduce = (b, f) => {
@@ -92,8 +83,7 @@ const reduce = (b, f) => {
   if (f > 8 && f < 50) for (const d of [-1, 1]) for (let k = 0; k < 3; k++) { const y = H / 2 + d * (92 + ((f * 1.5 + k * 13) % 39)), x = 30; for (let i = 0; i < 7; i++) { rect(b, x - i - 1, y - d * i - 1, 2 * i + 4, 3, 0x05060a); } for (let i = 0; i < 7; i++) rect(b, x - i, y - d * i, 2 * i + 2, 1, 0xffd94a); }
   if (f >= 46) { rays(b, ...toScreen(cam, BC, 0), f - 46); if (f === 46) tint(b, 0xffffff, 0.4); }
   shake(b, f, f >= 46 ? 3 * Math.exp(-(f - 46) / 4) : 0, 8);
-  headline(b, 'YERİNE\nOTURTMA', f, 'blue', 24);
-  label(b, 'KIRIK UÇLAR', p < 1 ? 'HİZALANIYOR' : 'HİZALANDI', ...toScreen(cam, BC + 10, 10), 58, 262, f - 8);
+  return { kirik: toScreen(cam, BC + 10, 10), kemik: toScreen(cam, BC, -70) };
 };
 
 const cast = (b, f) => {
@@ -101,11 +91,10 @@ const cast = (b, f) => {
   drawRoom(b, cam);
   drawArm(b, cam, { cast: Math.max(0.02, p), bruise: 0.8 });
   if (f > 48) burst(b, ...armScreen(cam, 86, 190), f - 49, 26, [0xffffff, 0xcdd7e6], { up: 0, speed: 4, g: 0.05, seed: 3, life: 14 });
-  headline(b, 'ALÇI', f, 'blue');
-  label(b, 'ALÇI', 'KEMİĞİ SABİT TUTAR', ...armScreen(cam, 96, 214), 52, 296, f - 22);
+  return { alci: armScreen(cam, 96, 214), el: armScreen(cam, 150, 274) };
 };
 
-const heal = (b, f, i, withText = true) => {
+const heal = (b, f, i) => {
   const len = [70, 75, 75, 55][i], g = ease(ramp(f, 10, len - 22)), cam = { x: lerp([56, 60, 58, 92][i], [78, 100, 100, 118][i], ease(ramp(f, [0, 14, 30, 0][i], len))), y: 0, z: lerp(1, [1.08, 1.2, 1.25, 1.12][i], ease(ramp(f, 10, len))) };
   const size = [0.55, lerp(0.55, 1, g), 1, lerp(1, 0.02, g)][i];
   const s = {
@@ -120,40 +109,18 @@ const heal = (b, f, i, withText = true) => {
   for (let k = 0; k < 22 && i < 3; k++) { const q = (f * 0.022 + hash(k, i, 5)) % 1, a = hash(k, i, 6) * 6.28, d = 74 * (1 - q) + 14; if (q > 0.08) { const x = at[0] + Math.cos(a) * d, y = at[1] + Math.sin(a) * d * 1.2, c = [0xff8f7a, 0xdbe6ff, 0xfff0c8][i]; disc(b, x, y, 2, 0x1a1220); disc(b, x, y, 1, c); } }
   if (i === 3) burst(b, ...at, f - len + 22, 30, [0xfff6e2, 0x7ef08a, 0xffffff], { up: 0, speed: 3.5, g: 0, seed: 6, life: 18 });
   if (f < 4) for (let y = 0; y < H; y += 3) rect(b, 0, y, W, 1, 0xffffff);
-  if (!withText) return;
-  headline(b, ['>> 3 GÜN', '>> 3 HAFTA', '>> 6 HAFTA', '>> 1 YIL'][i], f);
-  const L = [['KAN PIHTISI', 'TAMİRİ BAŞLATIR'], ['YUMUŞAK KALLUS', 'KIKIRDAKTAN KÖPRÜ'], ['SERT KALLUS', 'YENİ KEMİK DOKUSU'], ['KEMİK', 'FAZLALIĞI YONTAR']][i];
-  label(b, ...L, ...toScreen(cam, BC + [8, -33, -34, -26][i], 4), 48, 262, f - 8);
   if (i === 2 && f >= 34 && f < 37) tint(b, 0xffffff, 0.6 - (f - 34) * 0.2);
+  return { kirik: toScreen(cam, BC + [8, -33, -34, -26][i], 4), alci: toScreen(cam, -16, 70), kemik: toScreen(cam, BC, -70) };
 };
 
-const healed = (b, f, withText = true) => {
+const healed = (b, f) => {
   const cam = { x: 4, y: 4, z: 1.04 }, w = Math.sin(f * 0.16);
   drawPark(b, cam);
   drawBoard(b, 138 - 3 * w, 291, 0);
   drawArm(b, cam, { dy: -6, lean: 0.05 * w, press: 0.3 + 0.3 * w, shadow: 0 });
-  if (!withText) return;
   if (f < 3) tint(b, 0xffffff, 0.6 - f * 0.2);
   for (let i = 0; i < 14; i++) { const q = (f * 0.02 + hash(i, 1, 8)) % 1; const x = hash(i, 2, 8) * W, y = 230 - q * 170; put(b, x, y, 0xfff3b0); if (hash(i, f >> 2, 8) > 0.6) { put(b, x - 1, y, 0xfff3b0); put(b, x + 1, y, 0xfff3b0); put(b, x, y - 1, 0xfff3b0); put(b, x, y + 1, 0xfff3b0); } }
-  headline(b, 'İYİLEŞTİ!', f, 'green');
-  label(b, 'KEMİK', 'YENİDEN SAĞLAM', ...armScreen(cam, 90, 200), 74, 128, f - 10);
+  return { kol: armScreen(cam, 90, 190), el: armScreen(cam, 140, 268) };
 };
 
-const renderFrame = (frame) => {
-  const b = makeBuf(), F = clamp(Math.floor(frame), 0, TOTAL - 1), i = SHOTS.reduce((k, s, j) => (F >= s[1] ? j : k), 0), [name, start] = SHOTS[i], f = F - start;
-  if (name === 'fall') fall(b, f);
-  else if (name === 'replay') { fall(b, Math.max(0, Math.round(40 - f * 2.6)), false); glitch(b, F); headline(b, '<< TEKRAR', 9); }
-  else if (name === 'slow') slow(b, f);
-  else if (name === 'section') section(b, f);
-  else if (name === 'xray') xray(b, f);
-  else if (name === 'reduce') reduce(b, f);
-  else if (name === 'cast') cast(b, f);
-  else if (name === 'healed') healed(b, f);
-  else if (name === 'loop') { // rewinds through the story back to the first frame
-    if (f < 6) healed(b, 60, false); else if (f < 14) heal(b, 60 - f * 2, 2, false); else if (f < 21) xray(b, 30, false); else fall(b, Math.max(0, Math.round(36 - (f - 21) * 2.8)), false);
-    glitch(b, F); headline(b, '<< TEKRAR', 9);
-  } else heal(b, f, ['day3', 'week3', 'week6', 'year1'].indexOf(name));
-  return b;
-};
-
-module.exports = { FPS, TOTAL, SHOTS, HIT, BREAK, renderFrame };
+module.exports = { fall, slow, section, xray, reduce, cast, heal, healed };

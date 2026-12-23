@@ -163,10 +163,13 @@ const BACK = {
 };
 
 // cam: x, y = world point at the screen centre, z = zoom. region limits drawing to a screen band [y0, y1).
-const drawSection = (b, s, cam, region = [0, b.h]) => {
+// post(colour, worldX, worldY) may repaint a pixel (wounds, burns, venom).
+const drawSection = (b, s, cam, region = [0, b.h], post = null) => {
   const back = BACK[s.xray ? 'xray' : s.back || 'dark'];
   for (let y = region[0]; y < region[1]; y++) for (let x = 0; x < b.w; x++) {
-    const c = sample(cam.x + (x - b.w / 2) / cam.z, cam.y + (y - b.h / 2) / cam.z, s);
+    const wx = cam.x + (x - b.w / 2) / cam.z, wy = cam.y + (y - b.h / 2) / cam.z;
+    let c = sample(wx, wy, s);
+    if (post) c = post(c, wx, wy);
     b.d[y * b.w + x] = c >= 0 ? c : back(Math.round(x + cam.x * 0.5), Math.round(y + cam.y * 0.5));
   }
 };

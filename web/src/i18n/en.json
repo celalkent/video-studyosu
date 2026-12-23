@@ -329,6 +329,7 @@
     "home": "Home",
     "videos": "Projects",
     "reference": "Create from Video",
+    "pixel": "Pixel Studio",
     "templates": "Templates",
     "assets": "Assets",
     "analytics": "Analytics",
@@ -1515,5 +1516,81 @@
     "go": "Prepare the video",
     "copyOn": "Copy check is on: sentences matching the reference are rejected.",
     "copyOff": "Copy check is not available: the speech in this video could not be transcribed."
+  },
+  "pixel": {
+    "description": "Type a topic and get a vertical short told in pixel art. Drawing, music and effects are all made on this computer.",
+    "world": "World",
+    "topic": "Topic",
+    "topicPlaceholder": "For example: {x}",
+    "ideas": "Ideas",
+    "duration": "Length",
+    "language": "Language of the on-screen text",
+    "music": "Background music",
+    "musicDesc": "Composed to the length of the video and lowered automatically under effects.",
+    "create": "Make the video",
+    "worlds": {
+      "anatomi": "Anatomy",
+      "geometri": "Geometry",
+      "tarih": "History",
+      "uzay": "Space"
+    },
+    "worldDesc": {
+      "anatomi": "Breaks, cuts, burns, stings: what happens inside an arm?",
+      "geometri": "Theorems and shapes, piece by piece",
+      "tarih": "Buildings, walls, ships, digs",
+      "uzay": "Planets, stars, black holes"
+    },
+    "idea": {
+      "anatomi": [
+        "How does a broken bone heal inside a cast?",
+        "What happens under your skin when a bee stings?",
+        "How does a deep cut close?"
+      ],
+      "geometri": [
+        "Why is the Pythagorean theorem true?",
+        "Where does pi come from?",
+        "Why do bees build hexagons?"
+      ],
+      "tarih": [
+        "How were the pyramids built?",
+        "How did giant cannons break city walls?",
+        "What can a buried sword tell us?"
+      ],
+      "uzay": [
+        "What happens when a star dies?",
+        "What if a giant asteroid hit Earth?",
+        "What happens to a star that falls into a black hole?"
+      ]
+    },
+    "stage": {
+      "plan": "Writing the scenes",
+      "render": "Drawing the frames"
+    },
+    "planHint": "Claude is splitting the topic into scenes. This usually takes about a minute.",
+    "renderHint": "Drawing frames and adding music and effects.",
+    "canLeave": "You can leave this page; the job keeps running.",
+    "progress": "Pixel video progress",
+    "ready": "Your pixel video is ready",
+    "cancelled": "Pixel video stopped",
+    "lost": "The job was not found. The server may have restarted; please try again.",
+    "library": "My pixel videos",
+    "empty": "No pixel videos yet. Pick a world above and type your topic.",
+    "deleted": "Pixel video deleted",
+    "deleteTitle": "Delete this pixel video?",
+    "deleteText": "The video “{name}” and its scene plan will be deleted permanently.",
+    "deleteAria": "Delete the video {name}",
+    "open": "Open",
+    "back": "Pixel Studio",
+    "download": "Download video",
+    "factCheck": "The facts were written by AI. Check dates, numbers and health information before publishing.",
+    "scenes": "Text in the scenes",
+    "scenesDesc": "Correct the text and redraw the video. Scenes and timing stay the same.",
+    "headline": "Scene {n} headline",
+    "line1": "Scene {n}, first label line",
+    "line2": "Scene {n}, second label line",
+    "rerender": "Apply text and redraw",
+    "descriptionTitle": "Publishing description",
+    "copy": "Copy",
+    "copied": "Description copied"
   }
 }

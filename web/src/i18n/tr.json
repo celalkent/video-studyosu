@@ -329,6 +329,7 @@
     "home": "Ana Sayfa",
     "videos": "Projeler",
     "reference": "Videodan Üret",
+    "pixel": "Piksel Stüdyo",
     "templates": "Şablonlar",
     "assets": "Varlıklar",
     "analytics": "Analitik",
@@ -1515,5 +1516,81 @@
     "go": "Videoyu hazırla",
     "copyOn": "Kopya denetimi açık: referansla birebir örtüşen cümle kabul edilmez.",
     "copyOff": "Kopya denetimi yapılamıyor: bu videonun konuşma metni çözümlenemedi."
+  },
+  "pixel": {
+    "description": "Bir konu yazın, piksel sanatıyla anlatılan dikey bir kısa video hazırlayalım. Çizim, müzik ve efektler bu bilgisayarda üretilir.",
+    "world": "Dünya",
+    "topic": "Konu",
+    "topicPlaceholder": "Örneğin: {x}",
+    "ideas": "Fikirler",
+    "duration": "Süre",
+    "language": "Videodaki yazıların dili",
+    "music": "Arka plan müziği",
+    "musicDesc": "Videonun uzunluğuna göre bestelenir, efektlerde kendiliğinden kısılır.",
+    "create": "Videoyu üret",
+    "worlds": {
+      "anatomi": "Anatomi",
+      "geometri": "Geometri",
+      "tarih": "Tarih",
+      "uzay": "Uzay"
+    },
+    "worldDesc": {
+      "anatomi": "Kırık, kesik, yanık, sokma: kolun içinde neler olur?",
+      "geometri": "Teoremler ve şekiller, parça parça",
+      "tarih": "Yapılar, surlar, gemiler, kazılar",
+      "uzay": "Gezegenler, yıldızlar, kara delikler"
+    },
+    "idea": {
+      "anatomi": [
+        "Kırık kemik alçının içinde nasıl kaynar?",
+        "Arı soktuğunda derinin altında neler olur?",
+        "Derin bir kesik nasıl kapanır?"
+      ],
+      "geometri": [
+        "Pisagor teoremi neden doğru?",
+        "Pi sayısı nereden geliyor?",
+        "Arılar peteği neden altıgen yapar?"
+      ],
+      "tarih": [
+        "Piramitler nasıl yapıldı?",
+        "Büyük toplar surları nasıl deldi?",
+        "Toprağın altından çıkan bir kılıç bize ne anlatır?"
+      ],
+      "uzay": [
+        "Bir yıldız ölünce ne olur?",
+        "Dünya'ya dev bir asteroit çarpsa ne olur?",
+        "Kara deliğe düşen yıldıza ne olur?"
+      ]
+    },
+    "stage": {
+      "plan": "Sahneler yazılıyor",
+      "render": "Kareler çiziliyor"
+    },
+    "planHint": "Claude konuyu sahnelere bölüyor. Genellikle bir dakika kadar sürer.",
+    "renderHint": "Kareler çiziliyor, müzik ve efektler ekleniyor.",
+    "canLeave": "Bu sayfadan ayrılabilirsiniz; iş arka planda sürer.",
+    "progress": "Piksel video ilerlemesi",
+    "ready": "Piksel videonuz hazır",
+    "cancelled": "Piksel video durduruldu",
+    "lost": "İş bilgisi bulunamadı. Sunucu yeniden başlamış olabilir; lütfen tekrar deneyin.",
+    "library": "Piksel videolarım",
+    "empty": "Henüz piksel video yok. Yukarıdan bir dünya seçip konunuzu yazın.",
+    "deleted": "Piksel video silindi",
+    "deleteTitle": "Piksel video silinsin mi?",
+    "deleteText": "“{name}” videosu ve sahne planı kalıcı olarak silinir.",
+    "deleteAria": "{name} videosunu sil",
+    "open": "Aç",
+    "back": "Piksel Stüdyo",
+    "download": "Videoyu indir",
+    "factCheck": "Bilgileri yapay zekâ yazdı. Yayınlamadan önce tarih, sayı ve sağlık bilgilerini kontrol edin.",
+    "scenes": "Sahnelerdeki yazılar",
+    "scenesDesc": "Yazıları düzeltip videoyu yeniden çizdirebilirsiniz. Sahneler ve süreler aynı kalır.",
+    "headline": "{n}. sahne başlığı",
+    "line1": "{n}. sahne, etiketin ilk satırı",
+    "line2": "{n}. sahne, etiketin ikinci satırı",
+    "rerender": "Yazıları uygula ve yeniden çiz",
+    "descriptionTitle": "Yayın açıklaması",
+    "copy": "Kopyala",
+    "copied": "Açıklama kopyalandı"
   }
 }

@@ -374,6 +374,16 @@ Menüdeki **Videodan Üret** ekranına beğendiğiniz bir videoyu yükleyin (mp4
 
 **Bir defalık kurulum:** `npm run whisper:setup` (model 574 MB; program NVIDIA ekran kartında 736 MB, yoksa 9 MB). Kurulmazsa analiz yalnız görüntüye dayanır ve kopya denetimi yapılamaz. 13 dakikalık bir videonun konuşması RTX 4050'de yaklaşık 30 saniyede çözülür; yalnız işlemciyle videonun kendi süresinden uzun sürebilir.
 
+### Piksel Stüdyo (piksel sanatıyla kısa videolar)
+Menüdeki **Piksel Stüdyo** ekranında bir dünya seçip (anatomi, geometri, tarih, uzay) konuyu yazın. Dikey, 30/45/60 saniyelik, dış sessiz, başa dönen bir video çıkar.
+
+- **Plan:** Claude (bilgisayardaki Claude Code aboneliği) konuyu hazır sahne tiplerinden bir hikâyeye çevirir. Konu eldeki çizimlerle anlatılamıyorsa (ör. anatomide göz ya da kalp) video üretilmez, nedeni yazılır.
+- **Çizim ve ses:** Tamamen koddur (`remotion/pixel/`): 180x320'lik kareler 6 kat büyütülür; müzik ve efektler videoya göre üretilir. Ücretli servis, stok görüntü ya da hazır ses kullanılmaz.
+- **Düzeltme:** Video sayfasında başlık ve etiketler değiştirilip yeniden çizilebilir; bu adım yapay zekâ kullanmaz.
+- **Kontrol:** Bilgileri yapay zekâ yazar. Yayınlamadan önce tarih, sayı ve sağlık bilgilerini doğrulayın.
+- **Yeni sahne tipi eklemek:** `anatomy.js`, `geometry.js`, `history.js` ya da `space.js` içindeki `SCENES` listesine ekleyin (`d` açıklama, `p` parametreler, `hedef` ok noktaları, `cue` sesler, `draw` çizim). İstem ve testler listeyi kendiliğinden kullanır.
+- Dosyalar: `data/pixel/<kullanıcı>/`. Tek başına çizmek için: `node scripts/pixel-render.js plan.json cikti.mp4`.
+
 ### Stil Stüdyosu (referans videodan stil profili)
 Kenar çubuğundaki **Stil Stüdyosu**, örnek bir videonun görsel tarzını, kurgu ritmini ve sesini **ölçer**. Sonuç, düzenleyebileceğiniz bir **stil profili** olur. Profili video üretirken "Stil" adımında seçebilirsiniz.
 

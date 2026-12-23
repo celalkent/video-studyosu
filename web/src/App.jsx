@@ -15,6 +15,7 @@ import { AnalyticsPage } from './pages/AnalyticsPage';
 import { VideoWorkspace } from './features/video/VideoWorkspace';
 import { StyleStudioPage } from './pages/StyleStudioPage';
 import { ReferencePage } from './pages/ReferencePage';
+import { PixelPage } from './pages/PixelPage';
 import { VoiceStudioPage } from './pages/VoiceStudioPage';
 import { MediaLibraryPage } from './pages/MediaLibraryPage';
 import { CharactersPage } from './pages/CharactersPage';
@@ -22,8 +23,9 @@ import { BatchesPage } from './pages/BatchesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { t, useT } from './i18n';
 
-function Page() {
-  const route = useAppStore((s) => s.route);
+// The route comes in as a prop: during the page transition the leaving page keeps its own route instead of
+// mounting the next page inside the wrapper that is fading out (that could leave the new page invisible).
+function Page({ route }) {
   switch (route.page) {
     case 'new': return <CreateWizard />;
     case 'videos': return route.id ? <VideoWorkspace projectId={route.id} /> : <ProjectsPage tab="videos" />;
@@ -34,6 +36,7 @@ function Page() {
     case 'batches': return <BatchesPage />;
     case 'analytics': return <AnalyticsPage />;
     case 'reference': return <ReferencePage key={route.id || 'list'} id={route.id} />;
+    case 'pixel': return <PixelPage key={route.id || 'list'} id={route.id} />;
     case 'styles': return <StyleStudioPage />;
     case 'voices': return <VoiceStudioPage />;
     case 'settings': return <SettingsPage />;
@@ -44,6 +47,7 @@ function Page() {
 export function App() {
   useT();
   const user = useAppStore((s) => s.user);
+  const route = useAppStore((s) => s.route);
   const setUser = useAppStore((s) => s.setUser);
   const syncRoute = useAppStore((s) => s.syncRoute);
   const reduceMotion = useAppStore((s) => s.reduceMotion);
@@ -82,7 +86,7 @@ export function App() {
       ) : user === null ? (
         <LoginPage onLogin={setUser} />
       ) : (
-        <DashboardLayout onLogout={logout}><Page /></DashboardLayout>
+        <DashboardLayout onLogout={logout}><Page route={route} /></DashboardLayout>
       )}
       <Toaster />
     </MotionConfig>

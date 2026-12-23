@@ -1,5 +1,5 @@
 // 5x7 pixel font with Turkish capitals, headlines and arrow labels.
-const { put, rect, line, clamp, W } = require('./raster');
+const { put, rect, line, clamp, mix, W, H } = require('./raster');
 
 const G = {
   A: '01110 10001 10001 11111 10001 10001 10001', B: '11110 10001 10001 11110 10001 10001 11110', C: '01111 10000 10000 10000 10000 10000 01111',
@@ -16,6 +16,9 @@ const G = {
   6: '01110 10000 10000 11110 10001 10001 01110', 7: '11111 00001 00010 00100 00100 00100 00100', 8: '01110 10001 10001 01110 10001 10001 01110',
   9: '01110 10001 10001 01111 00001 00001 01110', '!': '00100 00100 00100 00100 00100 00000 00100', '?': '01110 10001 00001 00110 00100 00000 00100',
   '.': '00000 00000 00000 00000 00000 00000 00100', '-': '00000 00000 00000 01110 00000 00000 00000', "'": '00100 00100 00000 00000 00000 00000 00000',
+  ':': '00000 00100 00000 00000 00000 00100 00000', ',': '00000 00000 00000 00000 00000 00100 01000', '+': '00000 00100 00100 11111 00100 00100 00000', '=': '00000 00000 11111 00000 11111 00000 00000',
+  '×': '00000 10001 01010 00100 01010 10001 00000', '·': '00000 00000 00000 00100 00000 00000 00000', '/': '00001 00001 00010 00100 01000 10000 10000', '(': '00010 00100 01000 01000 01000 00100 00010', ')': '01000 00100 00010 00010 00010 00100 01000',
+  '°': '01100 10010 10010 01100 00000 00000 00000', '²': '01100 00010 00100 01110 00000 00000 00000', '³': '01110 00110 00010 01100 00000 00000 00000', 'π': '00000 11111 01010 01010 01010 01010 10011', '√': '00111 00100 00100 10100 10100 01100 00100', '~': '00000 00000 01001 10101 10010 00000 00000',
   '%': '11001 11010 00010 00100 01000 01011 10011', '>': '10000 11000 11100 11110 11100 11000 10000', '<': '00001 00011 00111 01111 00111 00011 00001',
 };
 // Turkish letters: base glyph + extra pixels above (rows -3..-2) or below (rows 7..8)
@@ -48,14 +51,18 @@ const headline = (b, s, age, color = 'white', y = 30) => {
 // Arrow label: marker at (ax, ay), pointer line, white line and light-blue line
 const label = (b, l1, l2, ax, ay, tx, ty, age) => {
   if (age < 0) return;
-  const x = clamp(tx, 4, W - 4 - Math.max(textWidth(l1), textWidth(l2 || ''))), below = ty > ay;
+  const x = Math.round(clamp(tx, 4, W - 4 - Math.max(textWidth(l1), textWidth(l2 || '')))), below = ty > ay;
   const lx = clamp(ax, x + 3, x + Math.max(8, textWidth(l1) - 3)), ly = below ? ty - 5 : ty + (l2 ? 22 : 10), t = clamp(age / 5);
   const ex = ax + (lx - ax) * t, ey = ay + (ly - ay) * t;
   line(b, ax, ay, ex, ey, 0x05060a, 1);
   line(b, ax, ay, ex, ey, 0xffffff);
   rect(b, ax - 2, ay - 2, 5, 5, 0x05060a); rect(b, ax - 1, ay - 1, 3, 3, 0xffffff); put(b, ax, ay, 0x05060a);
+  // A darker patch keeps the small letters readable on busy backgrounds
+  if (age > 2) for (let y = ty - 4; y < ty + (l2 ? 24 : 12); y++) for (let i = x - 4; i < x + Math.max(textWidth(l1), textWidth(l2 || '')) + 3; i++) if (y >= 0 && y < H && i >= 0 && i < W && !((y === ty - 4 || y === ty + (l2 ? 23 : 11)) && (i === x - 4 || i === x + Math.max(textWidth(l1), textWidth(l2 || '')) + 2))) put(b, i, y, mix(b.d[y * W + i], 0x05060a, 0.62));
   if (age > 4) text(b, l1, x, ty, COLORS.white, 1, (age - 4) * 2);
   if (l2 && age > 7) text(b, l2, x, ty + 12, COLORS.blue, 1, (age - 7) * 2);
 };
 
-module.exports = { text, textWidth, headline, label, cells, COLORS };
+const hasGlyph = (ch) => ch === ' ' || !!EXTRA[ch] || !!G[ch];
+
+module.exports = { hasGlyph, text, textWidth, headline, label, cells, COLORS };
