@@ -1564,7 +1564,8 @@
     },
     "stage": {
       "plan": "Writing the scenes",
-      "render": "Drawing the frames"
+      "render": "Drawing the frames",
+      "translate": "Translating the text"
     },
     "planHint": "Claude is splitting the topic into scenes. This usually takes about a minute.",
     "renderHint": "Drawing frames and adding music and effects.",
@@ -1591,6 +1592,11 @@
     "rerender": "Apply text and redraw",
     "descriptionTitle": "Publishing description",
     "copy": "Copy",
-    "copied": "Description copied"
+    "copied": "Description copied",
+    "both": "Türkçe + English",
+    "translateHint": "The scenes stay the same; only the text is adapted to the other language.",
+    "openLang": "Open the {lang} version",
+    "makeEn": "Make the English version",
+    "makeTr": "Make the Turkish version"
   }
 }

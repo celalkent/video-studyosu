@@ -60,6 +60,16 @@ test('piksel: plan temizlenir, video süreyi tam doldurur, son kare ilk kareye b
   assert.throws(() => S.cleanStory(plan('uzay', { sahneler: [] }), { dunya: 'uzay' }), /en az 5/);
 });
 
+test('piksel: çeviri sahneleri ve süreleri korur, İngilizce harfle yazar, sığmayan metni geri bildirir', () => {
+  const st = S.cleanStory({ ...plan('geometri'), sahneler: [...plan('geometri').sahneler, { sahne: 'formul', metin: 'çevre/çap', baslik: 'oran' }] }, { dunya: 'geometri', sure: 30 });
+  const t = { baslik: 'Circle', aciklama: '', sahneler: st.sahneler.map((s) => ({ baslik: 'circle is it', etiket: s.etiket.map((x) => x && 'its line'), metin: 'circle/line' })) };
+  const en = S.translateStory(st, t, 'en');
+  assert.deepStrictEqual(en.sahneler.map((s) => [s.tip, s.kare]), st.sahneler.map((s) => [s.tip, s.kare]));
+  assert.strictEqual(en.sahneler[0].baslik, 'CIRCLE IS IT'); assert.strictEqual(en.sahneler.at(-1).p.metin, 'CIRCLE/LINE');
+  t.sahneler[2].etiket = ['this label is far too long for the screen', 'x'];
+  assert.throws(() => S.translateStory(st, t, 'en'), /3\. sahne etiket 1/);
+});
+
 test('piksel: ses videonun uzunluğunda ve susmuyor; müzik kapatılabilir', () => {
   const o = S.soundOf(S.cleanStory(plan('geometri'), { dunya: 'geometri', sure: 30 }));
   const rms = (a) => Math.sqrt(a.reduce((s, v) => s + v * v, 0) / a.length);
@@ -78,12 +88,12 @@ test('piksel: istem yalnız seçilen dünyanın sahnelerini taşır; uygun olmay
 test('piksel uçları: üret → izle → yazıyı düzelt → sil; başka kullanıcı göremez', async () => {
   users.addUser('ayse', 'sifre123'); users.addUser('baska', 'sifre123');
   let drawn = null, release = null;
-  const app = createApp({ pixelChat: async () => JSON.stringify(plan('tarih')), pixelRender: async (story, out, poster) => { drawn = story; if (release) await release; fs.writeFileSync(out, 'mp4'); fs.writeFileSync(poster, 'png'); } });
+  const app = createApp({ pixelChat: async ([sys]) => JSON.stringify(/çevirirsin/.test(sys.content) ? { baslik: 'Walls', aciklama: 'Short.', sahneler: plan('tarih').sahneler.map(() => ({ baslik: 'big wall', etiket: ['first line', 'second line'] })) } : plan('tarih')), pixelRender: async (story, out, poster) => { drawn = story; if (release) await release; fs.writeFileSync(out, 'mp4'); fs.writeFileSync(poster, 'png'); } });
   const server = app.listen(0); await new Promise((r) => server.once('listening', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const call = async (method, url, body, cookie) => { const r = await fetch(base + url, { method, headers: { ...LOC, ...(cookie ? { cookie } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }); const text = await r.text(); let data = text; try { data = JSON.parse(text); } catch { /* dosya */ } return { status: r.status, data, headers: r.headers }; };
   const login = async (username) => (await call('POST', '/api/login', { username, password: 'sifre123' })).headers.get('set-cookie').split(';')[0];
-  const wait = async (c) => { for (let i = 0; i < 200; i++) { const { job } = (await call('GET', '/api/pixel/job', null, c)).data; if (!['plan', 'render'].includes(job.status)) return job; await new Promise((r) => setTimeout(r, 20)); } throw new Error('iş bitmedi'); };
+  const wait = async (c) => { for (let i = 0; i < 200; i++) { const { job } = (await call('GET', '/api/pixel/job', null, c)).data; if (!['plan', 'translate', 'render'].includes(job.status)) return job; await new Promise((r) => setTimeout(r, 20)); } throw new Error('iş bitmedi'); };
   try {
     assert.strictEqual((await call('GET', '/api/pixel')).status, 401);
     const a = await login('ayse'), b = await login('baska');
@@ -103,6 +113,22 @@ test('piksel uçları: üret → izle → yazıyı düzelt → sil; başka kulla
     assert.strictEqual((await call('POST', `${url}/render`, { sahneler, muzik: true }, a)).status, 202);
     assert.strictEqual((await wait(a)).status, 'done');
     assert.strictEqual(drawn.sahneler[1].baslik, 'YENİ BAŞLIK'); assert.strictEqual(drawn.sahneler[1].renk, 'sari'); assert.strictEqual(drawn.muzik, true);
+
+    // İngilizce sürüm: aynı sahneler, ayrı video; ikinci kez istenemez
+    assert.strictEqual((await call('POST', `${url}/translate`, {}, b)).status, 404);
+    assert.strictEqual((await call('POST', `${url}/translate`, {}, a)).status, 202);
+    const en = await wait(a);
+    assert.strictEqual(en.status, 'done', en.error);
+    assert.strictEqual(drawn.dil, 'en'); assert.strictEqual(drawn.sahneler[0].baslik, 'BIG WALL'); assert.strictEqual(drawn.sahneler.length, v.sahneler.length);
+    assert.deepStrictEqual((await call('GET', url, null, a)).data.diger, [{ id: en.videoId, dil: 'en' }]);
+    assert.strictEqual((await call('POST', `${url}/translate`, {}, a)).status, 409);
+    await call('DELETE', `/api/pixel/${en.videoId}`, null, a);
+    assert.strictEqual((await call('POST', '/api/pixel', { dunya: 'tarih', konu: 'İki dil', sure: 30, dil: 'ikisi' }, a)).status, 202);
+    const two = await wait(a);
+    assert.deepStrictEqual([two.status, two.adim, two.adimlar], ['done', 2, 2]);
+    const pair = (await call('GET', '/api/pixel', null, a)).data.videos.filter((x) => x.konu === 'İki dil');
+    assert.deepStrictEqual(pair.map((x) => x.dil).sort(), ['en', 'tr']);
+    for (const x of pair) await call('DELETE', `/api/pixel/${x.id}`, null, a);
 
     let go; release = new Promise((r) => { go = r; });
     await call('POST', '/api/pixel', { dunya: 'tarih', konu: 'Durdurulacak', sure: 30 }, a);

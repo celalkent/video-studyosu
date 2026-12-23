@@ -379,6 +379,7 @@ Menüdeki **Piksel Stüdyo** ekranında bir dünya seçip (anatomi, geometri, ta
 
 - **Plan:** Claude (bilgisayardaki Claude Code aboneliği) konuyu hazır sahne tiplerinden bir hikâyeye çevirir. Konu eldeki çizimlerle anlatılamıyorsa (ör. anatomide göz ya da kalp) video üretilmez, nedeni yazılır.
 - **Çizim ve ses:** Tamamen koddur (`remotion/pixel/`): 180x320'lik kareler 6 kat büyütülür; müzik ve efektler videoya göre üretilir. Ücretli servis, stok görüntü ya da hazır ses kullanılmaz.
+- **İki dil:** Dil olarak "Türkçe + English" seçilirse aynı sahnelerle iki video çıkar; hazır bir videonun diğer dildeki sürümü de video sayfasından tek tıkla üretilir.
 - **Düzeltme:** Video sayfasında başlık ve etiketler değiştirilip yeniden çizilebilir; bu adım yapay zekâ kullanmaz.
 - **Kontrol:** Bilgileri yapay zekâ yazar. Yayınlamadan önce tarih, sayı ve sağlık bilgilerini doğrulayın.
 - **Yeni sahne tipi eklemek:** `anatomy.js`, `geometry.js`, `history.js` ya da `space.js` içindeki `SCENES` listesine ekleyin (`d` açıklama, `p` parametreler, `hedef` ok noktaları, `cue` sesler, `draw` çizim). İstem ve testler listeyi kendiliğinden kullanır.

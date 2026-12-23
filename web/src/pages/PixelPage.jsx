@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Copy, Download, Grid3x3, Lightbulb, Pencil, Trash2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Copy, Download, Grid3x3, Languages, Lightbulb, Pencil, Trash2, Wand2, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { fmtDate } from '../lib/options';
 import { toast, useAppStore } from '../store/useAppStore';
@@ -14,7 +14,8 @@ import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
 
 // Piksel Stüdyo: konu → sahne planı (Claude) → piksel çizim + üretilmiş müzik. Bir videonun yazıları düzeltilip yeniden çizilebilir.
 const WORLDS = ['anatomi', 'geometri', 'tarih', 'uzay'];
-const RUNNING = ['plan', 'render'];
+const RUNNING = ['plan', 'translate', 'render'];
+const LANG_LABEL = { tr: 'Türkçe', en: 'English' };
 const videoUrl = (v, extra = '') => `/api/pixel/${v.id}/video?v=${encodeURIComponent(v.updated_at)}${extra}`;
 
 export function PixelPage({ id }) {
@@ -59,16 +60,16 @@ function useJob(onDone) {
 
 function Progress({ job, onCancel }) {
   useT();
-  const plan = job.status === 'plan';
+  const plan = job.status !== 'render';
   return (
     <div className="space-y-4" aria-busy="true">
       <div aria-live="polite">
-        <p className="font-semibold">{t(`pixel.stage.${job.status}`)}{plan ? '' : ` · ${fmtPercent(job.progress)}`}</p>
+        <p className="font-semibold">{job.adimlar > 1 ? `${job.adim}/${job.adimlar} · ` : ''}{t(`pixel.stage.${job.status}`)}{plan ? '' : ` · ${fmtPercent(job.progress)}`}</p>
         <p className="mt-0.5 text-[13px] text-muted">{job.konu}</p>
       </div>
       <ProgressBar value={plan ? null : job.progress} label={t('pixel.progress')} />
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[12px] text-muted">{t(plan ? 'pixel.planHint' : 'pixel.renderHint')} {t('pixel.canLeave')}</p>
+        <p className="text-[12px] text-muted">{t(`pixel.${job.status}Hint`)} {t('pixel.canLeave')}</p>
         <Button variant="secondary" size="sm" icon={X} onClick={onCancel}>{t('progress.cancel')}</Button>
       </div>
     </div>
@@ -106,7 +107,7 @@ function Overview() {
                     <span className="block px-3 pt-3 text-[14px] leading-snug font-semibold">{v.baslik || v.konu}</span>
                   </button>
                   <div className="mt-auto flex items-center justify-between gap-2 px-3 pt-2 pb-3">
-                    <span className="text-[12px] text-muted">{t(`pixel.worlds.${v.dunya}`)} · {fmtSec(v.sure)}<span className="block">{fmtDate(v.created_at)}</span></span>
+                    <span className="text-[12px] text-muted">{t(`pixel.worlds.${v.dunya}`)} · {v.dil.toUpperCase()} · {fmtSec(v.sure)}<span className="block">{fmtDate(v.created_at)}</span></span>
                     <Button size="sm" variant="ghost" icon={Trash2} aria-label={t('pixel.deleteAria', { name: v.baslik || v.konu })} onClick={() => setDel(v)} />
                   </div>
                 </Card>
@@ -156,7 +157,7 @@ function Creator({ seconds, onStart }) {
       </div>
       <div className="flex flex-wrap gap-x-8 gap-y-4">
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('pixel.duration')}</p><Segmented label={t('pixel.duration')} value={v.sure} onChange={(sure) => set({ sure })} options={seconds.map((s) => ({ value: s, label: fmtSec(s) }))} /></div>
-        <div className="space-y-2"><p className="text-[13px] font-medium">{t('pixel.language')}</p><Segmented label={t('pixel.language')} value={v.dil} onChange={(dil) => set({ dil })} options={[{ value: 'tr', label: 'Türkçe' }, { value: 'en', label: 'English' }]} /></div>
+        <div className="space-y-2"><p className="text-[13px] font-medium">{t('pixel.language')}</p><Segmented label={t('pixel.language')} value={v.dil} onChange={(dil) => set({ dil })} options={[{ value: 'tr', label: 'Türkçe' }, { value: 'en', label: 'English' }, { value: 'ikisi', label: t('pixel.both') }]} /></div>
       </div>
       <Switch checked={v.muzik} onChange={(muzik) => set({ muzik })} label={t('pixel.music')} description={t('pixel.musicDesc')} />
       <div className="flex justify-end"><Button type="submit" size="lg" icon={Wand2} disabled={!ok}>{t('pixel.create')}</Button></div>
@@ -172,7 +173,8 @@ function Detail({ id }) {
   const [loadError, setLoadError] = useState('');
   const load = useCallback(() => api(`/api/pixel/${id}`).then((x) => { setV(x); setDraft({ muzik: x.muzik, sahneler: x.sahneler.map((s) => ({ baslik: s.baslik.replace(/\n/g, ' '), etiket: s.etiket })) }); }).catch((e) => setLoadError(e.message)), [id]);
   useEffect(() => { load(); }, [load]);
-  const { job, error, start, cancel } = useJob(load);
+  const done = useCallback((made) => (made === id ? load() : navigate(`/pixel/${made}`)), [id, load, navigate]);
+  const { job, error, start, cancel } = useJob(done);
 
   const back = <Button variant="ghost" icon={ArrowLeft} onClick={() => navigate('/pixel')}>{t('pixel.back')}</Button>;
   if (loadError) return <div><PageHeader title={t('nav.pixel')} action={back} /><Callout tone="danger" icon={AlertTriangle}>{loadError}</Callout></div>;
@@ -191,6 +193,8 @@ function Detail({ id }) {
             <Badge tone="brand" icon={Grid3x3}>{t(`pixel.worlds.${v.dunya}`)} · {fmtSec(v.sure)}</Badge>
             <a href={videoUrl(v, '&download=1')} download className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"><Download className="size-4" aria-hidden />{t('pixel.download')}</a>
           </div>
+          {v.diger.map((x) => <Button key={x.id} variant="secondary" className="w-full" icon={Languages} onClick={() => navigate(`/pixel/${x.id}`)}>{t('pixel.openLang', { lang: LANG_LABEL[x.dil] })}</Button>)}
+          {!v.diger.length && <Button variant="secondary" className="w-full" icon={Languages} disabled={!!job} onClick={() => start(`/api/pixel/${v.id}/translate`, {})}>{t(v.dil === 'tr' ? 'pixel.makeEn' : 'pixel.makeTr')}</Button>}
           {v.aciklama && (
             <Card className="p-4">
               <div className="flex items-center justify-between gap-2"><h2 className="text-[14px] font-semibold">{t('pixel.descriptionTitle')}</h2><Button size="sm" variant="ghost" icon={Copy} onClick={copy}>{t('pixel.copy')}</Button></div>

@@ -1564,7 +1564,8 @@
     },
     "stage": {
       "plan": "Sahneler yazılıyor",
-      "render": "Kareler çiziliyor"
+      "render": "Kareler çiziliyor",
+      "translate": "Yazılar çevriliyor"
     },
     "planHint": "Claude konuyu sahnelere bölüyor. Genellikle bir dakika kadar sürer.",
     "renderHint": "Kareler çiziliyor, müzik ve efektler ekleniyor.",
@@ -1591,6 +1592,11 @@
     "rerender": "Yazıları uygula ve yeniden çiz",
     "descriptionTitle": "Yayın açıklaması",
     "copy": "Kopyala",
-    "copied": "Açıklama kopyalandı"
+    "copied": "Açıklama kopyalandı",
+    "both": "Türkçe + English",
+    "translateHint": "Sahneler aynı kalır; yalnızca yazılar diğer dile uyarlanıyor.",
+    "openLang": "{lang} sürümünü aç",
+    "makeEn": "İngilizcesini üret",
+    "makeTr": "Türkçesini üret"
   }
 }

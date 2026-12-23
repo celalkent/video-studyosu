@@ -81,6 +81,24 @@ async function planStory(req, { chat, onChild } = {}) {
   return r;
 }
 
+const LANG_NAME = { tr: 'Türkçe', en: 'İngilizce' };
+function translateMessages(story, dil) {
+  const system = `Piksel kısa videoların ekran yazılarını ${LANG_NAME[story.dil]} dilinden ${LANG_NAME[dil]} diline çevirirsin. Kelime kelime değil, o dilde doğal ve çarpıcı yaz; anlam, sayılar ve bilgiler aynen kalsın.
+- baslik: en fazla 2 satır x 14 harf (tek kelime 14 harfi geçemez), tercihen 1-3 kelime. Baştaki ">" ve ">>" işaretleri kalsın.
+- etiket: [en fazla 24 harf, en fazla 26 harf]. Boşluklar da sayılır; sığmıyorsa anlamı bozmadan kısalt.
+- metin (varsa): formül ya da sayı, en fazla 14 karakter. ${dil === 'en' ? 'Ondalık ayırıcı nokta olsun (3.14).' : 'Ondalık ayırıcı virgül olsun (3,14).'}
+- Emoji, tırnak, noktalı virgül kullanma. Sahne sayısı ve sırası aynı kalsın.
+- Video başlığı en fazla 80 harf; açıklama ve # etiketleri de çevrilsin.
+YALNIZCA aynı yapıda JSON döndür.`;
+  return [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(S.textsOf(story)) }];
+}
+async function translate(story, dil, { chat, onChild } = {}) {
+  const ask = chat || ((m) => (claudeCodeAvailable() ? claudeCodeChat(m, { onChild }) : writerChat(m)));
+  try {
+    return (await requestJson(translateMessages(story, dil), (o) => ({ story: S.translateStory(story, o, dil) }), { chat: ask, maxAttempts: 3 })).story;
+  } catch (e) { throw Object.assign(e, { userMessage: `${LANG_NAME[dil]} sürüm yazılamadı (Claude yanıt vermedi ya da kullanım sınırı doldu). Biraz sonra tekrar deneyin.` }); }
+}
+
 function renderStory(story, out, poster, { onChild, onProgress } = {}) {
   return new Promise((resolve, reject) => {
     const plan = `${out}.plan.json`;
@@ -102,10 +120,16 @@ function registerPixelRoutes(app, deps = {}) {
   const jobs = new Map(); // kullanıcı → son iş
   let running = null;
   const err = (res, status, error) => res.status(status).json({ error });
-  const jobView = (j) => (j ? { id: j.id, kind: j.kind, status: j.status, progress: j.progress, konu: j.konu, error: j.error || null, videoId: j.videoId || null, startedAt: j.startedAt } : null);
+  const jobView = (j) => (j ? { id: j.id, kind: j.kind, status: j.status, progress: j.progress, konu: j.konu, adim: j.adim, adimlar: j.adimlar, error: j.error || null, videoId: j.videoId || null, startedAt: j.startedAt } : null);
   const summary = (v) => ({ id: v.id, konu: v.konu, baslik: v.story.baslik, dunya: v.story.dunya, sure: v.story.sure, dil: v.story.dil, created_at: v.created_at, updated_at: v.updated_at || v.created_at });
 
-  async function run(job, work) {
+  // İki dilli üretimde adımlar sırayla işlenir; ikinci dil yarıda kalsa da biten video kayıtlı kalır
+  async function run(job, steps) {
+    for (const [i, s] of steps.entries()) { Object.assign(job, { videoTarget: s.id, adim: i + 1, status: s.status, progress: 0 }); if (!(await runStep(job, s.work))) break; }
+    if (!job.stopped && job.status !== 'error') Object.assign(job, { status: 'done', progress: 100 });
+    if (running === job) running = null;
+  }
+  async function runStep(job, work) {
     const id = job.videoTarget, dir = path.dirname(fileOf(job.user, id)), tmp = path.join(dir, `${id}.yeni.mp4`), png = path.join(dir, `${id}.yeni.png`);
     const onChild = (c) => { job.child = c; if (job.stopped) c.kill(); };
     const check = () => { if (job.stopped) throw new Error('durduruldu'); };
@@ -119,7 +143,8 @@ function registerPixelRoutes(app, deps = {}) {
       fs.renameSync(tmp, fileOf(job.user, id, 'mp4'));
       if (fs.existsSync(png)) fs.renameSync(png, fileOf(job.user, id, 'png'));
       save(job.user, v);
-      Object.assign(job, { status: 'done', progress: 100, videoId: id });
+      job.videoId = job.videoId || id;
+      return true;
     } catch (e) {
       if (!job.stopped) {
         console.error(`[piksel] ${id}: ${e.message}`);
@@ -128,30 +153,37 @@ function registerPixelRoutes(app, deps = {}) {
     } finally {
       job.child = null;
       rm(tmp); rm(png);
-      if (running === job) running = null;
     }
+    return false;
   }
-  const start = (req, kind, konu, videoTarget, work) => {
-    const job = { id: crypto.randomBytes(8).toString('hex'), user: req.session.user, kind, konu, videoTarget, status: kind === 'create' ? 'plan' : 'render', progress: 0, startedAt: Date.now() };
+  const start = (req, kind, konu, steps) => {
+    const job = { id: crypto.randomBytes(8).toString('hex'), user: req.session.user, kind, konu, videoTarget: steps[0].id, status: steps[0].status, adim: 1, adimlar: steps.length, progress: 0, startedAt: Date.now() };
     running = job;
     jobs.set(job.user, job);
-    run(job, work);
+    run(job, steps);
     return jobView(job);
   };
+  const newId = () => `px-${crypto.randomBytes(8).toString('hex')}`;
+  const translateStep = (user, sourceId, dil) => { const id = newId(); return { id, status: 'translate', work: async ({ onChild }) => {
+    const v = load(user, sourceId), grup = v.grup || v.id;
+    return { id, grup, konu: v.konu, note: v.note, created_at: new Date().toISOString(), story: await translate(v.story, dil, { chat: deps.chat, onChild }) };
+  } }; };
+  const siblings = (user, v) => list(user).filter((x) => x.id !== v.id && (x.grup || x.id) === (v.grup || v.id));
 
   app.get('/api/pixel', (req, res) => res.json({ videos: list(req.session.user).map(summary), worlds: Object.keys(S.WORLDS), seconds: S.SECONDS }));
   app.post('/api/pixel', (req, res) => {
-    const b = req.body || {}, konu = String(b.konu || '').replace(/\s+/g, ' ').trim(), sure = Number(b.sure) || 30, dil = b.dil === 'en' ? 'en' : 'tr';
+    const b = req.body || {}, konu = String(b.konu || '').replace(/\s+/g, ' ').trim(), sure = Number(b.sure) || 30, both = b.dil === 'ikisi', dil = b.dil === 'en' ? 'en' : 'tr';
     if (!S.WORLDS[b.dunya]) return err(res, 400, 'Lütfen bir dünya seçin: anatomi, geometri, tarih ya da uzay.');
     if (konu.length < 3) return err(res, 400, 'Lütfen bir konu yazın.');
     if (konu.length > MAX_TOPIC) return err(res, 400, `Konu en fazla ${MAX_TOPIC} karakter olabilir.`);
     if (!S.SECONDS.includes(sure)) return err(res, 400, 'Süre 30, 45 ya da 60 saniye olmalı.');
     if (running) return err(res, 409, KEEP_LINE);
-    const id = `px-${crypto.randomBytes(8).toString('hex')}`;
-    res.status(202).json({ job: start(req, 'create', konu, id, async ({ onChild }) => {
+    const id = newId();
+    const first = { id, status: 'plan', work: async ({ onChild }) => {
       const { story, note } = await planStory({ konu, dunya: b.dunya, sure, dil }, { chat: deps.chat, onChild });
       return { id, konu, note, created_at: new Date().toISOString(), story: { ...story, muzik: b.muzik !== false } };
-    }) });
+    } };
+    res.status(202).json({ job: start(req, 'create', konu, both ? [first, translateStep(req.session.user, id, 'en')] : [first]) });
   });
   app.get('/api/pixel/job', (req, res) => res.json({ job: jobView(jobs.get(req.session.user)) }));
   app.post('/api/pixel/job/cancel', (req, res) => {
@@ -160,6 +192,15 @@ function registerPixelRoutes(app, deps = {}) {
     j.stopped = true; j.status = 'cancelled'; j.child?.kill();
     res.json({ ok: true });
   });
+  // Aynı sahnelerle diğer dilde yeni video
+  app.post('/api/pixel/:id/translate', (req, res) => {
+    const v = load(req.session.user, req.params.id);
+    if (!v) return err(res, 404, 'Video bulunamadı.');
+    const dil = v.story.dil === 'en' ? 'tr' : 'en';
+    if (siblings(req.session.user, v).some((x) => x.story.dil === dil)) return err(res, 409, `Bu videonun ${LANG_NAME[dil]} sürümü zaten var.`);
+    if (running) return err(res, 409, KEEP_LINE);
+    res.status(202).json({ job: start(req, 'translate', v.konu, [translateStep(req.session.user, v.id, dil)]) });
+  });
   // Yazıları ya da müziği değiştirip yeniden çizer (yapay zekâ kullanılmaz; sahneler ve süreler aynı kalır)
   app.post('/api/pixel/:id/render', (req, res) => {
     const v = load(req.session.user, req.params.id), b = req.body || {};
@@ -167,9 +208,9 @@ function registerPixelRoutes(app, deps = {}) {
     if (running) return err(res, 409, KEEP_LINE);
     if (!Array.isArray(b.sahneler) || b.sahneler.length !== v.story.sahneler.length) return err(res, 400, 'Sahne listesi videoyla uyuşmuyor. Sayfayı yenileyip tekrar deneyin.');
     const story = { ...v.story, muzik: b.muzik !== false, sahneler: v.story.sahneler.map((s, i) => ({ ...s, ...S.cleanText({ renk: s.renk, ...(b.sahneler[i] || {}) }, v.story.dil) })) };
-    res.status(202).json({ job: start(req, 'render', v.konu, v.id, async () => ({ ...v, story, updated_at: new Date().toISOString() })) });
+    res.status(202).json({ job: start(req, 'render', v.konu, [{ id: v.id, status: 'render', work: async () => ({ ...v, story, updated_at: new Date().toISOString() }) }]) });
   });
-  app.get('/api/pixel/:id', (req, res) => { const v = load(req.session.user, req.params.id); return v ? res.json({ ...summary(v), note: v.note || '', aciklama: v.story.aciklama, muzik: v.story.muzik !== false, sahneler: v.story.sahneler.map(({ tip, kare, baslik, renk, etiket }) => ({ tip, saniye: Math.round((kare / S.FPS) * 10) / 10, baslik, renk, etiket })) }) : err(res, 404, 'Video bulunamadı.'); });
+  app.get('/api/pixel/:id', (req, res) => { const v = load(req.session.user, req.params.id); return v ? res.json({ ...summary(v), diger: siblings(req.session.user, v).map((x) => ({ id: x.id, dil: x.story.dil })), note: v.note || '', aciklama: v.story.aciklama, muzik: v.story.muzik !== false, sahneler: v.story.sahneler.map(({ tip, kare, baslik, renk, etiket }) => ({ tip, saniye: Math.round((kare / S.FPS) * 10) / 10, baslik, renk, etiket })) }) : err(res, 404, 'Video bulunamadı.'); });
   const file = (ext, type) => (req, res) => {
     const v = load(req.session.user, req.params.id), f = v && fileOf(req.session.user, v.id, ext);
     if (!f || !fs.existsSync(f)) return err(res, 404, 'Dosya bulunamadı.');
@@ -187,4 +228,4 @@ function registerPixelRoutes(app, deps = {}) {
   });
 }
 
-module.exports = { registerPixelRoutes, planMessages, planStory, renderStory, load, list, ID_RE };
+module.exports = { registerPixelRoutes, planMessages, planStory, translate, renderStory, load, list, ID_RE };
