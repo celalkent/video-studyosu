@@ -334,6 +334,7 @@
     "looks": "Video styles",
     "fener": "Lantern Dolls",
     "kil": "Clay Friend",
+    "duello": "Anime Duel",
     "brand": "Brand Studio",
     "templates": "Templates",
     "assets": "Assets",
@@ -1661,7 +1662,13 @@
       "telefon": "Why my phone cannot sleep",
       "buzul": "A talk with the last glacier",
       "kumbara": "What my empty piggy bank told me",
-      "cesaret": "Meeting my courage for the first time"
+      "cesaret": "Meeting my courage for the first time",
+      "samuray": "Samurai or knight: who wins?",
+      "kahveuyku": "The great war of coffee and sleep",
+      "supurge": "The cat versus the vacuum cleaner",
+      "virus": "The flu virus versus the immune system",
+      "maas": "Payday: saving versus spending",
+      "erteleme": "Procrastination versus the deadline"
     },
     "creatures": {
       "kraken": "Kraken",
@@ -1754,12 +1761,14 @@
     "look": {
       "murekkep": "Ink lines",
       "fener": "Lantern dolls",
-      "kil": "Clay friend"
+      "kil": "Clay friend",
+      "duello": "Anime duel"
     },
     "lookDesc": {
       "murekkep": "Type any topic. We write the script, design the objects it needs and make an ink-lined vertical video told by a tiny hero.",
       "fener": "Dolls with glowing heads, miniature night sets, calm and moving narration.",
-      "kil": "A one-take talk with a clay character: a living face, two voices, warm dialogue."
+      "kil": "A one-take talk with a clay character: a living face, two voices, warm dialogue.",
+      "duello": "Your topic becomes two rivals and an epic battle on a stormy plain; the ending reveals what it really was."
     },
     "kilShot": {
       "uzak": "Walking up",
@@ -1771,6 +1780,24 @@
       "tepeden": "From above",
       "uzaklas": "Walking away",
       "diz": "Side by side"
+    },
+    "duelloShot": {
+      "ova": "The field",
+      "tanit": "Meet the rival",
+      "goz": "Eye to eye",
+      "kosu": "Charge",
+      "carpisma": "Clash",
+      "kilit": "Blade lock",
+      "savrulma": "Thrown back",
+      "hilal": "Crescent strikes",
+      "savunma": "Defence",
+      "hava": "Mid-air clash",
+      "daire": "From above",
+      "siluet": "Red silhouette",
+      "don": "Frozen moment",
+      "gercek": "The truth",
+      "gercek_yakin": "The truth, close up",
+      "son": "Heading home"
     },
     "who": {
       "karakter": "Character",

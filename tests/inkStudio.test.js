@@ -228,3 +228,28 @@ test('kil arkadaş: plan temizlenir, çevrilir, iki ses konuşur; bozuk plan anl
   assert.strictEqual((await planStory({ konu: 'Oyuncak', sure: 45, dil: 'tr', gorunum: 'kil' }, { chat: async () => JSON.stringify({ ...clay(), gorunum: undefined }) })).story.gorunum, 'kil');
   for (const ses of ['ahmet', 'emel']) { const v = castOf({ ...s, ses }, 0), k = castOf({ ...s, ses }, 1); assert.notStrictEqual(v.voice, k.voice); assert.strictEqual(v.kaynak, k.kaynak); }
 });
+
+// --- anime düello ---
+const U = globalThis.InkDuel;
+const DT = [['ova'], ['tanit', 'a'], ['tanit', 'b'], ['goz', 'a'], ['kosu'], ['carpisma'], ['kilit'], ['savrulma'], ['hilal', 'a'], ['savunma', 'b'], ['hava'], ['daire'], ['siluet', 'a'], ['don'], ['gercek'], ['gercek_yakin', 'b'], ['son']];
+const rivalOf = (ad, over = {}) => ({ ad, govde: 'samuray', baslik: 'samuray', silah: 'katana', sirt: 'pelerin', renk: '#7a1420', renk2: '#22305a', ten: '#d9a07a', ...over });
+const duel = (over = {}) => ({ gorunum: 'duello', uygunluk: 'tam', baslik: 'Deneme', aciklama: 'x', mekan: 'ova', hava: 'firtina', a: rivalOf('Kahve'), b: rivalOf('Uyku', { govde: 'sovalye', baslik: 'sovalye', silah: 'kilic', kalkan: true }), gercek: { yer: 'sokak', yas: 'cocuk', a: rivalOf('', { govde: 'gunluk', baslik: 'tencere', silah: 'sopa' }), b: rivalOf('', { govde: 'gunluk', baslik: 'karton', silah: 'oklava', kalkan: true }) }, nesneler: {}, cekimler: DT.map(([tip, kisi]) => ({ tip, kisi, metin: 'İkisi birden koştu' })), ...over });
+
+test('anime düello: her gövde, başlık, silah, mekân, gök ve gerçek yer sınırlar içinde geçerli çizim verisi verir', () => {
+  const nums = (v, where) => { if (typeof v === 'number') assert.ok(Number.isFinite(v), where); else if (Array.isArray(v)) v.forEach((x) => nums(x, where)); };
+  const K = Object.keys, bodies = K(U.BODIES), heads = K(U.HEADS), arms = K(U.ARMS), backs = K(U.BACKS), places = K(U.PLACES), skies = K(U.SKIES), reals = K(U.REAL), big = { govde: { ad: 'kule', parcalar: Array.from({ length: 26 }, (_, i) => ({ b: 'kutu', yer: [(i % 5) * 0.2, i * 0.1, 0], olcu: [1, 0.3, 0.4], renk: '#336699' })) } };
+  for (let i = 0; i < heads.length * 2; i++) {
+    const F = (j, o) => rivalOf(`R${j % 2}`, { govde: bodies[j % bodies.length], baslik: heads[j % heads.length], silah: arms[j % arms.length], sirt: backs[j % backs.length], kalkan: j % 3 === 0, kafa: 'kule_x', silah_nesne: 'kitap', ...o });
+    const s = G.cleanStory(duel({ mekan: places[i % places.length], hava: skies[i % skies.length], nesneler: { kule_x: big.govde }, a: F(i), b: F(i * 5 + 1), gercek: { yer: reals[i % reals.length], yas: i % 3 ? 'cocuk' : 'yetiskin', a: F(i + 11, { govde: 'gunluk' }), b: F(i * 7 + 12, { govde: 'gunluk' }) } }), { dil: 'tr', sure: 45 }), k = G.make(s);
+    DT.forEach(([tip], q) => { for (const t of [0.05, 1.1, 2.9]) { const r = k.stage(q, { T: q * 3 + t, t, D: 3 }), where = `${s.a.govde}/${s.a.baslik}/${s.a.silah}+${s.b.govde}/${s.b.baslik}/${s.b.silah} ${tip}@${t}`; nums(r.cam.pos, where); assert.ok(r.rich <= 120, `${where}: rakipler ${r.rich} parça`); assert.ok(r.M.prims.length <= 120 && r.M.groups.length <= 14, where); for (const p of r.M.prims) { nums([...p.pos, ...p.q, ...p.s, ...p.c, p.k, p.u || 0], where); assert.ok((p.u || 0) < 85, `${where}: parça kimliği ${p.u}`); } } });
+  }
+});
+
+test('anime düello: plan temizlenir, çevrilir, her çekimin sesi vardır; bozuk plan anlaşılır hatayla döner', async () => {
+  const s = G.cleanStory(duel(), { dil: 'tr', sure: 45 }), bad = (over, re) => assert.throws(() => G.cleanStory(duel(over), { dil: 'tr', sure: 45 }), re), shots = (f) => ({ cekimler: duel().cekimler.flatMap(f) });
+  bad({ a: rivalOf('Uyku') }, /farklı/); bad({ a: rivalOf('x', { baslik: 'nesne', kafa: 'yok_boyle' }) }, /nesnesi yok/); bad({ hava: 'dolu' }, /hava/); bad(shots((c, i) => (i ? [c] : [{ ...c, tip: 'kilit' }])), /ilk çekim/); bad(shots((c) => (c.tip === 'gercek' ? [] : [c])), /gercek/); bad(shots((c) => (c.tip === 'gercek_yakin' ? [{ ...c, tip: 'kilit' }] : [c])), /yeniden dövüş/); bad(shots((c) => (c.tip === 'kosu' ? [c, c] : [c])), /art arda/);
+  const en = G.translateStory(s, { baslik: 'T', aciklama: 'x', adlar: ['Coffee', 'Sleep'], cekimler: DT.map(() => ({ metin: 'They both ran' })) }, 'en'); assert.strictEqual(en.dil, 'en'); assert.strictEqual(en.b.ad, 'Sleep'); assert.deepStrictEqual(en.gercek, s.gercek); assert.throws(() => G.translateStory(s, { cekimler: s.cekimler }, 'en'), /adlar/);
+  const [sys] = planMessages({ konu: 'x', sure: 45, dil: 'en', gorunum: 'duello' }); for (const k of [U.SHOTS, U.BODIES, U.HEADS, U.ARMS, U.BACKS, U.PLACES, U.SKIES, U.REAL, U.AGES, PROPS].flatMap(Object.keys)) assert.ok(sys.content.includes(k), k); assert.ok(!/undefined|\[object|NaN/.test(sys.content));
+  assert.strictEqual((await planStory({ konu: 'Kahve ile uyku', sure: 45, dil: 'tr', gorunum: 'duello' }, { chat: async () => JSON.stringify({ ...duel(), gorunum: undefined }) })).story.gorunum, 'duello');
+  const k = G.make(s), sh = DT.map((_, i) => ({ from: i * 2, to: i * 2 + 2, start: i * 2 + 0.2, end: i * 2 + 1.5, words: [], samples: new Float32Array(1000).fill(0.1) })), [L] = require('../remotion/ink/sound').mix({ shots: sh, seconds: 34, cues: k.CUES, sound: k.sound }); assert.ok(L.every(Number.isFinite)); assert.ok(L.some((v) => Math.abs(v) > 0.1));
+});

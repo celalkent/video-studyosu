@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), { spawn, execFileSync } = requ
 const ROOT = path.join(__dirname, '..'), INK = path.join(ROOT, 'remotion', 'ink'), FPS = 30;
 const { narrate, getProvider } = require('../src/audio'), { ffmpegPath } = require('../server/audio/media');
 const { mix } = require('../remotion/ink/sound'), { SR } = require('../remotion/pixel/sound');
-for (const f of ['kraken', 'models', 'scenes', 'guide', 'lantern', 'clay']) require(`../remotion/ink/${f}`); const kraken = globalThis.InkStory, { castOf } = require('../src/inkVoices');
+for (const f of ['kraken', 'models', 'scenes', 'guide', 'lantern', 'clay', 'duel']) require(`../remotion/ink/${f}`); const kraken = globalThis.InkStory, { castOf } = require('../src/inkVoices');
 
 const VOICE = { tr: ['tr-TR-AhmetNeural', 1.12, 'tr-TR-EmelNeural'], en: ['en-US-BrianMultilingualNeural', 1.1, 'en-US-AnaNeural'] };
 
@@ -56,7 +56,7 @@ async function openPage(pl) {
   const b = await pp.launch({ executablePath: exe, headless: 'shell', protocolTimeout: 600_000, args: ['--force_high_performance_gpu', '--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=vulkan'] : []), '--allow-file-access-from-files'] });
   try {
     const page = await b.newPage(); page.on('pageerror', (e) => console.error('sayfa hatası:', e.message)); page.on('console', (m) => ['error', 'warn'].includes(m.type()) && console.error('sayfa:', m.text())); await page.goto(pathToFileURL(path.join(INK, 'page.html')).href);
-    for (const f of ['world.glsl.js', 'engine.js', 'actors.js', 'kraken.js', 'models.js', 'scenes.js', 'guide.js', 'lantern.glsl.js', 'lantern.js', 'clay.js', 'lanternPlayer.js', 'player.js']) await page.addScriptTag({ content: fs.readFileSync(path.join(INK, f), 'utf8') });
+    for (const f of ['world.glsl.js', 'engine.js', 'actors.js', 'kraken.js', 'models.js', 'scenes.js', 'guide.js', 'lantern.glsl.js', 'lantern.js', 'clay.js', 'anime.glsl.js', 'duel.js', 'lanternPlayer.js', 'animePlayer.js', 'player.js']) await page.addScriptTag({ content: fs.readFileSync(path.join(INK, f), 'utf8') });
     const slim = { lang: pl.lang, story: pl.story, shots: pl.shots.map(({ samples, ...s }) => s) };
     const gpu = await page.evaluate(async (p) => { await document.fonts.load('900 40px Ink'); await document.fonts.load('800 40px Jost', 'İğŞ'); await document.fonts.ready; const cv = document.querySelector('canvas'); window.player = window.InkPlayer.create(cv, p); const g = window.player.engine.g, e = g.getExtension('WEBGL_debug_renderer_info'); window.shot = async (T, type, q) => { window.player.draw(T); const bl = await new Promise((r) => cv.toBlob(r, type, q)), u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }; return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?'; }, slim);
     return { b, page, gpu };

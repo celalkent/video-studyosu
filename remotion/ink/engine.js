@@ -45,13 +45,20 @@ void main(){vec2 u=gl_FragCoord.xy/R;vec3 c=vec3(0);
   vec2 q=u-.5;c*=1.-.42*smoothstep(.32,.78,length(q*vec2(1.,.92)));c=mix(c,vec3(1.,.96,.88),flash);c*=1.-fade;
   vec4 t=texture(O,vec2(u.x,1.-u.y));o=vec4(c*(1.-t.a)+t.rgb,1);}`;
 
-  function create(canvas, look) { // look 'fener': lantern-doll world with focus blur instead of paint and ink
+  // Anime looks: crisper paint, thinner steady lines, a figure mask in alpha and two-colour impact frames
+  const swap = (s, ...r) => r.reduce((a, [x, y]) => { if (!a.includes(x)) throw new Error('shader parçası yok: ' + x); return a.split(x).join(y); }, s);
+  const PAINT_A = swap(PAINT, ['r=4', 'r=2'], ['25.', '9.']);
+  const COMP_A = swap(COMP, ['step(.015', 'step(.006'], ['*3.2/R', '*1.1/R'], ['wa=abs(c.w-1.)<.01||abs(c.w-30.)<.01', 'wa=abs(c.w-1.)<.01||abs(c.w-.9)<.005'], ['+s.rgb*vis', '+s.rgb*vis*1.3'], ['o=vec4(col,1)', 'o=vec4(col,step(g.w,.89))']);
+  const FINAL_A = swap(FINAL, ['uniform vec3 tint;', 'uniform vec3 tint;uniform float mono;'], ['c+=texture(B,u).rgb*.75;', 'c+=texture(B,u).rgb*.55;'], ['1.+gr*.07', '1.+gr*.035'], ['.42*smoothstep(.32,.78', '.24*smoothstep(.36,.8'],
+    ['c*=1.-fade;', 'c=pow(clamp(c,0.,1.),vec3(.96));if(mono>.5){float m=texture(A,u).a,L=dot(c,vec3(.3,.59,.11));vec3 w=mix(vec3(.96),vec3(smoothstep(.55,.62,L)*.94+.015),m),d=mix(mix(vec3(.10,0.,.004),vec3(.90,.014,.02),smoothstep(.16,.60,L+.16*(fbm(u*vec2(9.,5.)+vec2(u.y*7.,T))-.5))),vec3(.012,.004,.006)+vec3(.5,.01,.015)*smoothstep(.50,.6,L),m);c=mono>1.5?d:w;}c*=1.-fade;']);
+
+  function create(canvas, look) { // look 'fener': lantern-doll world with focus blur instead of paint and ink; 'anime': cel-shaded world
     canvas.width = W; canvas.height = H;
     const g = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     if (!g) throw new Error('WebGL2 yok'); if (!g.getExtension('EXT_color_buffer_float')) throw new Error('EXT_color_buffer_float yok'); g.getExtension('OES_texture_float_linear');
     const sh = (t, s) => { const x = g.createShader(t); g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(x)); return x; };
     const prog = (f) => { const p = g.createProgram(); g.attachShader(p, sh(g.VERTEX_SHADER, V)); g.attachShader(p, sh(g.FRAGMENT_SHADER, f)); g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p)); const u = {}; const n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = g.getActiveUniform(p, i), k = a.name.replace('[0]', ''); u[k] = { l: g.getUniformLocation(p, a.name), t: a.type }; } return { p, u }; };
-    const soft = look === 'fener', P = { ...(soft ? { world: prog(root.INK_LANTERN), dof: prog(root.INK_DOF) } : { world: prog(root.INK_WORLD), paint: prog(PAINT), comp: prog(COMP) }), blur: prog(BLUR), final: prog(FINAL) };
+    const soft = look === 'fener', P = { ...(soft ? { world: prog(root.INK_LANTERN), dof: prog(root.INK_DOF) } : look === 'anime' ? { world: prog(root.INK_ANIME), paint: prog(PAINT_A), comp: prog(COMP_A) } : { world: prog(root.INK_WORLD), paint: prog(PAINT), comp: prog(COMP) }), blur: prog(BLUR), final: prog(look === 'anime' ? FINAL_A : FINAL) };
     const tex = (w, h, fmt = g.RGBA16F, lin = true) => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, fmt, w, h); for (const [k, v] of [[g.TEXTURE_MIN_FILTER, lin ? g.LINEAR : g.NEAREST], [g.TEXTURE_MAG_FILTER, lin ? g.LINEAR : g.NEAREST], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v); return t; };
     const fbo = (...t) => { const f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); t.forEach((x, i) => g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0 + i, g.TEXTURE_2D, x, 0)); g.drawBuffers(t.map((_, i) => g.COLOR_ATTACHMENT0 + i)); return f; };
     const tCol = tex(W, H), tGeo = tex(W, H, g.RGBA32F, false), tPaint = tex(W, H), tComp = tex(W, H), bw = W / 4, bh = H / 4, tB1 = tex(bw, bh), tB2 = tex(bw, bh);

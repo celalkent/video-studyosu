@@ -187,5 +187,5 @@
     return { id: 'kil', LINES: { [story.dil]: N.map((c) => c.metin) }, TEXT: { [story.dil]: {} }, CUES: N.map((c, k) => [...(k === 0 ? [[0, 'ruzgar', 0.7]] : []), ...(c.el === 'oksar' ? [[0.1, 'firca', 0.16], [0.5, 'firca', 0.12]] : []), ...(c.duygu === 'agliyor' ? [[0.1, 'huzur', 0.4]] : []), ...(c.tip === 'diz' ? [[0.05, 'huzur', 0.6]] : [])]), stage: (k, a) => stage(story, k, a), helpers: H, who: (k) => N[k].konusan, info: (k) => ({ y: 1480, yell: false, tr: k ? 'one' : null }),
       sound: { style: 'ninni', bed: () => BED[story.mekan], major: (k) => WARM.includes(N[k].duygu) || N[k].tip === 'diz', calm: () => true, hush: [], beats: step, seed: [...story.baslik].reduce((n, q) => (n * 31 + q.charCodeAt(0)) >>> 0, 7), pre: N.map((c, i) => (i ? 0.1 : c.tip === 'uzak' ? 2.4 : 0.9)), post: N.map((c, i) => (i === last ? 2.4 : N[i + 1].konusan !== c.konusan ? 0.5 : ['uzgun', 'aglamakli', 'agliyor'].includes(c.duygu) ? 0.6 : 0.32)) } };
   }
-  root.InkClay = { make, cleanStory, textsOf, translateStory, catalogue, BODIES, TOPS, PLACES, LIGHTS, FEEL, HANDS, SHOTS, FIRST, LAST, LIMIT, LINE_MAX, SKIN, VOICE, bodyOf };
+  root.InkClay = { make, cleanStory, textsOf, translateStory, catalogue, BODIES, TOPS, PLACES, LIGHTS, FEEL, HANDS, SHOTS, FIRST, LAST, LIMIT, LINE_MAX, SKIN, VOICE, bodyOf, front };
 })(typeof window !== 'undefined' ? window : globalThis);

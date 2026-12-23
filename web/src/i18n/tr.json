@@ -334,6 +334,7 @@
     "looks": "Video tarzları",
     "fener": "Fener Kuklalar",
     "kil": "Kil Arkadaş",
+    "duello": "Anime Düello",
     "brand": "Marka Stüdyosu",
     "templates": "Şablonlar",
     "assets": "Varlıklar",
@@ -1661,7 +1662,13 @@
       "telefon": "Telefonum neden uyuyamıyor",
       "buzul": "Son buzulla konuşma",
       "kumbara": "Boş kumbaram bana ne dedi",
-      "cesaret": "Cesaretimle ilk kez tanışmam"
+      "cesaret": "Cesaretimle ilk kez tanışmam",
+      "samuray": "Samuray mı şövalye mi: hangisi kazanır?",
+      "kahveuyku": "Kahve ile uykunun büyük savaşı",
+      "supurge": "Kedi ile elektrikli süpürge",
+      "virus": "Grip virüsü ile bağışıklık sistemi",
+      "maas": "Maaş gününde birikim ile harcama",
+      "erteleme": "Erteleme ile son teslim tarihi"
     },
     "creatures": {
       "kraken": "Kraken",
@@ -1754,12 +1761,14 @@
     "look": {
       "murekkep": "Mürekkep çizgi",
       "fener": "Fener kuklalar",
-      "kil": "Kil arkadaş"
+      "kil": "Kil arkadaş",
+      "duello": "Anime düello"
     },
     "lookDesc": {
       "murekkep": "İstediğiniz konuyu yazın; senaryosunu yazalım, konunun nesnelerini tasarlayalım ve minik bir kahramanın anlattığı, mürekkep çizgili dikey bir video hazırlayalım.",
       "fener": "Kafası ışıklı kuklalar, minyatür gece setleri, sakin ve duygulu anlatım.",
-      "kil": "Kilden bir karakterle tek plan sohbet: canlı yüz, iki ses, içten diyalog."
+      "kil": "Kilden bir karakterle tek plan sohbet: canlı yüz, iki ses, içten diyalog.",
+      "duello": "Konunuz iki rakibe dönüşür, fırtınalı bir ovada destansı bir dövüş başlar; sonunda her şeyin aslında ne olduğu ortaya çıkar."
     },
     "kilShot": {
       "uzak": "Uzaktan yaklaşma",
@@ -1771,6 +1780,24 @@
       "tepeden": "Yukarıdan bakış",
       "uzaklas": "Uzaklaşma",
       "diz": "Diz dize"
+    },
+    "duelloShot": {
+      "ova": "Meydan",
+      "tanit": "Rakibin tanıtımı",
+      "goz": "Göz göze",
+      "kosu": "Hücum",
+      "carpisma": "Çarpışma",
+      "kilit": "Kılıç kilidi",
+      "savrulma": "Savrulma",
+      "hilal": "Hilal darbeler",
+      "savunma": "Savunma",
+      "hava": "Havada çarpışma",
+      "daire": "Tepeden bakış",
+      "siluet": "Kızıl siluet",
+      "don": "Donan an",
+      "gercek": "Gerçek ortaya çıkar",
+      "gercek_yakin": "Gerçek, yakından",
+      "son": "Eve dönüş"
     },
     "who": {
       "karakter": "Karakter",
