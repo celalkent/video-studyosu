@@ -14,17 +14,8 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=mat2(1.6,1.2
 float fbm3(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn3(p);p=p*2.03+5.;a*=.5;}return s;}
 `;
 
-  const WORLD = COMMON + `
-layout(location=0) out vec4 oCol; layout(location=1) out vec4 oGeo;
-uniform vec2 R; uniform float T, focal; uniform vec3 camP; uniform mat3 camM; uniform int env;
-uniform vec3 sunD, sunC, skyLo, skyHi, fogC, seaLo, seaHi, ambC; uniform float fogD, storm, stars, sunSize;
-uniform int nT; uniform vec4 C[60]; uniform vec4 F[60]; uniform vec4 bs[10]; // F: sucker side carried along the arm, w = sucker count up to join i
-uniform int hasBoat; uniform vec3 boatP; uniform mat3 boatM; uniform float grease, lamp;
-uniform int hasBarrel; uniform vec3 barP; uniform mat3 barM;
-uniform int hasHead; uniform vec3 headP; uniform float headS, lid; uniform vec2 gaze;
-uniform int ground,nPrim,nGrp,room; uniform vec3 flatC; uniform vec4 pA[120],pQ[120],pS[120],pC[120],pK[120],gB[14],gR[14],cave; // ground: 0 sea 1 sand 2 snow 3 grass 4 moon 5 lava; cave: centre x,y and radii
-uniform vec4 ring[6]; uniform vec3 soapP; uniform mat3 soapM; 
-
+  const PRIMS = `
+bool skipGlow=false; // true while shadow rays leave a light source: glass, paper and flames let it through
 float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 float box(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
 float dot2(vec3 v){return dot(v,v);}
@@ -40,17 +31,35 @@ float prim(vec3 p,int i){
   if(t==3){vec2 d=abs(vec2(length(p.xz),p.y))-vec2(s.x,s.y)+s.w;return min(max(d.x,d.y),0.)+length(max(d,0.))-s.w;}
   if(t==4)return length(vec2(length(p.xz)-s.x,p.y))-s.y;
   if(t==6){vec2 q=vec2(s.w>0.?max(abs(p.x),abs(p.z)):length(p.xz),p.y),k1=vec2(s.z,s.y),k2=vec2(s.z-s.x,2.*s.y),ca=vec2(q.x-min(q.x,q.y<0.?s.x:s.z),abs(q.y)-s.y),cb=q-k1+k2*clamp(dot(k1-q,k2)/dot(k2,k2),0.,1.);return (cb.x<0.&&ca.y<0.?-1.:1.)*sqrt(min(dot(ca,ca),dot(cb,cb)));}
+  if(t==7){float r=length(p.xz),y=p.y/s.y,q=s.x*(.74+.26*(1.-min(y*y,1.))),a=atan(p.z,p.x),n=s.w,f=(fract(a*n/6.2832)-.5)*6.2832/n*r,b=max(length(vec2(r-q,f)),abs(p.y)-s.y)-s.z,o=length(vec2(r-s.x*.74,abs(p.y)-s.y))-s.z*1.5;o=min(o,length(vec2(r-s.x,p.y))-s.z);
+    o=min(o,max(r-s.x*.78,abs(p.y+s.y)-s.z*1.6));float u=p.y-s.y;o=min(o,max(r-s.x*.74*(1.-u/(s.y*.62)),-u)*.8);o=min(o,length(vec2(length(p.xy-vec2(0,s.y*2.))-s.y*.42,p.z))-s.z*.8);return min(b,o)*.75;}
+  if(t==8){float k=clamp(p.y/s.y,0.,1.);p.x+=s.x*.5*k*k*sin(T*9.+float(i)*2.+k*3.);p.z+=s.x*.3*k*k*sin(T*7.+float(i));return max(length(p.xz)-s.x*2.6*sqrt(k)*(1.-k),max(-p.y,p.y-s.y))*.55;}
   vec3 B=s.xyz,D=pQ[i].xyz,ba=B,pa=p,cb=D-B,pb=p-B,ac=-D,pc=p-D,n=cross(ba,ac);
   return sqrt((sign(dot(cross(ba,n),pa))+sign(dot(cross(cb,n),pb))+sign(dot(cross(ac,n),pc))<2.)?min(min(dot(ba*clamp(dot(ba,pa)/dot(ba,ba),0.,1.)-pa,ba*clamp(dot(ba,pa)/dot(ba,ba),0.,1.)-pa),dot(cb*clamp(dot(cb,pb)/dot(cb,cb),0.,1.)-pb,cb*clamp(dot(cb,pb)/dot(cb,cb),0.,1.)-pb)),dot(ac*clamp(dot(ac,pc)/dot(ac,ac),0.,1.)-pc,ac*clamp(dot(ac,pc)/dot(ac,ac),0.,1.)-pc)):dot(n,pa)*dot(n,pa)/dot(n,n))-s.w;
 }
 vec2 prims(vec3 p){ // distance, primitive index
   float best=1e3,bi=-1.;
   for(int g=0;g<nGrp;g++){float b=length(p-gB[g].xyz)-gB[g].w;if(b>.4){if(b<best){best=b;bi=gR[g].x;}continue;}
-    float d=1e3,nd=1e3,ni=0.;for(int i=int(gR[g].x);i<int(gR[g].y);i++){float e=prim(p,i);int m=int(pC[i].w);if((m==3||m==10)&&e<.4){vec3 q=plocal(p,i);e-=.09*vn3(q*vec3(7.,2.6,7.))+.03*vn3(q*17.);}
+    float d=1e3,nd=1e3,ni=0.;for(int i=int(gR[g].x);i<int(gR[g].y);i++){int m=int(pC[i].w);if(skipGlow&&(m==6||m==15||int(pA[i].w)==7))continue;float e=prim(p,i);if((m==3||m==10)&&e<.4){vec3 q=plocal(p,i);e-=.09*vn3(q*vec3(7.,2.6,7.))+.03*vn3(q*17.);}
+      if(m==15&&e<.2){vec3 q=plocal(p,i);e+=.016*pS[i].y*(.5+.5*cos(q.y/pS[i].y*24.));}if(m==16&&e<.2){vec3 q=plocal(p,i);if(int(pA[i].w)==6)e-=.02*smoothstep(.5,-1.,q.y/pS[i].y)*sin(atan(q.x,q.z)*7.+2.*vn(q.xz*3.));e-=.012*(vn3(q*9.)-.5);}
       if(e<nd-.004){nd=e;ni=float(i);}float k=pK[i].x;d=k>0.?smin(d,e,k):min(d,e);}
     if(d<best){best=d;bi=ni;}}
   return vec2(best*.85,bi);
 }
+`;
+
+  const WORLD = COMMON + `
+layout(location=0) out vec4 oCol; layout(location=1) out vec4 oGeo;
+uniform vec2 R; uniform float T, focal; uniform vec3 camP; uniform mat3 camM; uniform int env;
+uniform vec3 sunD, sunC, skyLo, skyHi, fogC, seaLo, seaHi, ambC; uniform float fogD, storm, stars, sunSize;
+uniform int nT; uniform vec4 C[60]; uniform vec4 F[60]; uniform vec4 bs[10]; // F: sucker side carried along the arm, w = sucker count up to join i
+uniform int hasBoat; uniform vec3 boatP; uniform mat3 boatM; uniform float grease, lamp;
+uniform int hasBarrel; uniform vec3 barP; uniform mat3 barM;
+uniform int hasHead; uniform vec3 headP; uniform float headS, lid; uniform vec2 gaze;
+uniform int ground,nPrim,nGrp,room; uniform vec3 flatC; uniform vec4 pA[120],pQ[120],pS[120],pC[120],pK[120],gB[14],gR[14],cave; // ground: 0 sea 1 sand 2 snow 3 grass 4 moon 5 lava; cave: centre x,y and radii
+uniform vec4 ring[6]; uniform vec3 soapP; uniform mat3 soapM; 
+
+` + PRIMS + `
 // Closest point on a quadratic curve : distance squared and parameter (coarse samples, then Gauss-Newton; stays smooth on nearly straight arms)
 vec2 bez(vec3 pos,vec3 A,vec3 B,vec3 D){
   vec3 c=2.*(B-A),b=A-2.*B+D,d=A-pos;float bt=0.,bd=1e9;
@@ -324,5 +333,5 @@ void main(){
   oGeo=vec4(n.xy*.5+.5,t,id+(id==3.||id==2.||id==13.||id==12.?fract(h.z*.137)*.4*float(id!=3.):0.)+(id==3.||id==20.?floor(h.w+.5)*.04:0.));
 }`;
 
-  root.INK_COMMON = COMMON; root.INK_WORLD = WORLD;
+  root.INK_COMMON = COMMON; root.INK_PRIMS = PRIMS; root.INK_WORLD = WORLD;
 })(typeof window !== 'undefined' ? window : globalThis);

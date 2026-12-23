@@ -109,6 +109,35 @@ test('mürekkep stüdyo: istem bütün yaratık, nesne ve çekimleri taşır; he
   await assert.rejects(planStory({ konu: 'x', sure: 45, dil: 'tr' }, { chat: async () => JSON.stringify({ uygunluk: 'yok', not: 'Zararlı tarif.' }) }), (e) => /Zararlı tarif/.test(e.userMessage));
 });
 
+// --- fener kuklalar ---
+const F = globalThis.InkLantern;
+const KISI = { ad: 'kişi', baslik: 'kasket', renk: '#7a3524', ek: 'atki' };
+const fshot = (tip, over = {}) => { const d = F.SHOTS[tip]; return { tip, metin: 'Işık hâlâ yanıyor', kisi: 'a', kisi2: 'b', kisi3: 'c', nesne: 'roket', buhar: 'evet', durum: 'soner', duygu: 'mutlu', ...(d.set ? {} : { mekan: d.ic ? 'atolye' : 'tepe' }), ...over }; };
+const FT = ['uyku', 'koy', 'tezgah', 'yuru', 'nobet', 'karsi', 'elden_ele', 'nesne', 'tekne', 'fener', 'safak', 'grup'];
+const lantern = (over = {}) => ({ gorunum: 'fener', uygunluk: 'tam', baslik: 'Deneme', aciklama: 'x', mevsim: 'kar', kisiler: { a: KISI, b: { ...KISI, baslik: 'hemsire' }, c: { ...KISI, baslik: 'balikci', boy: 'kucuk' } }, nesneler: { roket: ROKET }, cekimler: FT.map((t) => fshot(t)), ...over });
+
+test('fener kuklalar: her çekim, uygun her mekânda, her başlık ve ekle sınırlar içinde geçerli çizim verisi verir', () => {
+  const nums = (v, where) => { if (typeof v === 'number') assert.ok(Number.isFinite(v), where); else if (Array.isArray(v)) v.forEach((x) => nums(x, where)); };
+  const dolu = globalThis.InkScenes.cleanObject({ ad: 'dolu', parcalar: Array.from({ length: 26 }, (_, i) => ({ b: 'kutu', yer: [i, 0, 0], olcu: [1, 1, 1], renk: '#336699' })) }, 'dolu'), hats = Object.keys(F.HATS), extras = Object.keys(F.EXTRAS); let n = 0;
+  for (const tip of Object.keys(F.SHOTS)) for (const mekan of Object.keys(F.PLACES)) {
+    let s; const kisiler = Object.fromEntries([...'abcdef'].map((id) => [id, { ...KISI, baslik: hats[n % hats.length], ek: extras[n++ % extras.length], boy: n % 5 ? 'normal' : 'kucuk' }])), first = tip === 'uyku' ? 'koy' : 'uyku', shots = [first, tip, 'safak', 'yuru', 'fener', 'nobet', 'karsi', 'grup'];
+    try { s = G.cleanStory(lantern({ kisiler, mevsim: Object.keys(F.SEASONS)[n % 3], cekimler: shots.map((t, i) => fshot(t, i === 1 && !F.SHOTS[tip].set ? { mekan } : {})) }), { dil: 'tr', sure: 30 }); } catch (e) { assert.match(e.message, /mekânında olmaz|birbirinin aynısı/); continue; }
+    s.nesneler.roket = dolu; const k = G.make(s);
+    for (const p of [0, 0.3, 0.6, 0.99]) { const where = `${tip}/${mekan}@${p}`, r = k.stage(1, { T: p * 3 + 5, t: p * 3, D: 3, p }); nums(r.cam.pos, where); assert.ok(r.M.prims.length <= 120, `${where}: ${r.M.prims.length} parça`); assert.ok(r.M.groups.length <= 14, `${where}: ${r.M.groups.length} grup`); assert.ok(r.lights.length > 0 || ['safak', 'fener'].includes(tip), where); assert.ok(r.lights.length <= 8, where); nums(r.lights.flat(3), where); for (const q of r.M.prims) nums(Object.values(q).flat(3).filter((x) => typeof x === 'number'), where); nums(Object.values(r.look).flat(2).filter((x) => typeof x === 'number'), where); }
+  }
+});
+
+test('fener kuklalar: plan temizlenir, çevrilir; bozuk kişi, mekân ve kurgu anlaşılır hatayla döner', async () => {
+  const s = G.cleanStory(lantern(), { dil: 'tr', sure: 45 }), bad = (over, re) => assert.throws(() => G.cleanStory(lantern(over), { dil: 'tr', sure: 45 }), re), swap = (tip, o) => ({ cekimler: FT.map((t) => fshot(t, t === tip ? o : {})) });
+  assert.strictEqual(s.gorunum, 'fener'); assert.strictEqual(s.cekimler[0].metin, 'Işık hâlâ yanıyor.'); assert.strictEqual(G.make(s).info(0).tr, null);
+  bad({ kisiler: {} }, /kisiler/); bad({ kisiler: { a: { ...KISI, baslik: 'silindir' } } }, /baslik.*kasket/); bad(swap('tezgah', { mekan: 'deniz' }), /olmaz.*firin/); bad(swap('tezgah', { kisi: 'x' }), /kisiler/); bad(swap('nesne', { nesne: 'yok_boyle' }), /nesnesi yok/); bad(swap('karsi', { kisi2: 'a' }), /iki farklı/); bad({ cekimler: ['tekne', ...FT.slice(1)].map((t) => fshot(t)) }, /ilk çekim/);
+  const en = G.translateStory(s, { baslik: 'T', aciklama: 'x', cekimler: FT.map(() => ({ metin: 'The light is still on' })) }, 'en'); assert.strictEqual(en.dil, 'en'); assert.deepStrictEqual(en.kisiler, s.kisiler); assert.throws(() => G.translateStory(s, { cekimler: [] }, 'en'), /öğe/);
+  const [sys] = planMessages({ konu: 'x', sure: 45, dil: 'en', gorunum: 'fener' }); for (const k of [...Object.keys(F.SHOTS), ...Object.keys(F.HATS), ...Object.keys(F.PLACES), ...Object.keys(F.LIGHTS), ...Object.keys(PROPS)]) assert.ok(sys.content.includes(k), k); assert.ok(!/undefined|\[object|NaN/.test(sys.content));
+  assert.strictEqual((await planStory({ konu: 'Gece', sure: 45, dil: 'tr', gorunum: 'fener' }, { chat: async () => JSON.stringify({ ...lantern(), gorunum: undefined }) })).story.gorunum, 'fener');
+  assert.ok(castOf({ ...s, ses: 'ahmet' }, 0).rate < 1.12);
+  const shots = s.cekimler.map((_, i) => ({ from: i * 1.5, to: i * 1.5 + 1.5, start: i * 1.5, samples: new Float32Array(100) })), k = G.make(s), [l] = mix({ shots, seconds: 18, cues: k.CUES, sound: k.sound }); let sum = 0; for (const v of l) { assert.ok(Math.abs(v) <= 1); sum += v * v; } assert.ok(Math.sqrt(sum / l.length) > 0.01);
+});
+
 test('mürekkep stüdyo: diğer dilin sesi, videonun ses kaynağında kalır; ücretsiz videodan kredi harcanmaz', () => {
   assert.strictEqual(sameSource({ dil: 'tr', ses: 'emel', sesler: { tr: 'emel', en: 'liam' } }, 'en'), 'ava'); assert.strictEqual(sameSource({ dil: 'tr', ses: 'cem', sesler: { tr: 'cem', en: 'caty' } }, 'en'), 'caty'); assert.strictEqual(sameSource({ dil: 'en', ses: 'michael', sesler: {} }, 'tr'), 'doga');
 });
@@ -130,6 +159,7 @@ test('mürekkep uçları: iki dilde üret → cümleyi ve sesi değiştir → si
     const a = await login('ayse'), b = await login('baska');
     assert.strictEqual((await call('POST', '/api/ink', { konu: 'x' }, a)).status, 400);
     assert.strictEqual((await call('POST', '/api/ink', { konu: 'Yeti', sure: 31 }, a)).status, 400);
+    assert.strictEqual((await call('POST', '/api/ink', { konu: 'Yeti', gorunum: 'yok' }, a)).status, 400);
     assert.strictEqual((await call('POST', '/api/ink', { konu: 'Yeti', sesler: { tr: 'yok' } }, a)).status, 400);
     assert.strictEqual((await call('POST', '/api/ink', { konu: 'Yeti', sure: 45, dil: 'ikisi', sesler: { tr: 'cem', en: 'caty' }, muzik: false }, a)).status, 202);
     const job = await wait(a);

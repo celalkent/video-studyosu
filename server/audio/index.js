@@ -97,6 +97,9 @@ async function synthesize({ text, voice, rate = 1, emotion: wanted = null }, { p
       if (e.code === 'RATE_LIMIT') {
         limit = Math.max(limit, RATE_LIMIT_RETRIES);
         if (attempt < limit) await sleep(Math.min(30, e.retryAfterSec || 2 ** (attempt + 1)) * 1000);
+      } else if (/close code|ECONNRESET|socket hang up/i.test(e.message)) { // the service dropped the line: wait a little, it usually comes back
+        limit = Math.max(limit, 3);
+        if (attempt < limit) await sleep(1500 * (attempt + 1));
       }
     }
   }

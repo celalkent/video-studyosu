@@ -23,6 +23,8 @@ const MOOD = { goz: 'gizem', kesit: 'gizem', uyku: 'gizem', burun: 'gizem', dev:
 function castOf(story, i) {
   const c = story.cekimler[i], dil = story.dil, v = voiceOf(dil, story.ses);
   if (c.konusan === 'yardimci') return { text: c.metin.toLocaleLowerCase(dil).replace(/^./, (x) => x.toLocaleUpperCase(dil)), voice: palVoiceOf(dil, story.ses).voice, kaynak: v.kaynak, rate: 1, emotion: 'heyecan', pitch: PAL_PITCH, pal: true };
+  if (story.gorunum === 'marka') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.97, pitch: v.perde, emotion: null }; // Marka Stüdyosu: düz, güven veren okuma
+  if (story.gorunum === 'fener') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.9, pitch: v.perde, emotion: 'sakin' }; // şiirsel, ağır okuma
   return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz, pitch: v.perde, emotion: story.hava === 'huzunlu' ? 'sakin' : MOOD[c.tip] || 'merak' };
 }
 // Videonun diğer dildeki sesi: seçilmişse o, ama ses kaynağı videonunkiyle aynı kalır (ücretsiz video çevrilirken kredi harcanmasın)

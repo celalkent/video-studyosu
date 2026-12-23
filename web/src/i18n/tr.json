@@ -331,6 +331,7 @@
     "reference": "Videodan Üret",
     "pixel": "Piksel Stüdyo",
     "ink": "Mürekkep Stüdyo",
+    "brand": "Marka Stüdyosu",
     "templates": "Şablonlar",
     "assets": "Varlıklar",
     "analytics": "Analitik",
@@ -1646,7 +1647,13 @@
       "ejderha": "Bir ejderhaya nasıl binilir?",
       "karadelik": "Kara deliğe düşersen ne olur?",
       "kahve": "Kahve seni nasıl uyandırır?",
-      "fetih": "İstanbul nasıl fethedildi?"
+      "fetih": "İstanbul nasıl fethedildi?",
+      "geceuyanik": "Biz uyurken çalışan insanlar",
+      "annem": "Annelerin kimseye söylemediği yorgunluk",
+      "ogretmen": "Köy okulundaki öğretmenin bir günü",
+      "ilkucus": "Wright kardeşlerin ilk uçuşu",
+      "mektup": "Savaştan eve gelen mektup",
+      "yildiz": "Baktığımız yıldızlar neden geçmişten geliyor"
     },
     "creatures": {
       "kraken": "Kraken",
@@ -1736,6 +1743,96 @@
     "sourceHint": {
       "edge": "Hiç kredi harcamaz. İnternet bağlantısı gerekir.",
       "elevenlabs": "ElevenLabs karakter hakkınızdan düşer: 45 saniyelik bir video dil başına yaklaşık 600 karakter tutar."
+    },
+    "lookTitle": "Görünüm",
+    "look": {
+      "murekkep": "Mürekkep çizgi",
+      "fener": "Fener kuklalar"
+    },
+    "lookDesc": {
+      "murekkep": "Kalın çizgili, esprili ve hareketli. Rehber, bilim, tarih ve macera konularına uyar.",
+      "fener": "Kafası ışıklı kuklalar, minyatür gece setleri, sakin ve duygulu anlatım."
+    },
+    "fenerShot": {
+      "uyku": "Uyuyan kişi",
+      "koy": "Kasaba",
+      "tezgah": "Masa başında",
+      "yuru": "Yürüyüş",
+      "bakis": "Yakın plan yüz",
+      "nesne": "Nesne",
+      "anit": "Dev nesne",
+      "nobet": "Ay önünde",
+      "tekne": "Teknede",
+      "arac": "Kamyonda",
+      "basucu": "Beşik başında",
+      "karsi": "Karşı karşıya",
+      "elden_ele": "Elden ele ışık",
+      "pencere": "Pencerede",
+      "fener": "Fener",
+      "dilek": "Dilek fenerleri",
+      "safak": "Gün doğumu",
+      "grup": "Hep birlikte"
+    }
+  },
+  "brand": {
+    "description": "Bir site adresi yazın; siteyi gezelim, gerçek ekran görüntüleri, logosu ve renkleriyle profesyonel bir tanıtım videosu hazırlayalım.",
+    "url": "Site adresi",
+    "urlHint": "Ana sayfa ve en çok dört alt sayfa gezilir. Giriş isteyen sayfalar görülemez.",
+    "note": "Öne çıkarılsın (isteğe bağlı)",
+    "notePlaceholder": "Örneğin: yeni başlayanlara seslen, ücretsiz denemeyi vurgula",
+    "noteHint": "Hedef kitle, kampanya ya da özellikle anlatılacak bölüm.",
+    "formatTitle": "Video biçimi",
+    "format": {
+      "dikey": "Dikey 9:16",
+      "yatay": "Yatay 16:9",
+      "ikisi": "İkisi de"
+    },
+    "make": {
+      "dikey": "Dikey sürümünü üret",
+      "yatay": "Yatay sürümünü üret"
+    },
+    "captions": "Altyazı",
+    "captionsDesc": "Anlatımı ekranın altında sözcük sözcük gösterir.",
+    "rights": "Yalnız size ait olan ya da tanıtma izniniz bulunan siteler için kullanın. Video, sitenin logosunu ve görsellerini içerir.",
+    "stage": {
+      "site": "Site geziliyor",
+      "plan": "Senaryo yazılıyor",
+      "translate": "Diğer dile uyarlanıyor",
+      "voice": "Seslendiriliyor",
+      "render": "Video çiziliyor"
+    },
+    "stageHint": {
+      "site": "Sayfalar açılıyor, ekran görüntüleri, logo ve renkler alınıyor.",
+      "plan": "Claude siteyi okuyor ve sahneleri kuruyor. Genellikle birkaç dakika sürer.",
+      "translate": "Sahneler aynı kalır; anlatım ve ekran yazıları uyarlanıyor.",
+      "voice": "Yalnız yeni ya da değişen cümleler seslendirilir.",
+      "render": "Sahneler kare kare çiziliyor."
+    },
+    "progress": "Marka videosu ilerlemesi",
+    "ready": "Marka videonuz hazır",
+    "cancelled": "Marka videosu durduruldu",
+    "lost": "İş bilgisi bulunamadı. Sunucu yeniden başlamış olabilir; lütfen tekrar deneyin.",
+    "library": "Marka videolarım",
+    "empty": "Henüz marka videosu yok. Yukarıya bir site adresi yazarak başlayın.",
+    "deleted": "Marka videosu silindi",
+    "deleteTitle": "Marka videosu silinsin mi?",
+    "deleteText": "“{name}” videosu ve senaryosu kalıcı olarak silinir.",
+    "factCheck": "Senaryoyu yapay zekâ, sitedeki bilgilerle yazdı. Yayınlamadan önce iddiaları, fiyatları ve sayıları kontrol edin.",
+    "scenes": "Sahneler",
+    "scenesDesc": "Ekran yazısını, anlatımı, sesi ya da müziği değiştirip videoyu yeniden çizdirebilirsiniz.",
+    "titleOf": "{n}. sahnenin ekran yazısı",
+    "starHint": "Ekran yazısında bir sözcüğü *yıldız* arasına alırsanız marka renginde görünür.",
+    "scene": {
+      "kanca": "Kanca",
+      "acilis": "Açılış",
+      "ekran": "Site ekranı",
+      "mobil": "Telefon",
+      "ozellikler": "Özellikler",
+      "adimlar": "Adımlar",
+      "sayi": "Sayı",
+      "alinti": "Müşteri yorumu",
+      "tur": "Site turu",
+      "kapanis": "Kapanış"
     }
   }
 }

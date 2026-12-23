@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), { spawn, execFileSync } = requ
 const ROOT = path.join(__dirname, '..'), INK = path.join(ROOT, 'remotion', 'ink'), FPS = 30;
 const { narrate, getProvider } = require('../src/audio'), { ffmpegPath } = require('../server/audio/media');
 const { mix } = require('../remotion/ink/sound'), { SR } = require('../remotion/pixel/sound');
-for (const f of ['kraken', 'models', 'scenes', 'guide']) require(`../remotion/ink/${f}`); const kraken = globalThis.InkStory, { castOf } = require('../src/inkVoices');
+for (const f of ['kraken', 'models', 'scenes', 'guide', 'lantern']) require(`../remotion/ink/${f}`); const kraken = globalThis.InkStory, { castOf } = require('../src/inkVoices');
 
 const VOICE = { tr: ['tr-TR-AhmetNeural', 1.12, 'tr-TR-EmelNeural'], en: ['en-US-BrianMultilingualNeural', 1.1, 'en-US-AnaNeural'] };
 
@@ -30,8 +30,8 @@ function speaker(story, data, lang) {
 const speed = (x, k) => { const o = new Float32Array(Math.floor(x.length / k)); for (let i = 0; i < o.length; i++) { const p = i * k, a = Math.floor(p); o[i] = x[a] + ((x[a + 1] ?? 0) - x[a]) * (p - a); } return o; }; // higher and faster, like a cartoon
 
 // Speaks every line and lays the shots end to end. Word times come from the voice; punctuation comes from the text.
-async function plan(lang, data) {
-  const story = data ? globalThis.InkGuide.make(data) : kraken, say = speaker(story, data, lang), shots = [], N = story.LINES[lang]; let T = 0;
+async function plan(lang, data, made) { // made: scenes and sound built elsewhere (brand videos)
+  const story = made || (data ? globalThis.InkGuide.make(data) : kraken), say = speaker(story, data, lang), shots = [], N = story.LINES[lang]; let T = 0;
   for (const [i, text] of N.entries()) {
     const v = say(i), gull = data ? !!v.pal : i === story.GULL, r = await narrate(v.text || (gull ? text.toLocaleLowerCase(lang).replace(/^./, (c) => c.toLocaleUpperCase(lang)) : text), v.voice, { provider: v.provider, language: lang, rate: v.rate, emotion: v.emotion || null }), k = v.pitch || 1;
     const samples = k === 1 ? pcm(r.file) : speed(pcm(r.file), k), toks = text.split(/\s+/); let e = samples.length; while (e > 0 && Math.abs(samples[e - 1]) < 0.012) e--; const endS = e / SR; let b = 0; while (b < e && Math.abs(samples[b]) < 0.012) b++; const lead = Math.max(0, b / SR - 0.03);
@@ -50,9 +50,9 @@ async function openPage(pl) {
   const b = await pp.launch({ executablePath: exe, headless: 'shell', protocolTimeout: 600_000, args: ['--force_high_performance_gpu', '--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=vulkan'] : []), '--allow-file-access-from-files'] });
   try {
     const page = await b.newPage(); page.on('pageerror', (e) => console.error('sayfa hatası:', e.message)); page.on('console', (m) => ['error', 'warn'].includes(m.type()) && console.error('sayfa:', m.text())); await page.goto(pathToFileURL(path.join(INK, 'page.html')).href);
-    for (const f of ['world.glsl.js', 'engine.js', 'actors.js', 'kraken.js', 'models.js', 'scenes.js', 'guide.js', 'player.js']) await page.addScriptTag({ content: fs.readFileSync(path.join(INK, f), 'utf8') });
+    for (const f of ['world.glsl.js', 'engine.js', 'actors.js', 'kraken.js', 'models.js', 'scenes.js', 'guide.js', 'lantern.glsl.js', 'lantern.js', 'lanternPlayer.js', 'player.js']) await page.addScriptTag({ content: fs.readFileSync(path.join(INK, f), 'utf8') });
     const slim = { lang: pl.lang, story: pl.story, shots: pl.shots.map(({ samples, ...s }) => s) };
-    const gpu = await page.evaluate(async (p) => { await document.fonts.load('900 40px Ink'); await document.fonts.ready; const cv = document.querySelector('canvas'); window.player = window.InkPlayer.create(cv, p); const g = window.player.engine.g, e = g.getExtension('WEBGL_debug_renderer_info'); window.shot = async (T, type, q) => { window.player.draw(T); const bl = await new Promise((r) => cv.toBlob(r, type, q)), u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }; return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?'; }, slim);
+    const gpu = await page.evaluate(async (p) => { await document.fonts.load('900 40px Ink'); await document.fonts.load('800 40px Jost', 'İğŞ'); await document.fonts.ready; const cv = document.querySelector('canvas'); window.player = window.InkPlayer.create(cv, p); const g = window.player.engine.g, e = g.getExtension('WEBGL_debug_renderer_info'); window.shot = async (T, type, q) => { window.player.draw(T); const bl = await new Promise((r) => cv.toBlob(r, type, q)), u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }; return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?'; }, slim);
     return { b, page, gpu };
   } catch (e) { await b.close(); throw e; }
 }
@@ -74,4 +74,4 @@ async function main() {
   } finally { await b.close(); }
 }
 if (require.main === module) { try { process.loadEnvFile(path.join(ROOT, '.env')); } catch { /* .env yoksa ücretsiz ses yine çalışır */ } main().catch((e) => { console.error(e.userMessage ? `KULLANICI ${e.userMessage}` : e.message); process.exit(1); }); }
-module.exports = { plan, speaker };
+module.exports = { plan, speaker, wav };

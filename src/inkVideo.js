@@ -5,8 +5,9 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
-for (const f of ['kraken', 'models', 'scenes', 'guide']) require(`../remotion/ink/${f}`);
-const G = globalThis.InkGuide, { CREATURES, PROPS } = globalThis.InkModels, { PART_MAX } = globalThis.InkScenes;
+for (const f of ['kraken', 'models', 'scenes', 'guide', 'lantern']) require(`../remotion/ink/${f}`);
+const LOOKS = ['murekkep', 'fener']; // fener: ışıklı kâğıt kafalı kuklalarla şiirsel gece anlatısı (remotion/ink/lantern.js)
+const G = globalThis.InkGuide, F = globalThis.InkLantern, { CREATURES, PROPS } = globalThis.InkModels, { PART_MAX } = globalThis.InkScenes;
 const { VOICES, voiceOf, sameSource, castOf } = require('./inkVoices');
 const { getProvider, isCached } = require('./audio');
 const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script');
@@ -48,7 +49,64 @@ const PLAIN = {
 };
 // Kendi nesnesini tasarlarken Claude'un örnek alacağı iki model
 const DESIGNS = '{"roket":{"ad":"roket","parcalar":[{"b":"silindir","yer":[0,1.6,0],"olcu":[0.7,2],"renk":"#f2efe6","doku":"parlak","ad":"govde"},{"b":"koni","yer":[0,2.95,0],"olcu":[0.7,0.7,0],"renk":"#d8402c","doku":"parlak","ad":"burun"},{"b":"kure","yer":[0,1.9,0.33],"olcu":[0.32,0.32,0.12],"renk":"#8fd0ea","doku":"parlak","ad":"pencere"},{"b":"ucgen","kose":[[0.3,1.2,0],[0.8,0.4,0],[0.3,0.6,0]],"olcu":[0.08],"renk":"#d8402c","ayna":true,"ad":"kanat"},{"b":"koni","yer":[0,0.45,0],"olcu":[0.6,0.3,0.35],"renk":"#55606e","doku":"metal"},{"b":"cubuk","yer":[0,0.25,0],"uc":[0,-0.3,0],"olcu":[0.36,0.06],"renk":"#ff9a2e","doku":"isik","ad":"alev"}]},"kahve_fincani":{"ad":"kahve fincanı","parcalar":[{"b":"silindir","yer":[0,0.04,0],"olcu":[1.3,0.06],"renk":"#f5efe2","doku":"parlak"},{"b":"koni","yer":[0,0.4,0],"olcu":[0.55,0.62,0.85],"renk":"#c8412c","doku":"parlak","ad":"fincan"},{"b":"silindir","yer":[0,0.71,0],"olcu":[0.76,0.03],"renk":"#4a2614","doku":"parlak","ad":"kahve"},{"b":"halka","yer":[0.5,0.42,0],"olcu":[0.34,0.08],"don":[90,0,0],"renk":"#c8412c","doku":"parlak","ad":"kulp"}]}}';
-function planMessages({ konu, sure, dil }) {
+// Fener kuklalar ağır okunur: aynı süreye daha az sözcük sığar
+const wordsOf = (dil, sure, gorunum) => (gorunum === 'fener' ? WORDS[dil][sure].split('-').map((n) => Math.round(n * 0.86)).join('-') : WORDS[dil][sure]);
+const POEM = {
+  tr: 'Herkes uyurken kim uyanık? Saat gecenin dördü. Bir ustanın elinde minicik bir saat. Durmasın diye nefesini tutuyor. Aynı dakikada, bir makinist son istasyonu geçiyor. Birbirlerini hiç görmediler. Ama ikisi de sabahı taşıyor. Sonra güneş doğuyor. Saat çalışıyor, tren zamanında. Kimse fark etmiyor.',
+  en: 'Who is awake while everyone sleeps? It is four in the morning. A watchmaker holds something tiny, and holds her breath so it will not stop. In that same minute, a train driver passes the last station. They have never met. But both of them are carrying the morning. Then the sun comes up. The clock is ticking, the train is on time. And nobody notices.',
+};
+const OBJECT_RULES = () => `- Eksenler: x sağ, y yukarı, z kameraya doğru (ön yüz +z). Ölçü birimi serbest; nesne kendiliğinden ölçeklenir ve yere oturtulur.
+- parça: {"b":biçim,"yer":[x,y,z] merkez,"olcu":[...],"don":[x,y,z] derece (isteğe bağlı),"renk":"#rrggbb","doku":...,"ayna":true (x'te aynalı eşini de koyar)}
+- biçimler: kutu olcu [en,boy,derinlik]; kure olcu [en,boy,derinlik]; silindir olcu [çap,yükseklik] dik durur; koni olcu [alt çap,yükseklik,üst çap]; piramit olcu [alt kenar,yükseklik,üst kenar]; halka olcu [çap,kalınlık] yatay durur, dik için don [90,0,0]; cubuk "yer"den "uc" noktasına, olcu [baştaki kalınlık,sondaki]; ucgen "kose":[[x,y,z] x3], olcu [kalınlık].
+- doku: duz, parlak, metal, ahsap, tas, tugla, pencere, tuy, isik (kendi ışığı var), gezegen.
+- En fazla ${PART_MAX} parça (aynalı iki sayılır); parçalar birbirine değsin. Yazı ya da harf modelleme. Müstehcen ya da gülünç bir şeye benzeyebilecek biçimden kaçın.
+Örnek: ${DESIGNS}`;
+function lanternMessages({ konu, sure, dil }) {
+  const [mn, mx] = F.LIMIT[sure];
+  const system = `Dikey kısa videolar yazan şair ruhlu bir senaristsin. Videoda kafaları ışıklı kâğıt fener olan kuklalar, minyatür setlerde, gece mavisi içinde sıcak lamba ışığıyla görünür. Anlatım sakin, içten, şiirseldir; izleyeni duygulandırır. Kullanıcının yazdığı HER konu bu dille anlatılabilir: insanlar, meslekler, tarih, bilim, doğa, hayat dersi, masal. Konuyu değiştirme.
+
+SENARYO
+1. İlk cümle kanca: kısa bir soru ya da beklenmedik, somut bir gerçek. Selam, tanıtım yok.
+2. Konuyu insan üzerinden anlat: kim, nerede, ne yapıyor, kimin için? Bilim ya da tarih konusunda da olayı yaşayan kişiler olsun; bilgiler doğru kalsın, emin olmadığın sayı, tarih ve sözü yazma.
+3. Küçük, somut ayrıntı duygudan önce gelsin ("elleri buz gibi"). Süslü, soyut laf ve öğüt yok. Acıyı sömürme.
+4. Ortada bağ kur: ayrı görünen kişiler ya da olaylar aynı şeyi taşır. Sonra ışık değişir: sabah, çözüm ya da kavrayış.
+5. Son cümle ilk cümleye döner ya da izleyene içten bir söz söyler.
+6. Her çekim TEK kısa cümle ya da iki çok kısa cümle (3-11 kelime); cümle o çekimde GÖRÜNENİ anlatsın.
+7. Sayıları yazıyla yaz; emoji, tırnak, uzun tire kullanma. Başkasının karakterini, logosunu kullanma. Kan, cinsellik, gerçek kişiye hakaret yok.
+Ton örneği (konusunu ve cümlelerini kullanma): ${POEM[dil]}
+
+DÜNYA
+- mevsim: ${opts(F.SEASONS)}
+- mekan: ${F.list(F.PLACES)}
+- isik (çekimin renk havası; yazmazsan mekânınki kullanılır): ${F.list(F.LIGHTS)}. Çekimden çekime renk değişsin; gece renkleriyle başla, sonda safak ya da gunduz ile aç (konu istiyorsa).
+
+KİŞİLER ("kisiler", 1-6 kişi; kimlik küçük İngilizce harf)
+{"ad":"kim olduğu","baslik":...,"renk":"#rrggbb giysi","baslik_renk":"#rrggbb","ek":...,"boy":"normal|kucuk (çocuk)"}
+- baslik: ${opts(F.HATS)}
+- ek: ${opts(F.EXTRAS)}
+Kişiler birbirinden başlığı ve doygun giysi rengiyle ayrılsın. Yüzleri aynıdır, konuşmazlar.
+
+NESNELER
+- hazır: ${Object.entries(PROPS).map(([k, p]) => `${k} (${p[0]})`).join(', ')}
+- Konunun asıl nesnelerini "nesneler" içinde basit parçalardan SEN tasarla (1-6 nesne), ilk bakışta tanınsın: ana gövde, sonra 3-8 ayrıntı. Kimlik: küçük İngilizce harf ve alt çizgi.
+${OBJECT_RULES()}
+
+ÇEKİM TİPLERİ
+${F.catalogue()}
+
+KURGU
+- İlk çekim: ${F.FIRST.join(', ')}; son çekim: ${F.LAST.join(', ')}.
+- En az yedi farklı tip kullan; aynı tip art arda gelmesin, her tip en fazla iki kez (tezgah üç kez olabilir, her seferinde başka kişi ve mekânla).
+- ${LANG_NAME[dil]} yaz: "metin", "baslik", "aciklama". Seçenek adları ve kimlikler aynen kalır.
+
+Yalnız şu durumda uygunluk "yok" yaz: konu gerçek insanlara zarar verecek bir tarif, nefret, cinsel içerik ya da belirli bir kişiyi aşağılama istiyorsa.
+
+${sure} saniye: ${mn}-${mx} çekim, toplam ${wordsOf(dil, sure, 'fener')} kelime. YALNIZCA şu JSON'u döndür:
+{"uygunluk":"tam|yok","not":"yok ise kısa Türkçe açıklama","baslik":"YouTube başlığı (en fazla 80 harf)","aciklama":"2 cümle ve 3-5 etiket (#)","mevsim":"...","kisiler":{"kimlik":{...}},"nesneler":{"kimlik":{"ad":"...","parcalar":[...]}},"cekimler":[{"tip":"...","metin":"...","mekan":"...","isik":"...","<parametre>":"<değer>"}]}`;
+  return [{ role: 'system', content: system }, { role: 'user', content: `Konu: ${konu}` }];
+}
+function planMessages({ konu, sure, dil, gorunum }) {
+  if (gorunum === 'fener') return lanternMessages({ konu, sure, dil });
   const [mn, mx] = G.LIMIT[sure];
   const system = `Dikey kısa videolar yazan usta bir senarist ve yönetmensin. Mürekkep çizgili, üç boyutlu bir dünyada minicik bir kahraman ve yardımcı hayvanı izleyiciye konuyu yaşatarak anlatır. Kullanıcının yazdığı HER konu işlenebilir: bilim, tarih, sağlık, teknoloji, günlük hayat, ekonomi, doğa, spor, felsefe, masal, "nasıl yapılır", "ne olurdu". Konuyu değiştirme, kaçınma; ona en uygun anlatımı bul.
 
@@ -108,12 +166,12 @@ ${sure} saniye: ${mn}-${mx} çekim, toplam ${WORDS[dil][sure]} kelime. YALNIZCA 
 const asker = (chat, onChild) => chat || ((m) => (claudeCodeAvailable() ? claudeCodeChat(m, { onChild }) : writerChat(m)));
 const wordCount = (s) => s.cekimler.reduce((n, c) => n + c.metin.split(/\s+/).length, 0);
 // Süreyi sözcük sayısı belirler; biraz taşma olağan, fazlası Claude'a geri gönderilir
-const fits = (dil, sure) => (story) => { const max = Number(WORDS[dil][sure].split('-')[1]), n = wordCount(story); if (n > max * 1.1) throw new Error(`metin çok uzun: toplam ${n} kelime, en fazla ${max} olmalı; cümleleri kısalt`); return story; };
+const fits = (dil, sure) => (story) => { const max = Number(wordsOf(dil, sure, story.gorunum).split('-')[1]), n = wordCount(story); if (n > max * 1.1) throw new Error(`metin çok uzun: toplam ${n} kelime, en fazla ${max} olmalı; cümleleri kısalt`); return story; };
 async function planStory(req, { chat, onChild } = {}) {
   const fit = fits(req.dil, req.sure);
   const r = await requestJson(planMessages(req), (o) => {
     if (o.uygunluk === 'yok') return { unfit: String(o.not || '').slice(0, 300) };
-    const story = G.cleanStory(o, req);
+    const story = G.cleanStory({ ...o, gorunum: req.gorunum }, req);
     return { story: fit(story), note: '' };
   }, { chat: asker(chat, onChild), maxAttempts: 3 });
   if (r.unfit !== undefined) throw Object.assign(new Error('konu uygun değil'), { userMessage: `Bu konu için video hazırlanamıyor. ${r.unfit}`.trim() });
@@ -122,11 +180,11 @@ async function planStory(req, { chat, onChild } = {}) {
 
 function translateMessages(story, dil) {
   const system = `Kısa videoların anlatımını ${LANG_NAME[story.dil]} dilinden ${LANG_NAME[dil]} diline uyarlarsın. Kelime kelime çevirme: o dilde bir anlatıcının söyleyeceği kadar doğal ve kısa yaz, özgün tonunu (mizah ya da ciddiyet) koru; anlam, nesneler ve bilgiler aynen kalsın.
-- metin: her çekimde tek kısa cümle ya da iki çok kısa cümle, en fazla ${G.LINE_MAX} harf. Bütün çekimlerin toplamı ${WORDS[dil][story.sure]} kelime olsun. Çekim sayısı ve sırası aynı kalsın. Tamamı büyük harfle yazılmış bağırma cümlesi yine büyük harfle ve en fazla 4 kelime olsun.
+- metin: her çekimde tek kısa cümle ya da iki çok kısa cümle, en fazla ${G.LINE_MAX} harf. Bütün çekimlerin toplamı ${wordsOf(dil, story.sure, story.gorunum)} kelime olsun. Çekim sayısı ve sırası aynı kalsın. Tamamı büyük harfle yazılmış bağırma cümlesi yine büyük harfle ve en fazla 4 kelime olsun.
 - Ekran yazıları (varsa): kiyas_yazi en fazla 16, olcu en fazla 12, sayi en fazla 9, birim en fazla 6, yazilar dizisindeki her yazı en fazla 18 harf. yazilar aynı sayıda ve sırada kalsın.
 - Sayıları yazıyla yaz; emoji, tırnak, uzun tire kullanma (T-rex gibi adlardaki kısa çizgi kalır).
 - Video başlığı en fazla 80 harf; açıklama ve # etiketleri de uyarlansın.
-Ton örneği: ${(story.yaratik ? SAMPLE[dil].slice(0, 6).join(' ') : PLAIN[dil])}
+Ton örneği: ${(story.gorunum === 'fener' ? POEM[dil] : story.yaratik ? SAMPLE[dil].slice(0, 6).join(' ') : PLAIN[dil])}
 YALNIZCA aynı yapıda JSON döndür.`;
   return [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(G.textsOf(story)) }];
 }
@@ -173,7 +231,7 @@ function registerInkRoutes(app, deps = {}) {
   let running = null;
   const err = (res, status, error) => res.status(status).json({ error });
   const jobView = (j) => (j ? { id: j.id, kind: j.kind, status: j.status, progress: j.progress, konu: j.konu, adim: j.adim, adimlar: j.adimlar, error: j.error || null, videoId: j.videoId || null, startedAt: j.startedAt } : null);
-  const summary = (v) => ({ id: v.id, konu: v.konu, baslik: v.story.baslik, yaratik: v.story.yaratik || null, mekan: v.story.mekan, sure: v.story.sure, dil: v.story.dil, created_at: v.created_at, updated_at: v.updated_at || v.created_at });
+  const summary = (v) => ({ id: v.id, konu: v.konu, baslik: v.story.baslik, gorunum: v.story.gorunum || 'murekkep', yaratik: v.story.yaratik || null, mekan: v.story.mekan, sure: v.story.sure, dil: v.story.dil, created_at: v.created_at, updated_at: v.updated_at || v.created_at });
   const newId = () => `mk-${crypto.randomBytes(8).toString('hex')}`;
   const voices = Object.fromEntries(Object.entries(VOICES).map(([dil, l]) => [dil, l.map(({ id, ad, cins, kaynak }) => ({ id, ad, cins, kaynak }))]));
   const pickVoices = (b, old = {}) => ({ tr: voiceOf('tr', b?.tr || old.tr).id, en: voiceOf('en', b?.en || old.en).id });
@@ -228,15 +286,16 @@ function registerInkRoutes(app, deps = {}) {
 
   app.get('/api/ink', (req, res) => res.json({ videos: list(req.session.user).map(summary), voices, seconds: G.SECONDS }));
   app.post('/api/ink', (req, res) => {
-    const b = req.body || {}, konu = String(b.konu || '').replace(/\s+/g, ' ').trim(), sure = Number(b.sure) || 45, both = b.dil === 'ikisi', dil = b.dil === 'en' ? 'en' : 'tr';
+    const b = req.body || {}, konu = String(b.konu || '').replace(/\s+/g, ' ').trim(), sure = Number(b.sure) || 45, both = b.dil === 'ikisi', gorunum = b.gorunum || 'murekkep', dil = b.dil === 'en' ? 'en' : 'tr';
     if (konu.length < 3) return err(res, 400, 'Lütfen bir konu yazın.');
     if (konu.length > MAX_TOPIC) return err(res, 400, `Konu en fazla ${MAX_TOPIC} karakter olabilir.`);
     if (!G.SECONDS.includes(sure)) return err(res, 400, 'Süre 30, 45 ya da 60 saniye olmalı.');
+    if (!LOOKS.includes(gorunum)) return err(res, 400, 'Seçilen görünüm bulunamadı. Sayfayı yenileyip tekrar seçin.');
     for (const d of ['tr', 'en']) if (b.sesler?.[d] && !VOICES[d].some((v) => v.id === b.sesler[d])) return err(res, 400, 'Seçilen ses bulunamadı. Sayfayı yenileyip tekrar seçin.');
     if (running) return err(res, 409, KEEP_LINE);
     const id = newId(), sesler = pickVoices(b.sesler);
     const first = { id, status: 'plan', work: async ({ onChild }) => {
-      const { story, note } = await planStory({ konu, sure, dil }, { chat: deps.chat, onChild });
+      const { story, note } = await planStory({ konu, sure, dil, gorunum }, { chat: deps.chat, onChild });
       return { id, konu, note, created_at: new Date().toISOString(), story: { ...story, sesler, ses: sesler[dil], muzik: b.muzik !== false } };
     } };
     res.status(202).json({ job: start(req, 'create', konu, both ? [first, translateStep(req.session.user, id, 'en')] : [first]) });

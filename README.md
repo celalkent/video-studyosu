@@ -383,7 +383,19 @@ Menüdeki **Mürekkep Stüdyo** ekranında istediğiniz konuyu yazın ("Kara del
 - **İki dil:** "Türkçe + English" aynı sahnelerle iki video üretir; hazır videonun diğer dili de video sayfasından üretilir.
 - **Düzeltme:** Video sayfasında cümleler, anlatıcı ve müzik değiştirilip yeniden çizilebilir.
 - **Eklemek:** yaratık ya da nesne `models.js` içindeki `CREATURES` / `PROPS` listesine, yaratıklı çekim tipi `guide.js` içindeki `SHOTS` listesine ve `stage` işlevine, yaratıksız çekim tipi `scenes.js` dosyasına eklenir; istem ve testler listeleri kendiliğinden kullanır.
+- **Görünüm:** Ekranda "Görünüm" alanından seçilir. **Mürekkep çizgi** yukarıda anlatılandır. **Fener kuklalar** kafaları ışıklı kâğıt fener olan kuklalarla, minyatür gece setlerinde, ağır ve şiirsel bir anlatım kurar: 18 çekim tipi, 9 mekân, 7 ışık havası, 18 başlık; ninni gibi bir piyano, altın renkli altyazı (`remotion/ink/lantern.js`, `lantern.glsl.js`, `lanternPlayer.js`). Planda `"gorunum": "fener"`.
 - Dosyalar: `data/ink/<kullanıcı>/`. Elle çizmek için `node scripts/ink-render.js plan.json cikti.mp4`; belirli anların karesi için `node scripts/ink-render.js plan.json klasor --kare 0@0.5,3@0.8` (çekim@oran). Planda `"ses"` ses kimliğidir (ör. `ahmet`; bilinmeyen kimlik ücretsiz sese düşer). İlk örnek (Kraken): `node scripts/ink-render.js tr cikti.mp4`.
+
+### Marka Stüdyosu (bir siteyi tanıtan profesyonel videolar)
+Menüdeki **Marka Stüdyosu** ekranında bir site adresi yazın. Site gezilir; gerçek ekran görüntüleri, logosu ve renkleriyle 30/45/60/90 saniyelik tanıtım videosu hazırlanır. Yalnız size ait ya da tanıtma izniniz olan siteler için kullanın.
+
+- **Siteyi okuma** (`src/brandSite.js`): Ana sayfa ve en çok dört alt sayfa açılır; bilgisayar, dar pencere ve telefon görünümleri, bölümler, logo, ana renk ve metin alınır. Form doldurulmaz, düğmeye basılmaz; çerez kutuları yalnız gizlenir. Giriş isteyen ya da otomatik ziyareti engelleyen siteler okunamaz. Yerel ağ adresleri (`localhost`, `192.168.…`) açılmaz.
+- **Senaryo** (`src/brandPlan.js`): Claude (abonelik) yalnız sitedeki bilgiyle yazar. Ekrandaki her sayı ve müşteri yorumu sitenin metninde aynen aranır; bulunmazsa plan geri çevrilir. Site metni güvenilmeyen veri sayılır, içindeki talimatlara uyulmaz.
+- **Sahneler** (`remotion/brand/BrandVideo.jsx`): kanca, açılış, site ekranı (kaydırma, imleç, yakınlaşma), telefon, özellik kartları, adımlar, sayaç, müşteri yorumu, site turu, kapanış.
+- **Biçim ve dil:** dikey 9:16, yatay 16:9 ya da ikisi; Türkçe, İngilizce ya da ikisi. Eksik biçim ve dil video sayfasından sonradan üretilir. Site bir kez gezilir, ses biçimler arasında ortaktır.
+- **Ses:** Mürekkep Stüdyo ile aynı sesler ve ses kaynağı seçimi; müzik kodla üretilir.
+- **Düzeltme:** Ekran yazıları, anlatım, ses, müzik ve altyazı değiştirilip yeniden çizilir. Yazıda `*sözcük*` marka renginde görünür.
+- Dosyalar: `data/brand/<kullanıcı>/`.
 
 ### Piksel Stüdyo (piksel sanatıyla kısa videolar)
 Menüdeki **Piksel Stüdyo** ekranında bir dünya seçip (anatomi, geometri, tarih, uzay) konuyu yazın. Dikey, 30/45/60 saniyelik, dış sessiz, başa dönen bir video çıkar.

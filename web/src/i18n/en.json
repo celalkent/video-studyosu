@@ -331,6 +331,7 @@
     "reference": "Create from Video",
     "pixel": "Pixel Studio",
     "ink": "Ink Studio",
+    "brand": "Brand Studio",
     "templates": "Templates",
     "assets": "Assets",
     "analytics": "Analytics",
@@ -1646,7 +1647,13 @@
       "ejderha": "How do you ride a dragon?",
       "karadelik": "What happens if you fall into a black hole?",
       "kahve": "How does coffee wake you up?",
-      "fetih": "How was Constantinople conquered?"
+      "fetih": "How was Constantinople conquered?",
+      "geceuyanik": "The people who work while we sleep",
+      "annem": "The tiredness mothers never mention",
+      "ogretmen": "A day of a village school teacher",
+      "ilkucus": "The Wright brothers' first flight",
+      "mektup": "A letter home from the war",
+      "yildiz": "Why the stars we see come from the past"
     },
     "creatures": {
       "kraken": "Kraken",
@@ -1736,6 +1743,96 @@
     "sourceHint": {
       "edge": "Uses no credits. Needs an internet connection.",
       "elevenlabs": "Uses your ElevenLabs characters: a 45-second video takes about 600 characters per language."
+    },
+    "lookTitle": "Look",
+    "look": {
+      "murekkep": "Ink lines",
+      "fener": "Lantern dolls"
+    },
+    "lookDesc": {
+      "murekkep": "Bold lines, playful and lively. Suits guides, science, history and adventure.",
+      "fener": "Dolls with glowing heads, miniature night sets, calm and moving narration."
+    },
+    "fenerShot": {
+      "uyku": "Asleep",
+      "koy": "Town",
+      "tezgah": "At the table",
+      "yuru": "Walking",
+      "bakis": "Close-up",
+      "nesne": "Object",
+      "anit": "Giant object",
+      "nobet": "Under the moon",
+      "tekne": "In the boat",
+      "arac": "In the truck",
+      "basucu": "By the cradle",
+      "karsi": "Face to face",
+      "elden_ele": "Passing the light",
+      "pencere": "At the window",
+      "fener": "Lantern",
+      "dilek": "Sky lanterns",
+      "safak": "Sunrise",
+      "grup": "Together"
+    }
+  },
+  "brand": {
+    "description": "Enter a website address. We visit the site and build a professional promo video with its real screens, logo and colours.",
+    "url": "Website address",
+    "urlHint": "The home page and up to four inner pages are visited. Pages behind a login cannot be seen.",
+    "note": "What to highlight (optional)",
+    "notePlaceholder": "For example: speak to beginners, stress the free trial",
+    "noteHint": "Target audience, campaign or a section to focus on.",
+    "formatTitle": "Video format",
+    "format": {
+      "dikey": "Vertical 9:16",
+      "yatay": "Horizontal 16:9",
+      "ikisi": "Both"
+    },
+    "make": {
+      "dikey": "Make the vertical version",
+      "yatay": "Make the horizontal version"
+    },
+    "captions": "Captions",
+    "captionsDesc": "Shows the narration word by word at the bottom of the screen.",
+    "rights": "Use this only for sites you own or have permission to promote. The video contains the site's logo and images.",
+    "stage": {
+      "site": "Visiting the site",
+      "plan": "Writing the script",
+      "translate": "Adapting to the other language",
+      "voice": "Recording the narration",
+      "render": "Drawing the video"
+    },
+    "stageHint": {
+      "site": "Opening pages and collecting screenshots, logo and colours.",
+      "plan": "Claude reads the site and builds the scenes. This usually takes a few minutes.",
+      "translate": "The scenes stay the same; narration and on-screen text are adapted.",
+      "voice": "Only new or changed lines are recorded.",
+      "render": "The scenes are drawn frame by frame."
+    },
+    "progress": "Brand video progress",
+    "ready": "Your brand video is ready",
+    "cancelled": "Brand video stopped",
+    "lost": "The job could not be found. The server may have restarted; please try again.",
+    "library": "My brand videos",
+    "empty": "No brand videos yet. Start by entering a website address above.",
+    "deleted": "Brand video deleted",
+    "deleteTitle": "Delete this brand video?",
+    "deleteText": "The video “{name}” and its script will be permanently deleted.",
+    "factCheck": "AI wrote this script from the site's own content. Check claims, prices and numbers before you publish.",
+    "scenes": "Scenes",
+    "scenesDesc": "Change the on-screen text, narration, voice or music and draw the video again.",
+    "titleOf": "On-screen text of scene {n}",
+    "starHint": "Put a word between *stars* in the on-screen text to show it in the brand colour.",
+    "scene": {
+      "kanca": "Hook",
+      "acilis": "Opening",
+      "ekran": "Site screen",
+      "mobil": "Phone",
+      "ozellikler": "Features",
+      "adimlar": "Steps",
+      "sayi": "Number",
+      "alinti": "Customer quote",
+      "tur": "Site tour",
+      "kapanis": "Closing"
     }
   }
 }

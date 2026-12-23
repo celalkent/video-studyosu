@@ -56,6 +56,7 @@
   }
 
   function create(canvas, plan) {
+    if (plan.story?.gorunum === 'fener') return root.InkLanternPlayer.create(canvas, plan);
     const E = root.InkEngine.create(canvas), S = plan.story ? root.InkGuide.make(plan.story) : root.InkStory, X = S.TEXT[plan.lang], shots = plan.shots; shots.forEach((q) => { q.caps = captions(q); });
     return {
       engine: E,

@@ -45,13 +45,13 @@ void main(){vec2 u=gl_FragCoord.xy/R;vec3 c=vec3(0);
   vec2 q=u-.5;c*=1.-.42*smoothstep(.32,.78,length(q*vec2(1.,.92)));c=mix(c,vec3(1.,.96,.88),flash);c*=1.-fade;
   vec4 t=texture(O,vec2(u.x,1.-u.y));o=vec4(c*(1.-t.a)+t.rgb,1);}`;
 
-  function create(canvas) {
+  function create(canvas, look) { // look 'fener': lantern-doll world with focus blur instead of paint and ink
     canvas.width = W; canvas.height = H;
     const g = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     if (!g) throw new Error('WebGL2 yok'); if (!g.getExtension('EXT_color_buffer_float')) throw new Error('EXT_color_buffer_float yok'); g.getExtension('OES_texture_float_linear');
     const sh = (t, s) => { const x = g.createShader(t); g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(x)); return x; };
     const prog = (f) => { const p = g.createProgram(); g.attachShader(p, sh(g.VERTEX_SHADER, V)); g.attachShader(p, sh(g.FRAGMENT_SHADER, f)); g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p)); const u = {}; const n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = g.getActiveUniform(p, i), k = a.name.replace('[0]', ''); u[k] = { l: g.getUniformLocation(p, a.name), t: a.type }; } return { p, u }; };
-    const P = { world: prog(root.INK_WORLD), paint: prog(PAINT), comp: prog(COMP), blur: prog(BLUR), final: prog(FINAL) };
+    const soft = look === 'fener', P = { ...(soft ? { world: prog(root.INK_LANTERN), dof: prog(root.INK_DOF) } : { world: prog(root.INK_WORLD), paint: prog(PAINT), comp: prog(COMP) }), blur: prog(BLUR), final: prog(FINAL) };
     const tex = (w, h, fmt = g.RGBA16F, lin = true) => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, fmt, w, h); for (const [k, v] of [[g.TEXTURE_MIN_FILTER, lin ? g.LINEAR : g.NEAREST], [g.TEXTURE_MAG_FILTER, lin ? g.LINEAR : g.NEAREST], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v); return t; };
     const fbo = (...t) => { const f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); t.forEach((x, i) => g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0 + i, g.TEXTURE_2D, x, 0)); g.drawBuffers(t.map((_, i) => g.COLOR_ATTACHMENT0 + i)); return f; };
     const tCol = tex(W, H), tGeo = tex(W, H, g.RGBA32F, false), tPaint = tex(W, H), tComp = tex(W, H), bw = W / 4, bh = H / 4, tB1 = tex(bw, bh), tB2 = tex(bw, bh);
@@ -68,9 +68,12 @@ void main(){vec2 u=gl_FragCoord.xy/R;vec3 c=vec3(0);
     function frame(s) {
       run(P.world, F.world, W, H, s.world);
       g.enable(g.SCISSOR_TEST); for (let y = 0; y < 8; y++) { g.scissor(0, y * 240, W, 240); tri(); g.flush(); } g.disable(g.SCISSOR_TEST); // short draw calls: no driver timeout
+      if (soft) { g.activeTexture(g.TEXTURE0); up(layers.over); run(P.dof, F.comp, W, H, { A: 0, G: 1, ...s.dof }); bind(tCol, tGeo); tri(); }
+      else {
       run(P.paint, F.paint, W, H, { A: 0 }); bind(tCol); tri();
       g.activeTexture(g.TEXTURE0); up(layers.act); up(layers.act2); up(layers.over);
       run(P.comp, F.comp, W, H, { A: 0, G: 1, S: 2, S2: 3, T: s.world.T, camP: s.world.camP, camM: s.world.camM, focal: s.world.focal, ...s.comp }); bind(tPaint, tGeo, layers.act.t, layers.act2.t); tri();
+      }
       run(P.blur, F.b1, bw, bh, { A: 0, D: [2 / bw, 0], th: 0.82 }); bind(tComp); tri();
       run(P.blur, F.b2, bw, bh, { A: 0, D: [0, 2 / bh], th: 0 }); bind(tB1); tri();
       run(P.final, null, W, H, { A: 0, B: 1, O: 2, T: s.world.T, ...s.final }); bind(tComp, tB2, layers.over.t); tri();
