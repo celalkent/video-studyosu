@@ -1603,11 +1603,11 @@
     "makeTr": "Türkçesini üret"
   },
   "ink": {
-    "description": "Bir konu yazın, minik bir kahramanın dev bir yaratıkla başa çıkma rehberini anlatımlı, mürekkep çizgili dikey bir video olarak hazırlayalım.",
+    "description": "İstediğiniz konuyu yazın; senaryosunu yazalım, konunun nesnelerini tasarlayalım ve minik bir kahramanın anlattığı, mürekkep çizgili dikey bir video hazırlayalım.",
     "topic": "Konu",
     "topicPlaceholder": "Örneğin: {x}",
     "ideas": "Fikirler",
-    "ideasHint": "Çizilebilen yaratıklar: kraken, köpek balığı, T-rex, yeti, örümcek, yılan, ejderha, dev tavuk ve uçan daire.",
+    "ideasHint": "Bunlar yalnız örnek; bilim, tarih, sağlık, teknoloji, günlük hayat... istediğiniz konuyu yazabilirsiniz.",
     "duration": "Süre",
     "language": "Videonun dili",
     "both": "Türkçe + English",
@@ -1615,7 +1615,6 @@
     "musicDesc": "Videoya göre bestelenir, anlatım sırasında kendiliğinden kısılır.",
     "create": "Videoyu üret",
     "voiceOf": "Anlatıcı ({lang})",
-    "voiceHint": "Anlatım ElevenLabs karakter hakkınızdan düşer: 45 saniyelik bir video dil başına yaklaşık 600 karakter tutar.",
     "playVoice": "{name} sesini dinle",
     "stopVoice": "{name} sesini durdur",
     "voiceError": "Ses örneği çalınamadı.",
@@ -1631,15 +1630,23 @@
       "liam": "Enerjik, genç",
       "michael": "Olgun hikâyeci",
       "ember": "Maceracı, sıcak",
-      "caty": "Alaycı, kuru mizahlı"
+      "caty": "Alaycı, kuru mizahlı",
+      "ahmet": "Net, anlatıcı",
+      "kaya": "Kalın, ağır",
+      "emel": "Net, sıcak",
+      "pelin": "İnce, genç",
+      "brian": "Samimi, rahat",
+      "andrew": "Sıcak, güven veren",
+      "ava": "Canlı, akıcı",
+      "emma": "Neşeli, açık"
     },
     "idea": {
       "yeti": "Yeti ile karşılaşırsan ne yapmalısın?",
       "trex": "T-rex'ten nasıl kurtulursun?",
       "ejderha": "Bir ejderhaya nasıl binilir?",
-      "kopekbaligi": "Dev köpek balığından nasıl kaçılır?",
-      "tavuk": "Ay'da dev bir tavuk seni kovalarsa ne yaparsın?",
-      "ufo": "Uzaylılar seni kaçırmaya gelirse ne yapmalısın?"
+      "karadelik": "Kara deliğe düşersen ne olur?",
+      "kahve": "Kahve seni nasıl uyandırır?",
+      "fetih": "İstanbul nasıl fethedildi?"
     },
     "creatures": {
       "kraken": "Kraken",
@@ -1650,7 +1657,8 @@
       "yilan": "Dev yılan",
       "ejderha": "Ejderha",
       "tavuk": "Dev tavuk",
-      "ufo": "Uçan daire"
+      "ufo": "Uçan daire",
+      "yok": "Anlatım"
     },
     "shot": {
       "acilis": "Açılış",
@@ -1669,7 +1677,22 @@
       "bin": "Binme",
       "dost": "Dostluk",
       "bekle": "Sakinlik",
-      "surpriz": "Son şaka"
+      "surpriz": "Son şaka",
+      "dev": "Dev nesne",
+      "anlat": "Anlatım",
+      "incele": "Yakından inceleme",
+      "karsilastir": "Karşılaştırma",
+      "surec": "Üç adım",
+      "donusum": "Dönüşüm",
+      "uygula": "Üzerinde deneme",
+      "cogal": "Çoğalma",
+      "gokyuzu": "Gökyüzü",
+      "yolculuk": "Yolculuk",
+      "konus": "Karşılıklı konuşma",
+      "sayi": "Dev sayı",
+      "grafik": "Sütun grafik",
+      "liste": "Liste",
+      "kapanis": "Kapanış"
     },
     "stage": {
       "plan": "Senaryo yazılıyor",
@@ -1677,7 +1700,7 @@
       "voice": "Seslendiriliyor",
       "render": "Kareler çiziliyor"
     },
-    "planHint": "Claude hikâyeyi yazıp çekimlere bölüyor. Genellikle bir iki dakika sürer.",
+    "planHint": "Claude senaryoyu yazıyor, konunun nesnelerini tasarlıyor ve çekimlere bölüyor. Genellikle birkaç dakika sürer.",
     "translateHint": "Sahneler aynı kalır; anlatım diğer dile uyarlanıyor.",
     "renderHint": "Dünya kare kare çiziliyor. 45 saniyelik video birkaç dakika sürer.",
     "canLeave": "Bu sayfadan ayrılabilirsiniz; iş arka planda sürer.",
@@ -1704,6 +1727,15 @@
     "openLang": "{lang} sürümünü aç",
     "makeEn": "İngilizcesini üret",
     "makeTr": "Türkçesini üret",
-    "voiceHintJob": "Yalnız yeni ya da değişen cümleler seslendirilir."
+    "voiceHintJob": "Yalnız yeni ya da değişen cümleler seslendirilir.",
+    "source": "Ses kaynağı",
+    "sources": {
+      "edge": "Ücretsiz",
+      "elevenlabs": "ElevenLabs"
+    },
+    "sourceHint": {
+      "edge": "Hiç kredi harcamaz. İnternet bağlantısı gerekir.",
+      "elevenlabs": "ElevenLabs karakter hakkınızdan düşer: 45 saniyelik bir video dil başına yaklaşık 600 karakter tutar."
+    }
   }
 }

@@ -1,29 +1,33 @@
-// Mürekkep Rehber sesleri: ElevenLabs Voice Library'den, dil başına 2 kadın + 2 erkek. Hepsi eleven_v4 ile denendi;
-// ornek: panelde dinletilen kayıt (web/public/ink/ses). hiz: üretimden sonra uygulanan tempo (perde korunur).
+// Mürekkep Stüdyo sesleri. kaynak: 'edge' = ücretsiz (Microsoft Edge), 'elevenlabs' = karakter hakkı harcar.
+// Her kaynakta dil başına 2 kadın + 2 erkek. Panelde dinletilen kayıtlar: web/public/ink/ses/<dil>-<id>.mp3 (scripts/ink-voice-samples.js).
+// hiz: okuma temposu; perde: kayıttan sonra sesi kalınlaştırır (<1) ya da inceltir (>1). Edge'de yalnız iki Türkçe ses var, diğer ikisi perdeyle ayrışır.
+const free = (id, ad, cins, voice, hiz, perde = 1) => ({ id, ad, cins, voice, hiz, perde, kaynak: 'edge' });
+const paid = (id, ad, cins, voice, hiz) => ({ id, ad, cins, voice, hiz, perde: 1, kaynak: 'elevenlabs' });
 const VOICES = {
   tr: [
-    { id: 'doga', ad: 'Doğa', cins: 'erkek', voice: 'IuRRIAcbQK5AQk1XevPj', hiz: 1.12 },
-    { id: 'cem', ad: 'Cem', cins: 'erkek', voice: 'D1xRw7f8ZHedI7xJgfvz', hiz: 1.08 },
-    { id: 'derya', ad: 'Derya', cins: 'kadin', voice: 'NNn9dv8zq2kUo7d3JSGG', hiz: 1.08 },
-    { id: 'deniz', ad: 'Deniz', cins: 'kadin', voice: '2w5twzryiFg9VNnXphRP', hiz: 1.12 },
+    free('ahmet', 'Ahmet', 'erkek', 'tr-TR-AhmetNeural', 1.12), free('kaya', 'Kaya', 'erkek', 'tr-TR-AhmetNeural', 1.2, 0.9), free('emel', 'Emel', 'kadin', 'tr-TR-EmelNeural', 1.12), free('pelin', 'Pelin', 'kadin', 'tr-TR-EmelNeural', 1.04, 1.09),
+    paid('doga', 'Doğa', 'erkek', 'IuRRIAcbQK5AQk1XevPj', 1.12), paid('cem', 'Cem', 'erkek', 'D1xRw7f8ZHedI7xJgfvz', 1.08), paid('derya', 'Derya', 'kadin', 'NNn9dv8zq2kUo7d3JSGG', 1.08), paid('deniz', 'Deniz', 'kadin', '2w5twzryiFg9VNnXphRP', 1.12),
   ],
   en: [
-    { id: 'liam', ad: 'Liam', cins: 'erkek', voice: 'VCgLBmBjldJmfphyB8sZ', hiz: 1.08 },
-    { id: 'michael', ad: 'Michael', cins: 'erkek', voice: 'uju3wxzG5OhpWcoi3SMy', hiz: 1.1 },
-    { id: 'ember', ad: 'Ember', cins: 'kadin', voice: 'WtA85syCrJwasGeHGH2p', hiz: 1.12 },
-    { id: 'caty', ad: 'Caty', cins: 'kadin', voice: '54Cze5LrTSyLgbO6Fhlc', hiz: 1.12 },
+    free('brian', 'Brian', 'erkek', 'en-US-BrianMultilingualNeural', 1.1), free('andrew', 'Andrew', 'erkek', 'en-US-AndrewMultilingualNeural', 1.1), free('ava', 'Ava', 'kadin', 'en-US-AvaMultilingualNeural', 1.1), free('emma', 'Emma', 'kadin', 'en-US-EmmaMultilingualNeural', 1.1),
+    paid('liam', 'Liam', 'erkek', 'VCgLBmBjldJmfphyB8sZ', 1.08), paid('michael', 'Michael', 'erkek', 'uju3wxzG5OhpWcoi3SMy', 1.1), paid('ember', 'Ember', 'kadin', 'WtA85syCrJwasGeHGH2p', 1.12), paid('caty', 'Caty', 'kadin', '54Cze5LrTSyLgbO6Fhlc', 1.12),
   ],
 };
-const voiceOf = (dil, id) => { const L = VOICES[dil === 'en' ? 'en' : 'tr']; return L.find((v) => v.id === id) || L[0]; };
-// Yardımcı hayvan: anlatıcıdan ayrılsın diye karşı cinsin sesi, çizgi film gibi inceltilmiş
-const palVoiceOf = (dil, id) => { const me = voiceOf(dil, id); return VOICES[dil === 'en' ? 'en' : 'tr'].find((v) => v.cins !== me.cins); };
+const of = (dil) => VOICES[dil === 'en' ? 'en' : 'tr'];
+const voiceOf = (dil, id) => of(dil).find((v) => v.id === id) || of(dil)[0];
+// Yardımcı hayvan: anlatıcıdan ayrılsın diye aynı kaynaktan karşı cinsin sesi, çizgi film gibi inceltilmiş
+const palVoiceOf = (dil, id) => { const me = voiceOf(dil, id); return of(dil).find((v) => v.cins !== me.cins && v.kaynak === me.kaynak); };
 const PAL_PITCH = 1.24;
-const MOOD = { goz: 'gizem', kesit: 'gizem', uyku: 'gizem', burun: 'gizem', kovala: 'heyecan', nesne: 'neseli', bin: 'neseli', dost: 'neseli', bekle: 'sakin' };
+const MOOD = { goz: 'gizem', kesit: 'gizem', uyku: 'gizem', burun: 'gizem', dev: 'gizem', kovala: 'heyecan', cogal: 'heyecan', donusum: 'heyecan', nesne: 'neseli', bin: 'neseli', dost: 'neseli', kapanis: 'neseli', bekle: 'sakin' };
 // i. çekimi kim, nasıl okur. Hem çizim betiği hem kota hesabı bunu kullanır; ikisi ayrışırsa önbellek tutmaz.
 function castOf(story, i) {
-  const c = story.cekimler[i], dil = story.dil;
-  if (c.konusan === 'yardimci') return { text: c.metin.toLocaleLowerCase(dil).replace(/^./, (x) => x.toLocaleUpperCase(dil)), voice: palVoiceOf(dil, story.ses).voice, rate: 1, emotion: 'heyecan', pitch: PAL_PITCH, pal: true };
-  const v = voiceOf(dil, story.ses);
-  return { text: c.metin, voice: v.voice, rate: v.hiz, emotion: MOOD[c.tip] || 'merak' };
+  const c = story.cekimler[i], dil = story.dil, v = voiceOf(dil, story.ses);
+  if (c.konusan === 'yardimci') return { text: c.metin.toLocaleLowerCase(dil).replace(/^./, (x) => x.toLocaleUpperCase(dil)), voice: palVoiceOf(dil, story.ses).voice, kaynak: v.kaynak, rate: 1, emotion: 'heyecan', pitch: PAL_PITCH, pal: true };
+  return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz, pitch: v.perde, emotion: story.hava === 'huzunlu' ? 'sakin' : MOOD[c.tip] || 'merak' };
 }
-module.exports = { VOICES, voiceOf, palVoiceOf, castOf, PAL_PITCH };
+// Videonun diğer dildeki sesi: seçilmişse o, ama ses kaynağı videonunkiyle aynı kalır (ücretsiz video çevrilirken kredi harcanmasın)
+function sameSource(story, dil) {
+  const me = voiceOf(story.dil, story.ses), pick = of(dil).find((v) => v.id === story.sesler?.[dil]);
+  return (pick?.kaynak === me.kaynak ? pick : of(dil).find((v) => v.kaynak === me.kaynak && v.cins === me.cins)).id;
+}
+module.exports = { VOICES, sameSource, voiceOf, palVoiceOf, castOf, PAL_PITCH };

@@ -12,8 +12,9 @@ import { PageHeader, SectionHeader } from '../components/layout/PageHeader';
 import { cn } from '../lib/cn';
 import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
 
-// Mürekkep Stüdyo: konu → senaryo (Claude) → ElevenLabs anlatımı → mürekkep çizgili 3B dünya. Cümleler, ses ve müzik sonradan değiştirilebilir.
-const IDEAS = ['yeti', 'trex', 'ejderha', 'kopekbaligi', 'tavuk', 'ufo'];
+// Mürekkep Stüdyo: konu → senaryo (Claude) → anlatım (ücretsiz ses ya da ElevenLabs) → mürekkep çizgili 3B dünya. Cümleler, ses ve müzik sonradan değiştirilebilir.
+const IDEAS = ['karadelik', 'kahve', 'fetih', 'trex', 'ejderha', 'yeti'];
+const SOURCES = ['edge', 'elevenlabs'];
 const RUNNING = ['plan', 'translate', 'voice', 'render'];
 const LANG_LABEL = { tr: 'Türkçe', en: 'English' };
 const videoUrl = (v, extra = '') => `/api/ink/${v.id}/video?v=${encodeURIComponent(v.updated_at)}${extra}`;
@@ -107,7 +108,7 @@ function Overview() {
                     <span className="block px-3 pt-3 text-[14px] leading-snug font-semibold">{v.baslik || v.konu}</span>
                   </button>
                   <div className="mt-auto flex items-center justify-between gap-2 px-3 pt-2 pb-3">
-                    <span className="text-[12px] text-muted">{t(`ink.creatures.${v.yaratik}`)} · {v.dil.toUpperCase()} · {fmtSec(v.sure)}<span className="block">{fmtDate(v.created_at)}</span></span>
+                    <span className="text-[12px] text-muted">{t(`ink.creatures.${v.yaratik || 'yok'}`)} · {v.dil.toUpperCase()} · {fmtSec(v.sure)}<span className="block">{fmtDate(v.created_at)}</span></span>
                     <Button size="sm" variant="ghost" icon={Trash2} aria-label={t('ink.deleteAria', { name: v.baslik || v.konu })} onClick={() => setDel(v)} />
                   </div>
                 </Card>
@@ -153,16 +154,29 @@ function VoicePicker({ lang, voices, value, onChange }) {
   );
 }
 
+// Ses kaynağı: ücretsiz ya da ElevenLabs; ses listesi buna göre değişir
+function SourcePicker({ value, onChange }) {
+  useT();
+  return (
+    <div className="space-y-2">
+      <p className="text-[13px] font-medium">{t('ink.source')}</p>
+      <Segmented label={t('ink.source')} value={value} onChange={onChange} options={SOURCES.map((k) => ({ value: k, label: t(`ink.sources.${k}`) }))} />
+      <p className="text-[12px] text-muted">{t(`ink.sourceHint.${value}`)}</p>
+    </div>
+  );
+}
+const ofSource = (voices, kaynak) => voices.filter((x) => x.kaynak === kaynak);
+
 function Creator({ seconds, voices, onStart }) {
   useT();
   const uiLang = useLang((s) => s.lang);
-  const [v, setV] = useState({ konu: '', sure: 45, dil: 'ikisi', muzik: true, sesler: { tr: 'doga', en: 'liam' } });
+  const [v, setV] = useState({ konu: '', sure: 45, dil: 'ikisi', muzik: true, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'brian' }, elevenlabs: { tr: 'doga', en: 'liam' } } });
   const set = (patch) => setV((x) => ({ ...x, ...patch }));
   const ok = v.konu.trim().length >= 3;
   const langs = v.dil === 'ikisi' ? (uiLang === 'en' ? ['en', 'tr'] : ['tr', 'en']) : [v.dil];
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ ...v, konu: v.konu.trim() }); }}>
-      <Field id="ink-topic" label={t('ink.topic')}><Input id="ink-topic" maxLength={300} value={v.konu} placeholder={t('ink.topicPlaceholder', { x: t('ink.idea.yeti') })} onChange={(e) => set({ konu: e.target.value })} /></Field>
+    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ konu: v.konu.trim(), sure: v.sure, dil: v.dil, muzik: v.muzik, sesler: v.sesler[v.kaynak] }); }}>
+      <Field id="ink-topic" label={t('ink.topic')}><Input id="ink-topic" maxLength={300} value={v.konu} placeholder={t('ink.topicPlaceholder', { x: t('ink.idea.karadelik') })} onChange={(e) => set({ konu: e.target.value })} /></Field>
       <div>
         <p className="mb-2 flex items-center gap-1.5 text-[13px] font-medium"><Lightbulb className="size-4 text-brand-600" aria-hidden />{t('ink.ideas')}</p>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
@@ -184,13 +198,13 @@ function Creator({ seconds, voices, onStart }) {
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('ink.duration')}</p><Segmented label={t('ink.duration')} value={v.sure} onChange={(sure) => set({ sure })} options={seconds.map((s) => ({ value: s, label: fmtSec(s) }))} /></div>
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('ink.language')}</p><Segmented label={t('ink.language')} value={v.dil} onChange={(dil) => set({ dil })} options={[{ value: 'ikisi', label: t('ink.both') }, { value: 'tr', label: 'Türkçe' }, { value: 'en', label: 'English' }]} /></div>
       </div>
+      <SourcePicker value={v.kaynak} onChange={(kaynak) => set({ kaynak })} />
       {voices && langs.map((l) => (
         <div key={l} className="space-y-2">
           <p className="text-[13px] font-medium">{t('ink.voiceOf', { lang: LANG_LABEL[l] })}</p>
-          <VoicePicker lang={l} voices={voices[l]} value={v.sesler[l]} onChange={(id) => set({ sesler: { ...v.sesler, [l]: id } })} />
+          <VoicePicker lang={l} voices={ofSource(voices[l], v.kaynak)} value={v.sesler[v.kaynak][l]} onChange={(id) => set({ sesler: { ...v.sesler, [v.kaynak]: { ...v.sesler[v.kaynak], [l]: id } } })} />
         </div>
       ))}
-      <p className="text-[12px] text-muted">{t('ink.voiceHint')}</p>
       <Switch checked={v.muzik} onChange={(muzik) => set({ muzik })} label={t('ink.music')} description={t('ink.musicDesc')} />
       <div className="flex justify-end"><Button type="submit" size="lg" icon={Wand2} disabled={!ok}>{t('ink.create')}</Button></div>
     </form>
@@ -211,6 +225,7 @@ function Detail({ id }) {
   const back = <Button variant="ghost" icon={ArrowLeft} onClick={() => navigate('/ink')}>{t('ink.back')}</Button>;
   if (loadError) return <div><PageHeader title={t('nav.ink')} action={back} /><Callout tone="danger" icon={AlertTriangle}>{loadError}</Callout></div>;
   if (!v) return <div className="space-y-5"><Skeleton className="h-16 rounded-2xl" /><Skeleton className="h-96 rounded-2xl" /></div>;
+  const source = v.voices.find((x) => x.id === draft.ses)?.kaynak || 'edge';
   const edit = (i, metin) => setDraft((d) => ({ ...d, metinler: d.metinler.map((m, k) => (k === i ? metin : m)) }));
   const copy = async () => { try { await navigator.clipboard.writeText(v.aciklama); toast(t('ink.copied')); } catch (e) { toast(e.message, { kind: 'error' }); } };
   return (
@@ -222,7 +237,7 @@ function Detail({ id }) {
         <div className="space-y-4 lg:sticky lg:top-4">
           <video key={v.updated_at} src={videoUrl(v)} poster={`/api/ink/${v.id}/poster?v=${encodeURIComponent(v.updated_at)}`} controls loop playsInline className="aspect-[9/16] w-full rounded-2xl bg-black" />
           <div className="flex items-center justify-between gap-3">
-            <Badge tone="brand" icon={Feather}>{t(`ink.creatures.${v.yaratik}`)} · {fmtSec(v.sure)}</Badge>
+            <Badge tone="brand" icon={Feather}>{t(`ink.creatures.${v.yaratik || 'yok'}`)} · {fmtSec(v.sure)}</Badge>
             <a href={videoUrl(v, '&download=1')} download className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"><Download className="size-4" aria-hidden />{t('ink.download')}</a>
           </div>
           {v.diger.map((x) => <Button key={x.id} variant="secondary" className="w-full" icon={Languages} onClick={() => navigate(`/ink/${x.id}`)}>{t('ink.openLang', { lang: LANG_LABEL[x.dil] })}</Button>)}
@@ -238,7 +253,8 @@ function Detail({ id }) {
           <CardHeader icon={Pencil} title={t('ink.scenes')} description={t('ink.scenesDesc')} />
           {job ? <div className="p-5"><Progress job={job} onCancel={cancel} /></div> : (
             <form className="mt-3 px-5" onSubmit={(e) => { e.preventDefault(); start(`/api/ink/${v.id}/render`, draft); }}>
-              <div className="mb-4 space-y-2"><p className="text-[13px] font-medium">{t('ink.voiceOf', { lang: LANG_LABEL[v.dil] })}</p><VoicePicker lang={v.dil} voices={v.voices} value={draft.ses} onChange={(ses) => setDraft((d) => ({ ...d, ses }))} /></div>
+              <div className="mb-4"><SourcePicker value={source} onChange={(k) => setDraft((d) => ({ ...d, ses: ofSource(v.voices, k).some((x) => x.id === v.ses) ? v.ses : ofSource(v.voices, k)[0].id }))} /></div>
+              <div className="mb-4 space-y-2"><p className="text-[13px] font-medium">{t('ink.voiceOf', { lang: LANG_LABEL[v.dil] })}</p><VoicePicker lang={v.dil} voices={ofSource(v.voices, source)} value={draft.ses} onChange={(ses) => setDraft((d) => ({ ...d, ses }))} /></div>
               <ol className="divide-y divide-line/70">
                 {draft.metinler.map((m, i) => (
                   <li key={i} className="grid gap-1.5 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-center">

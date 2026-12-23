@@ -21,7 +21,7 @@
       bs.push([...c, Math.max(...k.P.map((p) => Math.hypot(...p.map((v, a) => v - c[a])))) + k.r0 * 1.15]);
     }
     const I = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-    return { T, focal: s.cam.focal, camP: s.cam.pos, camM: s.cam.M, env: L.env, sunD: L.sunD, sunC: L.sunC, skyLo: L.skyLo, skyHi: L.skyHi, fogC: L.fogC, seaLo: L.seaLo, seaHi: L.seaHi, ambC: L.ambC, fogD: L.fogD, storm: L.storm, stars: L.stars, sunSize: L.sunSize, ...(s.M ? prims(s) : { nPrim: 0, nGrp: 0 }), ground: L.ground || 0, room: s.room ? 1 : 0, flatC: s.flatC || [0, 0, 0], cave: s.cave || [0, -9, 6, 3],
+    return { T, focal: s.cam.focal, camP: s.cam.pos, camM: s.cam.M, env: L.env, sunD: L.sunD, sunC: L.sunC, skyLo: L.skyLo, skyHi: L.skyHi, fogC: L.fogC, seaLo: L.seaLo, seaHi: L.seaHi, ambC: L.ambC, fogD: L.fogD, storm: L.storm, stars: L.stars, sunSize: L.sunSize, ...(s.M ? prims(s) : { nPrim: 0, nGrp: 0 }), ground: L.ground || 0, room: Number(s.room || 0), flatC: s.flatC || [0, 0, 0], cave: s.cave || [0, -9, 6, 3],
       nT: tents.length, C: pad(C, 60, 4), F: pad(F, 60, 4), bs: pad(bs, 10, 4), hasBoat: s.boat ? 1 : 0, boatP: s.boat?.P || [0, 0, 0], boatM: s.boat?.M || I, grease: s.grease, lamp: s.lamp,
       hasBarrel: s.barrel ? 1 : 0, barP: s.barrel?.P || [0, 0, 0], barM: s.barrel?.M || I, hasHead: s.headP ? 1 : 0, headP: s.headP || [0, 0, 0], headS: s.headS || 1, lid: s.lid || 0, gaze: s.gaze || [0, 0],
       ring: pad(s.rings, 6, 4), soapP: s.soap?.P || [0, -9, 0], soapM: s.soap?.M || I };

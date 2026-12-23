@@ -1603,11 +1603,11 @@
     "makeTr": "Make the Turkish version"
   },
   "ink": {
-    "description": "Type a topic and get a narrated, ink-lined vertical video: a tiny hero's guide to dealing with a giant creature.",
+    "description": "Type any topic. We write the script, design the objects it needs and make an ink-lined vertical video told by a tiny hero.",
     "topic": "Topic",
     "topicPlaceholder": "For example: {x}",
     "ideas": "Ideas",
-    "ideasHint": "Creatures it can draw: kraken, shark, T-rex, yeti, spider, snake, dragon, giant chicken and flying saucer.",
+    "ideasHint": "These are only examples: science, history, health, technology, everyday life... type any topic you like.",
     "duration": "Length",
     "language": "Video language",
     "both": "Türkçe + English",
@@ -1615,7 +1615,6 @@
     "musicDesc": "Composed for the video and lowered automatically under the narration.",
     "create": "Make the video",
     "voiceOf": "Narrator ({lang})",
-    "voiceHint": "Narration uses your ElevenLabs characters: a 45-second video takes about 600 characters per language.",
     "playVoice": "Play {name}'s voice",
     "stopVoice": "Stop {name}'s voice",
     "voiceError": "The voice sample could not be played.",
@@ -1631,15 +1630,23 @@
       "liam": "Energetic, young",
       "michael": "Mature storyteller",
       "ember": "Adventurous, warm",
-      "caty": "Sarcastic, dry humour"
+      "caty": "Sarcastic, dry humour",
+      "ahmet": "Clear narrator",
+      "kaya": "Deep, weighty",
+      "emel": "Clear, warm",
+      "pelin": "Light, young",
+      "brian": "Friendly, relaxed",
+      "andrew": "Warm, confident",
+      "ava": "Lively, fluent",
+      "emma": "Cheerful, clear"
     },
     "idea": {
       "yeti": "What should you do if you meet a yeti?",
       "trex": "How do you survive a T-rex?",
       "ejderha": "How do you ride a dragon?",
-      "kopekbaligi": "How do you escape a giant shark?",
-      "tavuk": "What if a giant chicken chases you on the Moon?",
-      "ufo": "What should you do if aliens come to abduct you?"
+      "karadelik": "What happens if you fall into a black hole?",
+      "kahve": "How does coffee wake you up?",
+      "fetih": "How was Constantinople conquered?"
     },
     "creatures": {
       "kraken": "Kraken",
@@ -1650,7 +1657,8 @@
       "yilan": "Giant snake",
       "ejderha": "Dragon",
       "tavuk": "Giant chicken",
-      "ufo": "Flying saucer"
+      "ufo": "Flying saucer",
+      "yok": "Explainer"
     },
     "shot": {
       "acilis": "Opening",
@@ -1669,7 +1677,22 @@
       "bin": "Riding",
       "dost": "Friends",
       "bekle": "Calm",
-      "surpriz": "Final joke"
+      "surpriz": "Final joke",
+      "dev": "Giant object",
+      "anlat": "Telling",
+      "incele": "Close look",
+      "karsilastir": "Side by side",
+      "surec": "Three steps",
+      "donusum": "Transformation",
+      "uygula": "Trying it out",
+      "cogal": "Multiplying",
+      "gokyuzu": "In the sky",
+      "yolculuk": "Journey",
+      "konus": "Conversation",
+      "sayi": "Big number",
+      "grafik": "Bar chart",
+      "liste": "List",
+      "kapanis": "Closing"
     },
     "stage": {
       "plan": "Writing the script",
@@ -1677,7 +1700,7 @@
       "voice": "Recording the narration",
       "render": "Drawing the frames"
     },
-    "planHint": "Claude is writing the story and splitting it into shots. This usually takes a minute or two.",
+    "planHint": "Claude is writing the script, designing the objects and splitting it into shots. This usually takes a few minutes.",
     "translateHint": "The scenes stay the same; the narration is adapted to the other language.",
     "renderHint": "The world is drawn frame by frame. A 45-second video takes a few minutes.",
     "canLeave": "You can leave this page; the job keeps running.",
@@ -1704,6 +1727,15 @@
     "openLang": "Open the {lang} version",
     "makeEn": "Make the English version",
     "makeTr": "Make the Turkish version",
-    "voiceHintJob": "Only new or changed lines are recorded."
+    "voiceHintJob": "Only new or changed lines are recorded.",
+    "source": "Voice source",
+    "sources": {
+      "edge": "Free",
+      "elevenlabs": "ElevenLabs"
+    },
+    "sourceHint": {
+      "edge": "Uses no credits. Needs an internet connection.",
+      "elevenlabs": "Uses your ElevenLabs characters: a 45-second video takes about 600 characters per language."
+    }
   }
 }

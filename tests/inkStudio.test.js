@@ -1,4 +1,4 @@
-// Mürekkep Stüdyo: her yaratık her çekim tipinde geçerli sahne verir, plan denetlenir, sesler ve uçlar çalışır. Claude ve çizim sahtedir (ağ yok).
+// Mürekkep Stüdyo: her yaratık ve yaratıksız her konu her çekim tipinde geçerli sahne verir, plan denetlenir, sesler ve uçlar çalışır. Claude ve çizim sahtedir (ağ yok).
 const { LOC } = require('./helpers/fixtures');
 const test = require('node:test');
 const assert = require('node:assert');
@@ -15,17 +15,17 @@ process.env.SESSION_SECRET = 'test-secret';
 const users = require('../src/users');
 const { createApp } = require('../server');
 const { planMessages, planStory } = require('../src/inkVideo');
-const { VOICES, castOf, palVoiceOf } = require('../src/inkVoices');
+const { VOICES, castOf, palVoiceOf, sameSource } = require('../src/inkVoices');
 const { mix } = require('../remotion/ink/sound');
 const G = globalThis.InkGuide, { CREATURES, PROPS } = globalThis.InkModels;
 
-const shot = (tip, over = {}) => ({ tip, metin: tip === 'ciglik' ? 'KAÇIN!' : 'Sakın ona arkanı dönme', konusan: 'anlatici', nesne: 'can', etki: 'ses', tepki: 'kacar', hareket: 'don', kiyas: 'insan', kiyas_yazi: 'insan', olcu: '6 M', adet: 3, uyanir: 'evet', ...over });
+const shot = (tip, over = {}) => ({ tip, metin: tip === 'ciglik' ? 'KAÇIN!' : 'Sakın ona arkanı dönme', konusan: 'anlatici', nesne: 'can', nesne2: 'beyin', nesne3: 'dna', kisi: 'kral', kisi_cins: 'kadin', duygu: 'anlatir', sonuc: 'devrilir', buyuk: 'sag', sayi: '%70', yazilar: tip === 'karsilastir' ? ['bir', 'iki'] : tip === 'sayi' ? ['oran'] : ['bir', 'iki', 'üç'], degerler: [1, 5, 2.5], birim: 'kg', yillar: ['1299'], etki: 'ses', tepki: 'kacar', hareket: tip === 'gokyuzu' ? 'iner' : 'don', kiyas: 'insan', kiyas_yazi: 'insan', olcu: '6 M', adet: 3, uyanir: 'evet', ...over });
 const story = (over = {}) => ({ uygunluk: 'tam', baslik: 'Deneme', aciklama: 'Kısa. #deneme', mekan: 'kar', zaman: 'gunduz', yaratik: 'yeti', yardimci: 'penguen', kahraman: { kiyafet: 'dagci', cins: 'kadin' }, cekimler: ['acilis', 'kesit', 'goz', 'burun', 'ciglik', 'nesne', 'benzetme', 'kullan', 'firlat', 'uyku', 'bekle', 'surpriz'].map((t) => shot(t)), ...over });
 
 test('mürekkep stüdyo: her yaratık, her çekim tipi, her anda geçerli ve sınırlar içinde çizim verisi verir', () => {
   const nums = (v, where) => { if (typeof v === 'number') assert.ok(Number.isFinite(v), where); else if (Array.isArray(v)) v.forEach((x) => nums(x, where)); };
   for (const [yaratik, c] of Object.entries(CREATURES)) {
-    const mekan = c.yer === 'deniz' ? ['deniz'] : Object.keys(G.PLACES).filter((m) => m !== 'deniz');
+    const mekan = c.yer === 'deniz' ? ['deniz'] : Object.keys(G.PLACES).filter((m) => !['deniz', 'oda', 'uzay'].includes(m));
     const tips = Object.keys(G.SHOTS).filter((t) => !(t === 'bin' && yaratik === 'kraken'));
     for (const [n, tip] of tips.entries()) {
       const s = { ...story(), yaratik, mekan: mekan[n % mekan.length], zaman: G.TIMES[n % 4], cekimler: [shot(tip)] }, k = G.make(s);
@@ -39,38 +39,78 @@ test('mürekkep stüdyo: her yaratık, her çekim tipi, her anda geçerli ve sı
   }
 });
 
+// Yaratıksız konu: Claude'un kendi tasarladığı nesneyle
+const ROKET = { ad: 'roket', parcalar: [{ b: 'silindir', yer: [0, 1.6, 0], olcu: [0.7, 2], renk: '#f2efe6', ad: 'govde' }, { b: 'koni', yer: [0, 2.95, 0], olcu: [0.7, 0.7, 0], renk: '#d8402c', doku: 'parlak' }, { b: 'ucgen', kose: [[0.3, 1.2, 0], [0.8, 0.4, 0], [0.3, 0.6, 0]], olcu: [0.08], renk: '#d8402c', ayna: true }, { b: 'cubuk', yer: [0, 0.25, 0], uc: [0, -0.3, 0], olcu: [0.36, 0.06], renk: '#ff9a2e', doku: 'isik' }, { b: 'halka', yer: [0, 1, 0], olcu: [0.8, 0.1], don: [90, 0, 0], renk: '#55606e' }] };
+const free = (tips, over = {}) => story({ yaratik: 'yok', mekan: 'uzay', nesneler: { roket: ROKET }, cekimler: tips.map((t) => shot(t, { nesne: 'roket', etki: 'isik' })), ...over });
+const TOPIC = ['dev', 'anlat', 'incele', 'karsilastir', 'surec', 'donusum', 'uygula', 'cogal', 'konus', 'sayi', 'grafik', 'kapanis'];
+
+test('mürekkep stüdyo: yaratıksız her çekim, her mekânda, tasarlanan nesneyle geçerli ve sınırlar içinde', () => {
+  const nums = (v, where) => { if (typeof v === 'number') assert.ok(Number.isFinite(v), where); else if (Array.isArray(v)) v.forEach((x) => nums(x, where)); };
+  const full = { ad: 'dolu', parcalar: Array.from({ length: 26 }, (_, i) => ({ b: 'kutu', yer: [i, 0, 0], olcu: [1, 1, 1], renk: '#336699' })) };
+  for (const mekan of Object.keys(G.PLACES)) for (const tip of Object.keys(G.SHOTS).filter((t) => !G.BEAST.includes(t) && !(t === 'kesit' && mekan === 'uzay'))) for (const nesne of ['roket', 'dolu', 'dunya']) {
+    const k = G.make({ ...free([]), dil: 'tr', yaratik: null, mekan, nesneler: Object.fromEntries(Object.entries({ roket: ROKET, dolu: full }).map(([k, o]) => [k, globalThis.InkScenes.cleanObject(o, k)])), cekimler: [shot(tip, { nesne, nesne2: nesne, nesne3: nesne })] });
+    for (const p of [0, 0.3, 0.6, 0.99]) {
+      const where = `${mekan}/${tip}/${nesne}@${p}`, r = k.stage(0, { T: p * 3 + 5, t: p * 3, D: 3, p });
+      nums(r.cam.P || r.cam.ro || [], where); assert.ok(r.M.prims.length <= 120, `${where}: ${r.M.prims.length} parça`); assert.ok(r.M.groups.length <= 14, `${where}: ${r.M.groups.length} grup`); assert.ok(r.puffs.length <= 40, where);
+      for (const q of r.M.prims) nums(Object.values(q).flat(3).filter((x) => typeof x === 'number'), where);
+    }
+  }
+});
+
+test('mürekkep stüdyo: yaratıksız plan temizlenir ve çevrilir; bozuk nesne ve yaratık isteyen çekim reddedilir', () => {
+  const s = G.cleanStory(free(TOPIC), { dil: 'tr', sure: 45 });
+  assert.strictEqual(G.make(s).info(0).tr, null); // video geçiş bulanıklığıyla başlamaz
+  assert.strictEqual(s.yaratik, null); assert.deepStrictEqual(Object.keys(s.nesneler), ['roket']); assert.deepStrictEqual(s.cekimler[4].yazilar, ['BİR', 'İKİ', 'ÜÇ']); assert.deepStrictEqual(s.cekimler[10].degerler, [1, 5, 2.5]);
+  const bad = (over, re, tips = TOPIC) => assert.throws(() => G.cleanStory(free(tips, over), { dil: 'tr', sure: 45 }), re);
+  bad({}, /yaratık ister/, TOPIC.map((t) => (t === 'uygula' ? 'kovala' : t))); bad({ nesneler: {} }, /"roket" nesnesi yok/); bad({}, /ilk çekim/, ['kapanis', ...TOPIC.slice(1)]);
+  for (const [q, re] of [[{ b: 'prizma' }, /geçersiz/], [{ renk: 'mavi' }, /renk/], [{ doku: 'cam' }, /doku/]]) bad({ nesneler: { roket: { parcalar: [{ ...ROKET.parcalar[0], ...q }, ROKET.parcalar[1]] } } }, re);
+  bad({ nesneler: { roket: { parcalar: Array(27).fill(ROKET.parcalar[0]) } } }, /en fazla 26/);
+  bad({ yaratik: 'trex' }, /sığmaz/);
+  const tr = s.cekimler.map((c) => ({ metin: 'One short line', ...(c.yazilar ? { yazilar: c.yazilar.map((_, i) => `thing ${i}`) } : {}), ...(c.sayi ? { sayi: '70%' } : {}) }));
+  const en = G.translateStory(s, { baslik: 'T', aciklama: 'x', cekimler: tr }, 'en');
+  assert.deepStrictEqual(en.cekimler[4].yazilar, ['THING 0', 'THING 1', 'THING 2']); assert.strictEqual(en.cekimler[9].sayi, '70%'); assert.deepStrictEqual(en.nesneler, s.nesneler);
+  assert.throws(() => G.translateStory(s, { cekimler: tr.map((c) => ({ ...c, ...(c.yazilar ? { yazilar: ['x'] } : {}) })) }, 'en'), /öğe/);
+});
+
 test('mürekkep stüdyo: plan temizlenir; uydurma seçenek, yanlış mekân ve bozuk kurgu anlaşılır hatayla geri döner', () => {
   const s = G.cleanStory(story(), { dil: 'tr', sure: 45 });
   assert.strictEqual(s.cekimler[0].metin, 'Sakın ona arkanı dönme.'); assert.strictEqual(s.cekimler[2].kiyas_yazi, 'İNSAN'); assert.strictEqual(s.cekimler[2].olcu, '6 m'); assert.strictEqual(s.cekimler[4].konusan, 'yardimci');
   const bad = (over, re) => assert.throws(() => G.cleanStory(story(over), { dil: 'tr', sure: 45 }), re);
-  bad({ yaratik: 'dinazor' }, /yaratik.*trex/); bad({ mekan: 'deniz' }, /karada/); bad({ yaratik: 'kraken' }, /deniz/); bad({ cekimler: story().cekimler.slice(1) }, /acilis/); bad({ cekimler: story().cekimler.slice(0, 4) }, /çekim sayısı/);
+  bad({ yaratik: 'dinazor' }, /yaratik.*trex/); bad({ mekan: 'deniz' }, /karada/); bad({ yaratik: 'kraken' }, /deniz/); bad({ cekimler: story().cekimler.slice(1) }, /ilk çekim/); bad({ cekimler: story().cekimler.slice(0, 4) }, /çekim sayısı/);
   bad({ cekimler: story().cekimler.map((c) => (c.tip === 'nesne' ? { ...c, nesne: 'bazuka' } : c)) }, /nesne/);
   const en = G.translateStory(s, { baslik: 'Test', aciklama: 'x', cekimler: s.cekimler.map(() => ({ metin: 'Never turn your back', kiyas_yazi: 'giraffe' })) }, 'en');
   assert.deepStrictEqual(en.cekimler.map((c) => c.tip), s.cekimler.map((c) => c.tip)); assert.strictEqual(en.cekimler[2].kiyas_yazi, 'GIRAFFE'); assert.strictEqual(en.dil, 'en');
   assert.throws(() => G.translateStory(s, { cekimler: [] }, 'en'), /öğe/);
 });
 
-test('mürekkep stüdyo: her dilde 2 kadın + 2 erkek ses, örnek kaydı var; yardımcı anlatıcıdan farklı sesle konuşur', () => {
+test('mürekkep stüdyo: her dilde ve her ses kaynağında 2 kadın + 2 erkek ses, örnek kaydı var; yardımcı anlatıcıdan farklı sesle konuşur', () => {
   for (const dil of ['tr', 'en']) {
-    assert.deepStrictEqual(VOICES[dil].map((v) => v.cins).sort(), ['erkek', 'erkek', 'kadin', 'kadin']);
-    for (const v of VOICES[dil]) { assert.ok(fs.statSync(path.join(__dirname, '..', 'web/public/ink/ses', `${dil}-${v.id}.mp3`)).size > 20000); assert.notStrictEqual(palVoiceOf(dil, v.id).cins, v.cins); }
+    for (const kaynak of ['edge', 'elevenlabs']) assert.deepStrictEqual(VOICES[dil].filter((v) => v.kaynak === kaynak).map((v) => v.cins).sort(), ['erkek', 'erkek', 'kadin', 'kadin']);
+    assert.strictEqual(VOICES[dil][0].kaynak, 'edge'); // seçim yapılmazsa kredi harcanmaz
+    for (const v of VOICES[dil]) { assert.ok(fs.statSync(path.join(__dirname, '..', 'web/public/ink/ses', `${dil}-${v.id}.mp3`)).size > 20000); assert.notStrictEqual(palVoiceOf(dil, v.id).cins, v.cins); assert.strictEqual(palVoiceOf(dil, v.id).kaynak, v.kaynak); }
   }
   const s = { ...G.cleanStory(story(), { dil: 'tr', sure: 45 }), ses: 'derya' };
+  assert.strictEqual(castOf(s, 0).kaynak, 'elevenlabs'); for (let i = 0; i < 5; i++) assert.strictEqual(castOf({ ...s, ses: 'emel' }, i).kaynak, 'edge');
   assert.strictEqual(castOf(s, 0).voice, VOICES.tr.find((v) => v.id === 'derya').voice); assert.strictEqual(castOf(s, 4).text, 'Kaçın!'); assert.ok(castOf(s, 4).pitch > 1);
 });
 
 test('mürekkep stüdyo: her mekânda ses videoyu doldurur, kırpılmaz', () => {
   for (const mekan of Object.keys(G.PLACES)) {
-    const s = { ...story({ mekan, yaratik: mekan === 'deniz' ? 'kopekbaligi' : 'trex' }) }, k = G.make({ ...G.cleanStory(s, { sure: 45 }) }), shots = s.cekimler.map((_, i) => ({ from: i * 1.5, to: i * 1.5 + 1.5, start: i * 1.5, samples: new Float32Array(100) })), [l, r] = mix({ shots, seconds: 18, cues: k.CUES, sound: k.sound });
+    const s = ['oda', 'uzay'].includes(mekan) ? free(TOPIC, { mekan }) : story({ mekan, yaratik: mekan === 'deniz' ? 'kopekbaligi' : 'trex' }), k = G.make({ ...G.cleanStory(s, { sure: 45 }) }), shots = s.cekimler.map((_, i) => ({ from: i * 1.5, to: i * 1.5 + 1.5, start: i * 1.5, samples: new Float32Array(100) })), [l, r] = mix({ shots, seconds: 18, cues: k.CUES, sound: k.sound });
     let top = 0, sum = 0; for (const c of [l, r]) for (const v of c) { top = Math.max(top, Math.abs(v)); sum += v * v; } assert.ok(top <= 1 && Number.isFinite(sum) && Math.sqrt(sum / l.length) > 0.01, `${mekan} ${top}`);
   }
 });
 
-test('mürekkep stüdyo: istem bütün yaratık, nesne ve çekimleri taşır; uygun olmayan konu anlaşılır biçimde reddedilir', async () => {
+test('mürekkep stüdyo: istem bütün yaratık, nesne ve çekimleri taşır; her konu kabul edilir, zararlı konu nedeniyle birlikte reddedilir', async () => {
   const [sys] = planMessages({ konu: 'x', sure: 45, dil: 'tr' });
-  for (const k of [...Object.keys(CREATURES), ...Object.keys(PROPS), ...Object.keys(G.SHOTS), ...Object.keys(G.KITS), ...Object.keys(G.PALS)]) assert.ok(sys.content.includes(k), k);
+  for (const k of [...Object.keys(CREATURES), ...Object.keys(PROPS), ...Object.keys(G.SHOTS), ...Object.keys(G.KITS), ...Object.keys(G.PALS), ...Object.keys(G.PLACES)]) assert.ok(sys.content.includes(k), k);
   assert.ok(!/undefined|\[object/.test(sys.content));
-  await assert.rejects(planStory({ konu: 'Vergi', sure: 45, dil: 'tr' }, { chat: async () => JSON.stringify({ uygunluk: 'yok', not: 'Yaratık yok.' }) }), (e) => /Yaratık yok/.test(e.userMessage));
+  const r = await planStory({ konu: 'Vergi', sure: 45, dil: 'tr' }, { chat: async () => JSON.stringify(free(TOPIC, { mekan: 'oda' })) }); assert.strictEqual(r.story.yaratik, null);
+  await assert.rejects(planStory({ konu: 'x', sure: 45, dil: 'tr' }, { chat: async () => JSON.stringify({ uygunluk: 'yok', not: 'Zararlı tarif.' }) }), (e) => /Zararlı tarif/.test(e.userMessage));
+});
+
+test('mürekkep stüdyo: diğer dilin sesi, videonun ses kaynağında kalır; ücretsiz videodan kredi harcanmaz', () => {
+  assert.strictEqual(sameSource({ dil: 'tr', ses: 'emel', sesler: { tr: 'emel', en: 'liam' } }, 'en'), 'ava'); assert.strictEqual(sameSource({ dil: 'tr', ses: 'cem', sesler: { tr: 'cem', en: 'caty' } }, 'en'), 'caty'); assert.strictEqual(sameSource({ dil: 'en', ses: 'michael', sesler: {} }, 'tr'), 'doga');
 });
 
 test('mürekkep uçları: iki dilde üret → cümleyi ve sesi değiştir → sil; başka kullanıcı göremez', async () => {
@@ -96,7 +136,7 @@ test('mürekkep uçları: iki dilde üret → cümleyi ve sesi değiştir → si
     assert.deepStrictEqual([job.status, job.adim, job.adimlar], ['done', 2, 2], job.error);
     assert.deepStrictEqual(drawn.map((s) => [s.dil, s.ses, s.muzik]), [['tr', 'cem', false], ['en', 'caty', false]]);
     const url = `/api/ink/${job.videoId}`, v = (await call('GET', url, null, a)).data;
-    assert.strictEqual(v.ses, 'cem'); assert.strictEqual(v.voices.length, 4); assert.strictEqual(v.diger[0].dil, 'en');
+    assert.strictEqual(v.ses, 'cem'); assert.deepStrictEqual([...new Set(v.voices.map((x) => x.kaynak))], ['edge', 'elevenlabs']); assert.strictEqual(v.diger[0].dil, 'en');
     assert.strictEqual((await call('GET', `${url}/video`, null, a)).data, 'mp4');
     for (const u of [url, `${url}/video`, `${url}/poster`]) assert.strictEqual((await call('GET', u, null, b)).status, 404);
     assert.strictEqual((await call('DELETE', url, null, b)).status, 404);

@@ -1,13 +1,13 @@
-// Mürekkep Stüdyo: konu → Claude senaryo ve çekim planı yazar → ElevenLabs seslendirir → WebGL dünya çizilir → MP4.
+// Mürekkep Stüdyo: konu → Claude senaryoyu, çekim planını ve konunun nesnelerini yazar → seçilen ses okur → WebGL dünya çizilir → MP4.
 //   data/ink/<kullanıcı>/<mk-…>.json (plan), .mp4 (video), .png (kapak)
-// Çizim, müzik ve efektler koddur (remotion/ink). Yalnız anlatım ElevenLabs kotası harcar; değişmeyen satır önbellekten gelir.
+// Çizim, müzik ve efektler koddur (remotion/ink). ElevenLabs sesi seçilirse yalnız anlatım kota harcar; değişmeyen satır önbellekten gelir.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
-for (const f of ['kraken', 'models', 'guide']) require(`../remotion/ink/${f}`);
-const G = globalThis.InkGuide, { CREATURES, PROPS } = globalThis.InkModels;
-const { VOICES, voiceOf, castOf } = require('./inkVoices');
+for (const f of ['kraken', 'models', 'scenes', 'guide']) require(`../remotion/ink/${f}`);
+const G = globalThis.InkGuide, { CREATURES, PROPS } = globalThis.InkModels, { PART_MAX } = globalThis.InkScenes;
+const { VOICES, voiceOf, sameSource, castOf } = require('./inkVoices');
 const { getProvider, isCached } = require('./audio');
 const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script');
 
@@ -42,41 +42,67 @@ function list(user) {
 const WORDS = { tr: { 30: '60-70', 45: '92-106', 60: '126-142' }, en: { 30: '66-78', 45: '102-118', 60: '140-158' } };
 const opts = (o) => Object.entries(o).map(([k, d]) => `${k} (${d})`).join(', ');
 const SAMPLE = globalThis.InkStory.LINES;
+const PLAIN = {
+  tr: 'Kahve seni uyandırmaz. Sadece uykunu saklar. Beyninde yorgunluğu ölçen küçük kilitler vardır. Gün boyu bu kilitlere uyku anahtarları takılır. Kahve gelir, anahtar deliğini tıkar. Uykun kapıda bekler. Kahve gidince, hepsi birden içeri girer.',
+  en: 'Coffee does not wake you up. It just hides your sleep. Your brain has tiny locks that measure tiredness. All day long, sleepy keys slide into them. Coffee shows up and jams the keyhole. Your sleep waits outside the door. And when the coffee leaves, it all walks in at once.',
+};
+// Kendi nesnesini tasarlarken Claude'un örnek alacağı iki model
+const DESIGNS = '{"roket":{"ad":"roket","parcalar":[{"b":"silindir","yer":[0,1.6,0],"olcu":[0.7,2],"renk":"#f2efe6","doku":"parlak","ad":"govde"},{"b":"koni","yer":[0,2.95,0],"olcu":[0.7,0.7,0],"renk":"#d8402c","doku":"parlak","ad":"burun"},{"b":"kure","yer":[0,1.9,0.33],"olcu":[0.32,0.32,0.12],"renk":"#8fd0ea","doku":"parlak","ad":"pencere"},{"b":"ucgen","kose":[[0.3,1.2,0],[0.8,0.4,0],[0.3,0.6,0]],"olcu":[0.08],"renk":"#d8402c","ayna":true,"ad":"kanat"},{"b":"koni","yer":[0,0.45,0],"olcu":[0.6,0.3,0.35],"renk":"#55606e","doku":"metal"},{"b":"cubuk","yer":[0,0.25,0],"uc":[0,-0.3,0],"olcu":[0.36,0.06],"renk":"#ff9a2e","doku":"isik","ad":"alev"}]},"kahve_fincani":{"ad":"kahve fincanı","parcalar":[{"b":"silindir","yer":[0,0.04,0],"olcu":[1.3,0.06],"renk":"#f5efe2","doku":"parlak"},{"b":"koni","yer":[0,0.4,0],"olcu":[0.55,0.62,0.85],"renk":"#c8412c","doku":"parlak","ad":"fincan"},{"b":"silindir","yer":[0,0.71,0],"olcu":[0.76,0.03],"renk":"#4a2614","doku":"parlak","ad":"kahve"},{"b":"halka","yer":[0.5,0.42,0],"olcu":[0.34,0.08],"don":[90,0,0],"renk":"#c8412c","doku":"parlak","ad":"kulp"}]}}';
 function planMessages({ konu, sure, dil }) {
   const [mn, mx] = G.LIMIT[sure];
-  const system = `"Absürt ama ciddi ciddi anlatılan rehber" tarzında dikey kısa videolar yazan bir senarist ve yönetmensin. Mürekkep çizgili bir dünyada minicik bir kahraman, dev bir yaratıkla karşılaşır; anlatıcı bir uzman ciddiyetiyle adım adım ne yapılacağını anlatır. Mizah, saçma durumun soğukkanlı anlatımından gelir.
+  const system = `Dikey kısa videolar yazan usta bir senarist ve yönetmensin. Mürekkep çizgili, üç boyutlu bir dünyada minicik bir kahraman ve yardımcı hayvanı izleyiciye konuyu yaşatarak anlatır. Kullanıcının yazdığı HER konu işlenebilir: bilim, tarih, sağlık, teknoloji, günlük hayat, ekonomi, doğa, spor, felsefe, masal, "nasıl yapılır", "ne olurdu". Konuyu değiştirme, kaçınma; ona en uygun anlatımı bul.
+
+ANLATIM (konuya göre birini seç)
+- nasıl yapılır / nasıl kurtulunur: ciddi bir uzman edasıyla adım adım rehber; mizah saçma durumun soğukkanlı anlatımından gelir.
+- nasıl çalışır / neden olur: merak uyandıran bir gerçekle başla, sebebini adım adım aç, gündelik bir benzetmeyle oturt.
+- tarih, biyografi, olay: kişinin ya da olayın hikâyesi; zaman sırasıyla, dönüm noktasıyla.
+- kıyas, liste, "ne olurdu": en şaşırtıcısından başla, sonuca doğru büyüt.
+Acı olaylarda (savaş, afet, hastalık, ölüm) şaka yapma; saygılı ve sade anlat.
 
 SENARYO
-1. İlk cümle kanca: "X istiyorsan, önce Y" gibi beklenmedik bir ilk adım. Giriş, selam, tanıtım yok.
-2. Hemen nedenini söyle; sonra tehlikeyi büyüt; ortada püf noktasını ver ve gündelik bir benzetmeyle açıkla; sonra uygula; sakinleş; son cümlede şakayla bitir. Son cümle ilk cümleye bağlanınca video başa dönmüş gibi olsun.
-3. Her çekim TEK kısa cümle ya da iki çok kısa cümle (3-12 kelime). Konuşma dili, emir kipi, somut fiiller. Bağlaçlarla akıt: "Çünkü", "Ama", "Sonra", "Şimdi püf noktası".
-4. Cümle, o çekimde GÖRÜNENİ anlatmalı. Çizilmeyen nesne, yer ya da hayvandan söz etme. Aynı nesne video boyunca aynı kalsın: önce "nesne" ile göster, sonra "kullan" ya da "firlat" ile kullan.
-5. Yardımcı hayvan yalnız bir kez, "ciglik" çekiminde bağırır.
-6. Yaratık gerçek bir hayvansa ya da konu gerçek bilgi içeriyorsa bilgiler doğru olsun; emin olmadığın sayıyı yazma. Efsane yaratıklarında halk anlatılarına ve kendi iç mantığına sadık kal.
-7. Bilinen film, oyun, çizgi roman karakteri ya da marka adı kullanma. Kan, vahşet, gerçek kişiye hakaret yok. Gerçek hayatta uygulanınca birine zarar verecek tarif yazma.
+1. İlk cümle kanca: beklenmedik, somut, konuyla doğrudan ilgili. Giriş, selam, tanıtım yok.
+2. Her cümle bir öncekinden doğsun: "Çünkü", "Ama", "Sonra", "İşte bu yüzden". Kopuk bilgi listesi olmasın. Son cümle ilk cümleye bağlansın ya da akılda kalan bir sonuç bıraksın.
+3. Her çekim TEK kısa cümle ya da iki çok kısa cümle (3-12 kelime). Konuşma dili, somut fiiller.
+4. Cümle, o çekimde GÖRÜNENİ anlatmalı. Cümlede geçen önemli şey ekranda olsun; bunun için gereken nesneyi tasarla. Aynı nesne video boyunca aynı kimlikle kullanılsın.
+5. Yardımcı hayvan en fazla bir kez, "ciglik" çekiminde bağırır; konu ağırsa hiç kullanma.
+6. Bilgiler doğru olsun; emin olmadığın sayıyı, tarihi, sözü yazma. Efsane ve hayal konularında kendi iç mantığına sadık kal.
+7. Başkasının film, oyun, çizgi roman karakterini ya da logosunu çizme. Kan, vahşet, cinsellik, gerçek kişiye hakaret yok.
 8. Sayıları yazıyla yaz ("on iki metre"); emoji, tırnak, uzun tire kullanma (T-rex gibi adlardaki kısa çizgi kalır).
-Örnek anlatım (yalnız TONU örnek al, konusunu ve cümlelerini kullanma): ${SAMPLE[dil].join(' ')}
+Bilgi anlatımı ton örneği (konusunu ve cümlelerini kullanma): ${PLAIN[dil]}
+Rehber ton örneği (konusunu ve cümlelerini kullanma): ${SAMPLE[dil].slice(0, 9).join(' ')}
 
-DÜNYA (yalnız bunlar çizilebilir)
-- mekan: ${opts(G.PLACES)}
-- zaman: ${G.TIMES.join(', ')}. Bir çekime isteğe bağlı "zaman" yazılarak vakit değiştirilebilir (ör. sonda "safak").
-- kahraman.kiyafet: ${opts(G.KITS)}; kahraman.cins: kadin | erkek
+DÜNYA
+- mekan: ${opts(G.PLACES)}. Bir çekime "mekan" yazarak o çekimin yeri değiştirilebilir (ör. önce oda, sonra uzay).
+- zaman: ${G.TIMES.join(', ')}. Çekime "zaman" yazılarak vakit değiştirilebilir.
+- kahraman.kiyafet ve "konus" çekimindeki kisi: ${opts(G.KITS)}; cins: kadin | erkek
 - yardimci: ${opts(G.PALS)}
-- yaratik: ${Object.entries(CREATURES).map(([k, c]) => `${k} (${c.d}; ${c.yer === 'deniz' ? 'yalnız deniz' : 'deniz dışında her yer'}; boyu yaklaşık ${c.boy} m)`).join(', ')}
-- NESNE listesi: ${Object.entries(PROPS).map(([k, p]) => `${k} (${p[0]})`).join(', ')}
-Konudaki yaratık listede yoksa ona çok benzeyenini seç ve metinde listedeki yaratığın adını kullan; bu durumda uygunluk "kismi". Konu dev bir yaratıkla karşılaşma olarak hiç anlatılamıyorsa uygunluk "yok" yaz.
+- hava (müziğin havası): ${opts(G.HAVA)}
+- yaratik: yok, ya da ${Object.entries(CREATURES).map(([k, c]) => `${k} (${c.d}; ${c.yer === 'deniz' ? 'yalnız deniz' : 'oda, uzay ve deniz dışında her yer'}; boyu yaklaşık ${c.boy} m)`).join(', ')}. Yaratığı YALNIZ konu doğrudan onunla ilgiliyse kullan; diğer bütün konularda "yok" yaz.
+- hazır nesneler: ${Object.entries(PROPS).map(([k, p]) => `${k} (${p[0]})`).join(', ')}
+
+KENDİ NESNELERİN
+Konunun asıl nesnelerini "nesneler" içinde basit parçalardan SEN tasarla (2-7 nesne): gezegen, kalp, piramit, beyin, telefon, kale, atom, gemi, banknot, bakteri, yemek, hayvan... Kimlik: küçük İngilizce harf ve alt çizgi. İlk bakışta tanınacak kadar belirgin olsun: önce ana gövde, sonra onu tanıtan 3-8 ayrıntı.
+- Eksenler: x sağ, y yukarı, z kameraya doğru (ön yüz +z). Ölçü birimi serbest; nesne kendiliğinden ölçeklenir ve yere oturtulur.
+- parça: {"b":biçim,"yer":[x,y,z] merkez,"olcu":[...],"don":[x,y,z] derece (isteğe bağlı),"renk":"#rrggbb","doku":...,"ad":"etiket bağlanacaksa kısa ad","ayna":true (x'te aynalı eşini de koyar)}
+- biçimler: kutu olcu [en,boy,derinlik]; kure olcu [en,boy,derinlik] (yumurta ve yassı biçimler de); silindir olcu [çap,yükseklik] dik durur; koni olcu [alt çap,yükseklik,üst çap]; piramit olcu [alt kenar,yükseklik,üst kenar]; halka olcu [çap,kalınlık] yatay durur, dik için don [90,0,0]; cubuk "yer"den "uc" noktasına, olcu [baştaki kalınlık,sondaki]; ucgen "kose":[[x,y,z] x3], olcu [kalınlık] (kanat, yelken, çatı).
+- doku: duz, parlak, metal, ahsap, tas, tugla, pencere (pencereli bina yüzü), tuy (kürk), telek, pul, deri (benekli), isik (kendi ışığı var: alev, lamba, yıldız, lav), gezegen (renk = okyanus; kıta ve bulutları kendisi çizer), goz (öne bakan göz küresi).
+- Bir nesne en fazla ${PART_MAX} parça (aynalı parça iki sayılır). Canlı, doygun ve birbirinden ayrılan renkler seç; parçalar birbirine değsin, havada kopuk durmasın. Yazı ya da harf modelleme. Yanlış anlaşılacak, müstehcen ya da gülünç bir şeye benzeyebilecek biçimden kaçın. Hazır listede varsa (beyin, kalp, dunya...) onu kullan, yeniden tasarlama.
+Örnek: ${DESIGNS}
 
 ÇEKİM TİPLERİ
 ${G.catalogue()}
 
 KURGU
-- İlk çekim "acilis", son çekim "surpriz". Aynı tip art arda gelmez; "acilis", "surpriz", "goz", "boy", "ciglik" en fazla bir kez, diğerleri en fazla iki kez.
-- "kesit" ya da "goz" ilk dört çekim içinde olsun. "nesne" çekimi, o nesnenin kullanıldığı çekimden önce gelsin.
-- kiyas_yazi ve olcu ekranda görünür; metnin diliyle yaz ve anlatımla çelişmesin.
-- ${LANG_NAME[dil]} yaz: "metin", "kiyas_yazi", "baslik", "aciklama" ${LANG_NAME[dil]} olacak. Seçenek adları (tip, nesne vb.) aynen yukarıdaki gibi kalır.
+- Yaratıksız videoda ilk çekim: ${G.FIRST.join(', ')}; son çekim: ${G.LAST.join(', ')}. Yaratıklı videoda ilk "acilis", son "surpriz" en iyisidir.
+- Aynı tip art arda gelmez. Her tip en fazla iki kez; "dev", "sayi", "grafik", "liste", "surec", "ciglik", "goz", "boy" en fazla bir kez. En az yedi farklı tip kullan.
+- Çekimlerin çoğunda konunun kendi nesneleri görünsün. Aynı nesneyi farklı çekimlerde büyüterek, inceleyerek, dönüştürerek kullan.
+- Ekran yazıları (kiyas_yazi, olcu, yazilar, sayi) anlatımla çelişmesin, kısa olsun.
+- ${LANG_NAME[dil]} yaz: "metin", ekran yazıları, "baslik", "aciklama" ${LANG_NAME[dil]} olacak. Seçenek adları ve kimlikler aynen kalır.
+
+Yalnız şu durumda uygunluk "yok" yaz: konu gerçek insanlara zarar verecek bir tarif, nefret, cinsel içerik ya da belirli bir kişiyi aşağılama istiyorsa. Çizimi zor diye asla reddetme.
 
 ${sure} saniye: ${mn}-${mx} çekim, toplam ${WORDS[dil][sure]} kelime. YALNIZCA şu JSON'u döndür:
-{"uygunluk":"tam|kismi|yok","not":"kısmi ya da yok ise kısa Türkçe açıklama, yoksa boş","baslik":"YouTube başlığı (en fazla 80 harf)","aciklama":"2 cümle ve 3-5 etiket (#)","mekan":"...","zaman":"...","kahraman":{"kiyafet":"...","cins":"..."},"yardimci":"...","yaratik":"...","cekimler":[{"tip":"acilis","metin":"...","konusan":"anlatici","<parametre>":"<değer>"}]}`;
+{"uygunluk":"tam|yok","not":"yok ise kısa Türkçe açıklama","baslik":"YouTube başlığı (en fazla 80 harf)","aciklama":"2 cümle ve 3-5 etiket (#)","mekan":"...","zaman":"...","hava":"...","kahraman":{"kiyafet":"...","cins":"..."},"yardimci":"...","yaratik":"yok","nesneler":{"kimlik":{"ad":"...","parcalar":[...]}},"cekimler":[{"tip":"...","metin":"...","konusan":"anlatici","<parametre>":"<değer>"}]}`;
   return [{ role: 'system', content: system }, { role: 'user', content: `Konu: ${konu}` }];
 }
 const asker = (chat, onChild) => chat || ((m) => (claudeCodeAvailable() ? claudeCodeChat(m, { onChild }) : writerChat(m)));
@@ -88,19 +114,19 @@ async function planStory(req, { chat, onChild } = {}) {
   const r = await requestJson(planMessages(req), (o) => {
     if (o.uygunluk === 'yok') return { unfit: String(o.not || '').slice(0, 300) };
     const story = G.cleanStory(o, req);
-    return { story: fit(story), note: o.uygunluk === 'kismi' ? String(o.not || '').slice(0, 300) : '' };
+    return { story: fit(story), note: '' };
   }, { chat: asker(chat, onChild), maxAttempts: 3 });
-  if (r.unfit !== undefined) throw Object.assign(new Error('konu uygun değil'), { userMessage: `Bu konu eldeki çizimlerle anlatılamıyor. ${r.unfit}`.trim() });
+  if (r.unfit !== undefined) throw Object.assign(new Error('konu uygun değil'), { userMessage: `Bu konu için video hazırlanamıyor. ${r.unfit}`.trim() });
   return r;
 }
 
 function translateMessages(story, dil) {
-  const system = `Absürt rehber videolarının anlatımını ${LANG_NAME[story.dil]} dilinden ${LANG_NAME[dil]} diline uyarlarsın. Kelime kelime çevirme: o dilde bir anlatıcının söyleyeceği kadar doğal, kısa ve komik yaz; anlam, nesneler ve bilgiler aynen kalsın.
+  const system = `Kısa videoların anlatımını ${LANG_NAME[story.dil]} dilinden ${LANG_NAME[dil]} diline uyarlarsın. Kelime kelime çevirme: o dilde bir anlatıcının söyleyeceği kadar doğal ve kısa yaz, özgün tonunu (mizah ya da ciddiyet) koru; anlam, nesneler ve bilgiler aynen kalsın.
 - metin: her çekimde tek kısa cümle ya da iki çok kısa cümle, en fazla ${G.LINE_MAX} harf. Bütün çekimlerin toplamı ${WORDS[dil][story.sure]} kelime olsun. Çekim sayısı ve sırası aynı kalsın. Tamamı büyük harfle yazılmış bağırma cümlesi yine büyük harfle ve en fazla 4 kelime olsun.
-- kiyas_yazi en fazla 16 harf, olcu en fazla 12 harf (varsa).
+- Ekran yazıları (varsa): kiyas_yazi en fazla 16, olcu en fazla 12, sayi en fazla 9, birim en fazla 6, yazilar dizisindeki her yazı en fazla 18 harf. yazilar aynı sayıda ve sırada kalsın.
 - Sayıları yazıyla yaz; emoji, tırnak, uzun tire kullanma (T-rex gibi adlardaki kısa çizgi kalır).
 - Video başlığı en fazla 80 harf; açıklama ve # etiketleri de uyarlansın.
-Ton örneği: ${SAMPLE[dil].slice(0, 6).join(' ')}
+Ton örneği: ${(story.yaratik ? SAMPLE[dil].slice(0, 6).join(' ') : PLAIN[dil])}
 YALNIZCA aynı yapıda JSON döndür.`;
   return [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(G.textsOf(story)) }];
 }
@@ -112,11 +138,12 @@ async function translate(story, dil, { chat, onChild } = {}) {
 
 // Seslendirme başlamadan önce kota yeterli mi: yarım kalmış ses boşuna karakter harcamasın
 async function checkVoice(story) {
+  if (voiceOf(story.dil, story.ses).kaynak !== 'elevenlabs') return;
   const p = getProvider('elevenlabs'), ready = await p.available();
-  if (!ready.ok) throw Object.assign(new Error('ElevenLabs kullanılamıyor'), { userMessage: 'Bu stüdyo ElevenLabs sesiyle anlatır ama ElevenLabs bağlantısı hazır değil. Ayarlar sayfasından API anahtarını kontrol edin.' });
+  if (!ready.ok) throw Object.assign(new Error('ElevenLabs kullanılamıyor'), { userMessage: 'ElevenLabs bağlantısı hazır değil. Ücretsiz seslerden birini seçin ya da Ayarlar sayfasından API anahtarını kontrol edin.' });
   const need = story.cekimler.map((_, i) => castOf(story, i)).filter((c) => !isCached(c.text, c.voice, p, c.rate, story.dil, c.emotion)).reduce((n, c) => n + c.text.length, 0);
   const q = need ? await p.quota().catch(() => null) : null;
-  if (q && q.remaining < need) throw Object.assign(new Error('kota yetersiz'), { userMessage: `ElevenLabs karakter hakkınız bu videoya yetmiyor (kalan ${q.remaining}, gereken ${need}). Hakkınız yenilenince tekrar deneyin.` });
+  if (q && q.remaining < need) throw Object.assign(new Error('kota yetersiz'), { userMessage: `ElevenLabs karakter hakkınız bu videoya yetmiyor (kalan ${q.remaining}, gereken ${need}). Ücretsiz seslerden birini seçebilirsiniz.` });
 }
 
 function renderStory(story, out, poster, { onChild, onProgress } = {}) {
@@ -146,9 +173,9 @@ function registerInkRoutes(app, deps = {}) {
   let running = null;
   const err = (res, status, error) => res.status(status).json({ error });
   const jobView = (j) => (j ? { id: j.id, kind: j.kind, status: j.status, progress: j.progress, konu: j.konu, adim: j.adim, adimlar: j.adimlar, error: j.error || null, videoId: j.videoId || null, startedAt: j.startedAt } : null);
-  const summary = (v) => ({ id: v.id, konu: v.konu, baslik: v.story.baslik, yaratik: v.story.yaratik, mekan: v.story.mekan, sure: v.story.sure, dil: v.story.dil, created_at: v.created_at, updated_at: v.updated_at || v.created_at });
+  const summary = (v) => ({ id: v.id, konu: v.konu, baslik: v.story.baslik, yaratik: v.story.yaratik || null, mekan: v.story.mekan, sure: v.story.sure, dil: v.story.dil, created_at: v.created_at, updated_at: v.updated_at || v.created_at });
   const newId = () => `mk-${crypto.randomBytes(8).toString('hex')}`;
-  const voices = Object.fromEntries(Object.entries(VOICES).map(([dil, l]) => [dil, l.map(({ id, ad, cins }) => ({ id, ad, cins }))]));
+  const voices = Object.fromEntries(Object.entries(VOICES).map(([dil, l]) => [dil, l.map(({ id, ad, cins, kaynak }) => ({ id, ad, cins, kaynak }))]));
   const pickVoices = (b, old = {}) => ({ tr: voiceOf('tr', b?.tr || old.tr).id, en: voiceOf('en', b?.en || old.en).id });
   const siblings = (user, v) => list(user).filter((x) => x.id !== v.id && (x.grup || x.id) === (v.grup || v.id));
 
@@ -195,7 +222,7 @@ function registerInkRoutes(app, deps = {}) {
     return jobView(job);
   };
   const translateStep = (user, sourceId, dil) => { const id = newId(); return { id, status: 'translate', work: async ({ onChild }) => {
-    const v = load(user, sourceId), sesler = pickVoices(v.story.sesler);
+    const v = load(user, sourceId), sesler = pickVoices({ ...v.story.sesler, [dil]: sameSource(v.story, dil) });
     return { id, grup: v.grup || v.id, konu: v.konu, note: v.note, created_at: new Date().toISOString(), story: { ...(await translate(v.story, dil, { chat: deps.chat, onChild })), sesler, ses: sesler[dil], muzik: v.story.muzik } };
   } }; };
 

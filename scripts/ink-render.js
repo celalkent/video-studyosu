@@ -1,12 +1,12 @@
-// Mürekkep çizgili "absürt rehber" videosu: seslendirme (ücretsiz Edge) -> zamanlama -> WebGL kareler -> mp4.
+// Mürekkep çizgili anlatımlı video: seslendirme -> zamanlama -> WebGL kareler -> mp4.
 // Kullanım: node scripts/ink-render.js <tr|en> <çıktı.mp4>            videoyu üretir
-//           node scripts/ink-render.js <plan.json> <çıktı.mp4> [--kapak x.png]  panelden gelen hikâye (remotion/ink/guide.js), ElevenLabs sesiyle
+//           node scripts/ink-render.js <plan.json> <çıktı.mp4> [--kapak x.png]  panelden gelen hikâye (remotion/ink/guide.js), planda seçilen sesle
 //           node scripts/ink-render.js <tr|en|plan.json> <klasör> --kare 1.5,8  yalnızca o saniyelerin karelerini (png) alır
 const fs = require('fs'), path = require('path'), { spawn, execFileSync } = require('child_process'), { pathToFileURL } = require('url');
 const ROOT = path.join(__dirname, '..'), INK = path.join(ROOT, 'remotion', 'ink'), FPS = 30;
 const { narrate, getProvider } = require('../src/audio'), { ffmpegPath } = require('../server/audio/media');
 const { mix } = require('../remotion/ink/sound'), { SR } = require('../remotion/pixel/sound');
-for (const f of ['kraken', 'models', 'guide']) require(`../remotion/ink/${f}`); const kraken = globalThis.InkStory, { castOf } = require('../src/inkVoices');
+for (const f of ['kraken', 'models', 'scenes', 'guide']) require(`../remotion/ink/${f}`); const kraken = globalThis.InkStory, { castOf } = require('../src/inkVoices');
 
 const VOICE = { tr: ['tr-TR-AhmetNeural', 1.12, 'tr-TR-EmelNeural'], en: ['en-US-BrianMultilingualNeural', 1.1, 'en-US-AnaNeural'] };
 
@@ -21,12 +21,11 @@ function wav(L, R) {
   for (let i = 0; i < n; i++) { b.writeInt16LE(Math.round(L[i] * 32767), 44 + i * 4); b.writeInt16LE(Math.round(R[i] * 32767), 46 + i * 4); } return b;
 }
 
-// Who speaks line i. Stories from the panel use the chosen ElevenLabs voice; "ses": "edge" is the free test voice.
+// Who speaks line i. Stories from the panel use the chosen voice (src/inkVoices.js: free Edge or ElevenLabs).
 function speaker(story, data, lang) {
   const edge = getProvider('edge'), [voice, rate, gullVoice] = VOICE[lang];
   if (!data) return (i) => (i === story.GULL ? { provider: edge, voice: gullVoice, rate: 1.22 } : { provider: edge, voice, rate });
-  if (data.ses === 'edge') return (i) => (story.who(i) === 'yardimci' ? { provider: edge, voice: gullVoice, rate: 1.1, pitch: 1.12, pal: 1 } : { provider: edge, voice, rate });
-  const el = getProvider('elevenlabs'); return (i) => ({ provider: el, ...castOf(data, i) });
+  return (i) => { const c = castOf(data, i); return { provider: getProvider(c.kaynak), ...c }; };
 }
 const speed = (x, k) => { const o = new Float32Array(Math.floor(x.length / k)); for (let i = 0; i < o.length; i++) { const p = i * k, a = Math.floor(p); o[i] = x[a] + ((x[a + 1] ?? 0) - x[a]) * (p - a); } return o; }; // higher and faster, like a cartoon
 
@@ -51,7 +50,7 @@ async function openPage(pl) {
   const b = await pp.launch({ executablePath: exe, headless: 'shell', protocolTimeout: 600_000, args: ['--force_high_performance_gpu', '--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=vulkan'] : []), '--allow-file-access-from-files'] });
   try {
     const page = await b.newPage(); page.on('pageerror', (e) => console.error('sayfa hatası:', e.message)); page.on('console', (m) => ['error', 'warn'].includes(m.type()) && console.error('sayfa:', m.text())); await page.goto(pathToFileURL(path.join(INK, 'page.html')).href);
-    for (const f of ['world.glsl.js', 'engine.js', 'actors.js', 'kraken.js', 'models.js', 'guide.js', 'player.js']) await page.addScriptTag({ content: fs.readFileSync(path.join(INK, f), 'utf8') });
+    for (const f of ['world.glsl.js', 'engine.js', 'actors.js', 'kraken.js', 'models.js', 'scenes.js', 'guide.js', 'player.js']) await page.addScriptTag({ content: fs.readFileSync(path.join(INK, f), 'utf8') });
     const slim = { lang: pl.lang, story: pl.story, shots: pl.shots.map(({ samples, ...s }) => s) };
     const gpu = await page.evaluate(async (p) => { await document.fonts.load('900 40px Ink'); await document.fonts.ready; const cv = document.querySelector('canvas'); window.player = window.InkPlayer.create(cv, p); const g = window.player.engine.g, e = g.getExtension('WEBGL_debug_renderer_info'); window.shot = async (T, type, q) => { window.player.draw(T); const bl = await new Promise((r) => cv.toBlob(r, type, q)), u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }; return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?'; }, slim);
     return { b, page, gpu };

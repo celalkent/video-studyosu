@@ -8,8 +8,8 @@
   const qaxis = (x, y, z, a) => { const s = Math.sin(a / 2); return [x * s, y * s, z * s, Math.cos(a / 2)]; };
   const euler = (yaw = 0, pitch = 0, roll = 0) => qmul(qmul(qaxis(0, 1, 0, yaw), qaxis(1, 0, 0, pitch)), qaxis(0, 0, 1, roll));
   const qup = (d) => { const l = len3(d) || 1, [x, y, z] = d.map((v) => v / l); if (y < -0.9995) return [1, 0, 0, 0]; const q = [z, 0, -x, 1 + y], n = Math.hypot(...q); return q.map((v) => v / n); }; // turns +y onto d
-  // Materials: 0 plain, 1 spotted skin, 2 scales, 3 fur, 4 metal, 5 wood, 6 glow, 7 eye (looks along local +z), 8 stone, 9 gloss, 10 feathers
-  const MAT = { duz: 0, deri: 1, pul: 2, tuy: 3, metal: 4, ahsap: 5, isik: 6, goz: 7, tas: 8, parlak: 9, telek: 10 };
+  // Materials: 0 plain, 1 spotted skin, 2 scales, 3 fur, 4 metal, 5 wood, 6 glow, 7 eye (looks along local +z), 8 stone, 9 gloss, 10 feathers, 11 planet, 12 lit windows, 13 brick, 14 brain folds
+  const MAT = { duz: 0, deri: 1, pul: 2, tuy: 3, metal: 4, ahsap: 5, isik: 6, goz: 7, tas: 8, parlak: 9, telek: 10, gezegen: 11, pencere: 12, tugla: 13, kivrim: 14 };
 
   class Scene {
     constructor() { this.prims = []; this.groups = []; this.cur = null; }
@@ -19,7 +19,7 @@
       for (const p of this.cur) {
         const o = { ...p, pos: W(p.pos), k: (p.k || 0) * scale };
         if (p.t === 5) { o.s = [...qrot(Q, p.s.slice(0, 3).map((v) => v * scale)), p.s[3] * scale]; o.q = [...qrot(Q, p.q.slice(0, 3).map((v) => v * scale)), 1]; ends.push([o.pos, o.s[3]], [add3(o.pos, o.s), o.s[3]], [add3(o.pos, o.q), o.s[3]]); } else {
-          o.q = qmul(Q, p.q); o.s = p.s.map((v) => v * scale); if (p.t === 0) ends.push([o.pos, o.s[0]], [add3(o.pos, qrot(o.q, [0, o.s[1], 0])), o.s[2]]); else ends.push([o.pos, p.t === 3 ? Math.hypot(o.s[0], o.s[1]) : p.t === 4 ? o.s[0] + o.s[1] : p.t === 2 ? Math.max(o.s[0], o.s[1], o.s[2]) : Math.hypot(o.s[0], o.s[1], o.s[2])]);
+          o.q = qmul(Q, p.q); o.s = p.s.map((v) => v * scale); if (p.t === 0) ends.push([o.pos, o.s[0]], [add3(o.pos, qrot(o.q, [0, o.s[1], 0])), o.s[2]]); else ends.push([o.pos, p.t === 3 ? Math.hypot(o.s[0], o.s[1]) : p.t === 4 ? o.s[0] + o.s[1] : p.t === 6 ? Math.hypot(Math.max(o.s[0], o.s[2]) * (p.s[3] ? 1.42 : 1), o.s[1]) : p.t === 2 ? Math.max(o.s[0], o.s[1], o.s[2]) : Math.hypot(o.s[0], o.s[1], o.s[2])]);
         }
         this.prims.push(o);
       }
@@ -33,6 +33,7 @@
     box(p, h, c, mat = 0, { q = [0, 0, 0, 1], round = 0.03, k = 0 } = {}) { this.put({ t: 1, pos: p, q, s: [...h, round], c, mat, k }); }
     cyl(p, r, hh, c, mat = 0, { q = [0, 0, 0, 1], round = 0.02, k = 0 } = {}) { this.put({ t: 3, pos: p, q, s: [r, hh, 0, round], c, mat, k }); }
     ring(p, R, r, c, mat = 0, q = [0, 0, 0, 1], k = 0) { this.put({ t: 4, pos: p, q, s: [R, r, 0, 0], c, mat, k }); }
+    frustum(p, r1, r2, hh, square, c, mat = 0, q = [0, 0, 0, 1]) { this.put({ t: 6, pos: p, q, s: [r1, hh, r2, square ? 1 : 0], c, mat, k: 0 }); } // flat-ended cone or pyramid
     tri(a, b, c3, th, c, mat = 0, k = 0) { this.put({ t: 5, pos: a, s: [...sub3(b, a), th], q: [...sub3(c3, a), 1], c, mat, k }); }
     eye(p, r, look, c = [1, 0.78, 0.15]) { this.ball(p, r, c, MAT.goz, 0, euler(look[0], -look[1])); }
   }
@@ -154,6 +155,12 @@
     tuy: ['kuş tüyü', (m) => { m.cone([0, 0, 0], [0.12, 0.85, 0], 0.02, 0.01, WH); m.ball([0.07, 0.52, 0], [0.13, 0.36, 0.03], [0.3, 0.6, 0.85], 10, 0, euler(0, 0, -0.14)); }], sarimsak: ['sarımsak', (m) => { m.ball([0, 0.26, 0], [0.28, 0.25, 0.28], [0.95, 0.9, 0.86], 0, 0.1); for (let i = 0; i < 4; i++) m.ball([Math.cos(i * 1.57) * 0.13, 0.22, Math.sin(i * 1.57) * 0.13], [0.17, 0.22, 0.17], [0.92, 0.85, 0.84], 0, 0.04); m.cone([0, 0.45, 0], [0.04, 0.76, 0], 0.08, 0.03, [0.86, 0.84, 0.66], 0, 0.1); }],
     pamuk_seker: ['pamuk şeker', (m) => { m.cone([0, 0, 0], [0, 0.4, 0], 0.025, 0.03, WH); m.ball([0, 0.62, 0], [0.28, 0.3, 0.28], [1, 0.58, 0.76], 3, 0.1); m.ball([0.1, 0.82, 0], [0.2, 0.2, 0.2], [1, 0.66, 0.82], 3, 0.15); }], radyo: ['radyo', (m) => { m.box([0, 0.3, 0], [0.42, 0.24, 0.13], [0.2, 0.52, 0.52], 9, { round: 0.06 }); m.cyl([-0.18, 0.3, 0.13], 0.15, 0.03, DK, 0, { q: euler(0, Math.PI / 2) }); m.box([0.2, 0.4, 0.13], [0.15, 0.06, 0.02], [1, 0.8, 0.4], MAT.isik); for (const x of [0.12, 0.28]) m.cyl([x, 0.2, 0.14], 0.05, 0.03, GO, 4, { q: euler(0, Math.PI / 2) }); m.cone([0.32, 0.54, 0], [0.56, 0.98, 0], 0.014, 0.01, ST, 4); }],
     yastik: ['yastık', (m) => { m.box([0, 0.2, 0], [0.45, 0.13, 0.3], [0.72, 0.8, 0.95], 0, { round: 0.13 }); m.box([0, 0.2, 0], [0.46, 0.02, 0.31], [0.42, 0.52, 0.8], 0, { round: 0.02 }); }], surahi: ['su sürahisi', (m) => { m.ball([0, 0.25, 0], [0.26, 0.26, 0.26], [0.45, 0.72, 0.86], 9, 0.08); m.cone([0, 0.42, 0], [0, 0.66, 0], 0.12, 0.15, [0.45, 0.72, 0.86], 9, 0.08); m.ring([0.3, 0.42, 0], 0.14, 0.035, [0.3, 0.5, 0.68], 9, euler(0, Math.PI / 2)); }],
+    beyin: ['insan beyni, yandan', (m) => { const P = [0.93, 0.55, 0.56]; m.ball([0, 0.5, 0], [0.42, 0.3, 0.3], P, 14, 0.06); m.ball([-0.2, 0.46, 0], [0.26, 0.25, 0.27], P, 14, 0.08); m.ball([0.22, 0.47, 0], [0.24, 0.24, 0.27], P, 14, 0.08); m.ball([-0.08, 0.3, 0.08], [0.26, 0.12, 0.2], [0.88, 0.47, 0.5], 14, 0.04); m.ball([0.27, 0.23, 0], [0.17, 0.12, 0.2], [0.78, 0.36, 0.42], 14); m.cone([0.12, 0.26, 0], [0.18, 0.02, 0], 0.075, 0.05, [0.95, 0.74, 0.66], 0, 0.04); }],
+    kalp: ['insan kalbi', (m, { T = 0 }) => { const b = 1 + 0.05 * Math.max(0, Math.sin(T * 7)) ** 4, R = [0.78, 0.12, 0.13], B = [0.22, 0.34, 0.68]; m.cone([-0.05, 0.42, 0], [0.12, 0.1, 0.04], 0.27 * b, 0.1, R, 9, 0.1); m.ball([-0.17, 0.5, 0.02], 0.18 * b, [0.7, 0.1, 0.14], 9, 0.08); m.ball([0.17, 0.5, 0], 0.17 * b, [0.7, 0.1, 0.14], 9, 0.08); m.cone([0, 0.58, -0.02], [0.02, 0.8, -0.02], 0.085, 0.08, R, 9, 0.03); m.cone([0.02, 0.8, -0.02], [0.2, 0.82, -0.04], 0.08, 0.06, R, 9, 0.04); m.cone([-0.2, 0.56, 0], [-0.22, 0.84, 0], 0.06, 0.055, B, 9, 0.03); m.cone([-0.02, 0.56, 0.12], [0.2, 0.68, 0.08], 0.065, 0.05, B, 9, 0.03); m.cone([0.02, 0.5, 0.24], [0.13, 0.2, 0.15], 0.018, 0.01, [1, 0.72, 0.3], 9, 0.02); m.cone([-0.06, 0.48, 0.25], [-0.04, 0.26, 0.23], 0.016, 0.01, B, 9, 0.02); }],
+    dunya: ['Dünya gezegeni', (m, { T = 0 }) => { m.ball([0, 0.4, 0], 0.4, [0.1, 0.36, 0.72], 11, 0, euler(T * 0.35, 0, 0.35)); }], gunes: ['Güneş', (m, { T = 0 }) => { m.ball([0, 0.42, 0], 0.28, [1, 0.66, 0.16], MAT.isik); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU + T * 0.25; m.cone([Math.cos(a) * 0.3, 0.42 + Math.sin(a) * 0.3, 0], [Math.cos(a) * 0.43, 0.42 + Math.sin(a) * 0.43, 0], 0.05, 0.012, [1, 0.5, 0.1], MAT.isik); } }],
+    agac: ['ağaç', (m) => { m.cone([0, 0, 0], [0.02, 0.42, 0], 0.09, 0.055, W1, 5); m.cone([0.01, 0.3, 0], [0.17, 0.48, 0], 0.04, 0.03, W1, 5); for (const [x, y, z, r] of [[0, 0.68, 0, 0.27], [-0.2, 0.55, 0.03, 0.18], [0.21, 0.57, 0.02, 0.19], [0.05, 0.84, -0.02, 0.18], [0.03, 0.55, 0.15, 0.17]]) m.ball([x, y, z], r, [0.3, 0.56, 0.2], 3, 0.07); }],
+    dna: ['DNA sarmalı', (m, { T = 0 }) => { const P = (i, s) => { const a = i * 0.72 + T * 0.8 + s; return [Math.cos(a) * 0.2, 0.05 + i * 0.09, Math.sin(a) * 0.2]; }; for (let i = 0; i < 9; i++) { m.cone(P(i, 0), P(i, Math.PI), 0.018, 0.018, i % 2 ? GO : [0.3, 0.7, 0.5], 9); if (i < 8) for (const [s, c] of [[0, RD], [Math.PI, [0.2, 0.42, 0.75]]]) m.cone(P(i, s), P(i + 1, s), 0.045, 0.045, c, 9, 0.01); } }],
+    kitap: ['açık kitap', (m) => { for (const s of [-1, 1]) { const q = euler(0, 0, s * 0.16); m.box([s * 0.27, 0.12, 0], [0.28, 0.02, 0.2], RD, 0, { q, round: 0.015 }); m.box([s * 0.26, 0.165, 0], [0.26, 0.035, 0.185], WH, 0, { q, round: 0.02 }); for (let i = 0; i < 3; i++) m.box([s * 0.26, 0.205, -0.1 + i * 0.09], [0.18, 0.004, 0.012], [0.35, 0.3, 0.3], 0, { q, round: 0.002 }); } }],
   };
   root.InkModels = { Scene, CREATURES, PROPS, MAT, euler, qup, qmul, qrot };
 })(typeof window !== 'undefined' ? window : globalThis);

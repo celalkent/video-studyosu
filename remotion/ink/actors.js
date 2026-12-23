@@ -27,10 +27,30 @@
     kovboy: { coat: '#8a5630', tail: '#6b3f20', pocket: '#774825', trim: '#c9342b', leg: '#3c5f8c', boot: '#5b3520', jersey: '#f0e2c2', stripe: '#c9342b', sleeve: '#e3cfa2', glove: '#c98f5a', hair: '#3b241a', hair2: '#573627', brow: '#2c1a12' },
     bilimci: { coat: '#f4f4ef', tail: '#dcdfe0', pocket: '#e6e8e8', trim: '#3f9a7c', leg: '#4a4f66', boot: '#7a4a2c', jersey: '#3f9a7c', stripe: '#33806a', sleeve: '#f1f1ec', glove: '#7cc7a6', hair: '#b9b6b0', hair2: '#dedbd4', brow: '#8c8982' },
   };
+  const more = (o) => ({ ...KITS.bilimci, ...o }), SKIN = '#f3c6a0'; Object.assign(KITS, {
+    gunluk: more({ coat: '#3f7fb5', tail: '#2f6493', pocket: '#356fa0', trim: '#f0a53a', leg: '#3b4560', boot: '#e9e4d8', jersey: '#f4ecd8', stripe: '#e9dcc0', sleeve: '#3f7fb5', glove: SKIN, hair: '#5a3522', hair2: '#74482f', brow: '#43271a' }),
+    asci: more({ coat: '#fbfaf4', tail: '#e6e3d8', pocket: '#eeebe0', trim: '#cf3b2a', leg: '#4a4f66', boot: '#2f2a2a', jersey: '#fbfaf4', stripe: '#e6e3d8', sleeve: '#fbfaf4', glove: SKIN, hair: '#4a2c20', hair2: '#6a4230', brow: '#3b2218' }),
+    kral: more({ coat: '#8e2f4d', tail: '#6d2038', pocket: '#d9a531', trim: '#f4efe2', leg: '#5a3a6b', boot: '#4a2a1a', jersey: '#e9c25a', stripe: '#c99a2e', sleeve: '#8e2f4d', glove: SKIN, hair: '#8a5a30', hair2: '#a9743f', brow: '#6b431f' }),
+    sultan: more({ coat: '#1f6f63', tail: '#164f47', pocket: '#d9a531', trim: '#f0d9a0', leg: '#7a2434', boot: '#d9a531', jersey: '#c8412c', stripe: '#a63320', sleeve: '#1f6f63', glove: SKIN, hair: '#2f201a', hair2: '#48322a', brow: '#241713' }),
+    filozof: more({ coat: '#f3ecd9', tail: '#ddd2b6', pocket: '#e6dcc3', trim: '#a8433a', leg: '#e6dcc3', boot: '#9a6b3c', jersey: '#f3ecd9', stripe: '#e2d7bd', sleeve: '#f3ecd9', glove: SKIN, hair: '#c9c4ba', hair2: '#e4e0d8', brow: '#a39e94' }),
+    isci: more({ coat: '#f08a2c', tail: '#c96d1d', pocket: '#dd7b22', trim: '#33485a', leg: '#3c5f8c', boot: '#5a3a24', jersey: '#dfe9e6', stripe: '#b9c9c6', sleeve: '#3c5f8c', glove: '#e3b23c', hair: '#5a3522', hair2: '#74482f', brow: '#43271a' }),
+    takim: more({ coat: '#2f3b55', tail: '#232d43', pocket: '#28334a', trim: '#c8412c', leg: '#2f3b55', boot: '#1f1a1a', jersey: '#f7f5ee', stripe: '#c8412c', sleeve: '#2f3b55', glove: SKIN, hair: '#33241c', hair2: '#4a362b', brow: '#281b15' }),
+    doktor: more({ coat: '#f7faf9', tail: '#dbe6e5', pocket: '#e8f0ef', trim: '#3aa0a8', leg: '#3aa0a8', boot: '#f1efe8', jersey: '#3aa0a8', stripe: '#2f8890', sleeve: '#f7faf9', glove: SKIN, hair: '#6b3d22', hair2: '#8a5230', brow: '#54301a' }),
+  });
+  const SHAVEN = ['astronot', 'bilimci', 'gunluk', 'asci', 'takim', 'doktor'], PLAIN = ['gunluk', 'takim', 'doktor', 'asci', 'kral', 'sultan', 'filozof']; // PLAIN: no rope, no reflective band
   let KIT = KITS.kaptan;
   function hat(x, name, t) {
     const c = KIT, fl = Math.sin(t * 6) * 0.6, dome = (f, w = 14, top = -50) => piece(x, () => path(x, [[-w + 1, -28], [-w, -40], [-w / 2, top + 1.5], [0, top], [w / 2, top + 1.5], [w, -40], [w - 1, -28]]), f, { w: 2.3, tex: 0.1 });
     const brim = (f, w, d = 0) => piece(x, () => path(x, [[-14, -31], [0, -33.5], [14, -31], [w, -26 + d + fl], [w - 3, -23 + d + fl], [9, -27], [0, -27.8], [-9, -27], [-w + 3, -23 + d - fl], [-w, -26 + d - fl]]), f, { w: 2.2 });
+    const mop = () => piece(x, () => path(x, [[-16.5, -22], [-18, -36], [-9, -46], [4, -47], [15, -42], [18, -32], [16.5, -22], [13, -30], [4, -34], [-6, -32], [-12, -29]]), c.hair, { w: 2.1, shade: 0.22 });
+    if (name === 'gunluk' || name === 'takim' || name === 'doktor') {
+      mop(); if (name === 'doktor') { piece(x, rr(x, -16.5, -38, 33, 4, 1.4), '#dfe7e4', { w: 1.4, shade: 0 }); piece(x, oval(x, 0, -37, 5, 5), '#cfe6f0', { w: 1.8, shade: 0 }); } if (name === 'takim') for (const s of [-1, 1]) { x.strokeStyle = INK; x.lineWidth = 1.4; rr(x, s * 6 - 5.4, -25.4, 10.8, 9.4, 2.4)(); x.stroke(); } return true;
+    }
+    if (name === 'asci') { for (const [a, b, r] of [[-10, -49, 8], [10, -49, 8], [0, -54, 10]]) piece(x, oval(x, a, b, r, r * 0.9), '#fffdf6', { w: 2, shade: 0.1 }); piece(x, rr(x, -14, -47, 28, 15, 2), '#fbfaf4', { w: 2.1, shade: 0.14 }); return true; }
+    if (name === 'kral') { mop(); piece(x, () => { x.beginPath(); x.moveTo(-15, -36); x.lineTo(-17, -55); x.lineTo(-8.5, -46); x.lineTo(0, -59); x.lineTo(8.5, -46); x.lineTo(17, -55); x.lineTo(15, -36); x.closePath(); }, '#f2be3a', { w: 2.2 }); for (const s of [-9, 0, 9]) piece(x, oval(x, s, -40.5, 2, 2), s ? '#2f8f8a' : '#c8412c', { w: 1.1, shade: 0 }); return true; }
+    if (name === 'sultan') { piece(x, oval(x, 0, -43, 20, 13), '#fbf6e8', { w: 2.3 }); for (const s of [-1, 0, 1]) line(x, [[-18 + s * 2, -42 + s * 5], [0, -47 + s * 6], [18 + s * 2, -40 + s * 5]], 'rgba(90,70,50,.6)', 1.1); piece(x, oval(x, 0, -55, 6.5, 4), '#c8412c', { w: 1.8 }); line(x, [[0, -44], [2 + fl, -56], [6 + fl * 2, -64]], '#fff', 2.4); piece(x, oval(x, 0, -40, 3, 3.6), '#2f8f8a', { w: 1.4, shade: 0 }); return true; }
+    if (name === 'filozof') { mop(); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = 0.35 + i * 0.36; x.save(); x.translate(s * Math.sin(a) * 17, -28 - Math.cos(a) * 13); x.rotate(s * (a + 0.9)); piece(x, oval(x, 0, 0, 2.2, 4.6), '#6f9a3c', { w: 1.1, shade: 0 }); x.restore(); } return true; }
+    if (name === 'isci') { dome('#ffc93c', 16, -49); piece(x, rr(x, -3, -50, 6, 19, 2), '#ffdc78', { w: 1.6 }); brim('#ffc93c', 20, 0); return true; }
     if (name === 'kasif') { dome('#e3c583', 15, -49); piece(x, rr(x, -15, -34.5, 30, 4.6, 1), '#b8402c', { w: 1.3 }); brim('#d9b870', 22, 1); piece(x, oval(x, 0, -49.5, 2.2, 1.6), '#b98f4a', { w: 1.2 }); } else if (name === 'sovalye') { dome('#b9c4d1', 15.5, -48); line(x, [[0, -48], [0, -29]], INK, 1.2); piece(x, rr(x, -17, -31.5, 34, 5, 1.6), '#8b98a8', { w: 1.8 }); for (const s of [-12, -4, 4, 12]) piece(x, oval(x, s, -29, 0.9, 0.9), '#e4e9ee', { w: 0.6, shade: 0 }); piece(x, () => path(x, [[-1, -47], [4 + fl * 2, -60], [15 + fl * 3, -58], [18 + fl * 3, -49], [10, -52], [3, -46]]), '#c9342b', { w: 1.8 }); } else if (name === 'astronot') { x.strokeStyle = INK; x.lineWidth = 6; oval(x, 0, -21, 23, 24)(); x.stroke(); x.strokeStyle = '#eef0ee'; x.lineWidth = 3; x.stroke(); x.fillStyle = 'rgba(170,220,255,.16)'; x.fill(); line(x, [[-15, -32], [-9, -39], [-2, -42]], 'rgba(255,255,255,.85)', 2.4); piece(x, rr(x, -26, -25, 5, 9, 2), '#f07b2a', { w: 1.5 }); piece(x, rr(x, 21, -25, 5, 9, 2), '#f07b2a', { w: 1.5 }); } else if (name === 'dagci') { dome('#2f8f8a', 14.5, -48); for (const a of [-7, 0, 7]) line(x, [[a, -46 + Math.abs(a) * 0.4], [a * 1.4, -33]], 'rgba(255,255,255,.35)', 1.6); piece(x, rr(x, -16, -34, 32, 6.5, 2.6), '#f2ead6', { w: 1.8 }); piece(x, oval(x, 0, -51, 4, 3.8), '#d8432f', { w: 1.5 }); piece(x, rr(x, -12, -42.5, 24, 7.4, 3.4), '#26303f', { w: 1.6, shade: 0 }); for (const s of [-1, 1]) { x.fillStyle = '#ffb347'; oval(x, s * 5.6, -38.8, 4.2, 2.6)(); x.fill(); } } else if (name === 'kovboy') { piece(x, () => path(x, [[-12, -29], [-12, -42], [-7, -50], [0, -46], [7, -50], [12, -42], [12, -29]]), '#a86a38', { w: 2.2, tex: 0.12 }); piece(x, rr(x, -12.6, -34, 25.2, 3.6, 1), '#4a2a16', { w: 1.2 }); piece(x, () => path(x, [[-13, -31], [0, -30], [13, -31], [26, -36 + fl], [24, -28 + fl], [10, -25.6], [0, -25], [-10, -25.6], [-24, -28 - fl], [-26, -36 - fl]]), '#b87a42', { w: 2.2 }); } else if (name === 'bilimci') { for (const [a, b, r] of [[-15, -30, 6], [-11, -39, 6.5], [-2, -43, 7], [8, -41, 6.5], [15, -32, 6]]) piece(x, oval(x, a + fl * 0.4, b, r, r), c.hair2, { w: 1.7, shade: 0.12 }); for (const s of [-1, 1]) { x.strokeStyle = INK; x.lineWidth = 1.6; oval(x, s * 6, -20.5, 6, 6.2)(); x.stroke(); x.fillStyle = 'rgba(190,230,255,.22)'; x.fill(); } line(x, [[-0.8, -21], [0.8, -21]], INK, 1.5); } else return false;
     return true;
   }
@@ -58,7 +78,7 @@
 
   function captain(x, o = {}) {
     const m = MOOD[o.mood] || MOOD.duz, t = o.t || 0, br = Math.sin(t * 2.6) * 0.5, look = o.look || [0, 0], L = o.armL || [-19, -34], Rr = o.armR || [19, -34], lean = o.lean || 0;
-    const kit = KITS[o.kit] ? o.kit : 'kaptan', she = o.cins === 'kadin', bare = she || kit === 'astronot' || kit === 'bilimci'; KIT = KITS[kit];
+    const kit = KITS[o.kit] ? o.kit : 'kaptan', she = o.cins === 'kadin', bare = she || SHAVEN.includes(kit), plain = PLAIN.includes(kit); KIT = KITS[kit];
     x.save(); x.rotate(lean * 0.3);
     // boots and legs
     for (const s of [-1, 1]) { const up = o.walk != null ? Math.max(0, Math.sin(o.walk + (s > 0 ? 0 : Math.PI))) * 7 : 0; x.save(); x.translate(0, -up); piece(x, rr(x, s * 6.5 - 3.6, -24, 7.2, 18, 2), KIT.leg); piece(x, () => path(x, [[s * 6.5 - 4.6, -13], [s * 6.5 + 4.6, -13], [s * 6.5 + 5, -3], [s * 6.5 + s * 7.5, 0.5], [s * 6.5 - s * 5.5, 0.6], [s * 6.5 - 4.8, -5]]), KIT.boot, { w: 2 }); line(x, [[s * 6.5 - 4, -10.4], [s * 6.5 + 4, -10.4]], '#ffe0c0', 1.2); x.restore(); }
@@ -72,11 +92,11 @@
     piece(x, torso, KIT.coat, { w: 2.3, tex: 0.12 }); x.save(); torso(); x.clip();
     x.fillStyle = KIT.jersey; path(x, [[-5, -60], [5, -60], [4, -40], [0, -30], [-4, -40]]); x.fill(); x.fillStyle = KIT.stripe; for (let i = 0; i < 6; i++) x.fillRect(-8, -56 + i * 4.4 + br, 16, 2);
     line(x, [[-5.6, -58], [-4.4, -42], [0, -30], [0, -18]], INK, 1.5); line(x, [[5.6, -58], [4.4, -42], [0, -30]], INK, 1.5);
-    x.fillStyle = '#dfe9e6'; x.fillRect(-17, -27, 34, 3.4); x.strokeStyle = INK; x.lineWidth = 0.8; x.strokeRect(-17, -27, 34, 3.4); // reflective band
+    x.fillStyle = plain ? KIT.trim : '#dfe9e6'; x.fillRect(-17, -27, 34, 3.4); x.strokeStyle = INK; x.lineWidth = 0.8; x.strokeRect(-17, -27, 34, 3.4); // reflective band
     line(x, [[-13, -47], [-13, -22]], 'rgba(120,60,5,.6)', 0.7, [2, 1.6]); line(x, [[13, -47], [13, -22]], 'rgba(120,60,5,.6)', 0.7, [2, 1.6]); x.restore();
     for (const s of [-1, 1]) { piece(x, rr(x, s * 8.6 - 3.6, -38, 7.2, 7, 1), KIT.pocket, { w: 1.2 }); piece(x, oval(x, s * 8.6, -35.6, 0.9, 0.9), '#8a5a10', { w: 0.6, shade: 0 }); }
     for (let i = 0; i < 2; i++) piece(x, rr(x, -4.6, -29 + i * 6 + 5, 9.2, 1.9, 0.9), '#8c5a2b', { w: 0.9, shade: 0 });
-    line(x, [[-14, -52], [-4, -40], [10, -31], [15, -29]], '#5b3a1f', 2.6); line(x, [[-14, -52], [-4, -40], [10, -31], [15, -29]], '#c08a4c', 1.2, [2, 1.4]); // rope over the shoulder
+    if (!plain) line(x, [[-14, -52], [-4, -40], [10, -31], [15, -29]], '#5b3a1f', 2.6); if (!plain) line(x, [[-14, -52], [-4, -40], [10, -31], [15, -29]], '#c08a4c', 1.2, [2, 1.4]); // rope over the shoulder
     piece(x, () => path(x, [[-11, -57], [0, -54], [11, -57], [12, -52], [0, -48], [-12, -52]]), KIT.trim, { w: 1.8 }); x.restore();
     // head
     x.save(); x.translate(lean * 14, -57 + br * 0.8); x.rotate((o.tilt || 0) + lean * 0.2);
