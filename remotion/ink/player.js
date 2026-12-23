@@ -57,7 +57,7 @@
 
   function create(canvas, plan) {
     if (['fener', 'kil'].includes(plan.story?.gorunum)) return root.InkLanternPlayer.create(canvas, plan);
-    if (plan.story?.gorunum === 'duello') return root.InkAnimePlayer.create(canvas, plan);
+    if (['duello', 'aksiyon'].includes(plan.story?.gorunum)) return root.InkAnimePlayer.create(canvas, plan);
     const E = root.InkEngine.create(canvas), S = plan.story ? root.InkGuide.make(plan.story) : root.InkStory, X = S.TEXT[plan.lang], shots = plan.shots; shots.forEach((q) => { q.caps = captions(q); });
     return {
       engine: E,

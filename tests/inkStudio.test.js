@@ -253,3 +253,26 @@ test('anime düello: plan temizlenir, çevrilir, her çekimin sesi vardır; bozu
   assert.strictEqual((await planStory({ konu: 'Kahve ile uyku', sure: 45, dil: 'tr', gorunum: 'duello' }, { chat: async () => JSON.stringify({ ...duel(), gorunum: undefined }) })).story.gorunum, 'duello');
   const k = G.make(s), sh = DT.map((_, i) => ({ from: i * 2, to: i * 2 + 2, start: i * 2 + 0.2, end: i * 2 + 1.5, words: [], samples: new Float32Array(1000).fill(0.1) })), [L] = require('../remotion/ink/sound').mix({ shots: sh, seconds: 34, cues: k.CUES, sound: k.sound }); assert.ok(L.every(Number.isFinite)); assert.ok(L.some((v) => Math.abs(v) > 0.1));
 });
+
+// --- aksiyon kartı ---
+const V = globalThis.InkAction;
+const AT = Object.keys(V.SHOTS);
+const act = (over = {}) => ({ gorunum: 'aksiyon', uygunluk: 'tam', baslik: 'Deneme', aciklama: 'x', mekan: 'market', isik: 'floresan', kart: { baslik: 'Pazartesi bir canavar olsaydı ne yapardın?', cagri: 'Onu yenmenin yolu' }, kahraman: rivalOf('Deniz', { govde: 'gunluk', baslik: 'sac', silah: 'supurge', sirt: 'yok' }), canavar: { ad: 'Pazartesi', beden: 'ayi', yuz: 'kurukafa' }, esya: 'calar_saat', nesneler: {}, cekimler: AT.map((tip) => ({ tip, metin: 'O gece geldi' })), ...over });
+
+test('aksiyon kartı: her canavar, yer, ışık ve çekim sınırlar içinde geçerli çizim verisi verir', () => {
+  const nums = (v, where) => { if (typeof v === 'number') assert.ok(Number.isFinite(v), where); else if (Array.isArray(v)) v.forEach((x) => nums(x, where)); }, K = Object.keys, big = { ad: 'kule', parcalar: Array.from({ length: 26 }, (_, i) => ({ b: 'kutu', yer: [(i % 5) * 0.2, i * 0.1, 0], olcu: [1, 0.3, 0.4], renk: '#336699' })) };
+  const heads = K(U.HEADS), arms = K(U.ARMS), bodies = K(U.BODIES);
+  for (let i = 0; i < 20; i++) {
+    const s = G.cleanStory(act({ mekan: K(V.PLACES)[i % 5], isik: K(V.LIGHTS)[i % 4], nesneler: { kule_x: big }, esya: i % 2 ? 'kule_x' : 'kitap', canavar: { ad: 'X', beden: K(V.BODIES)[(i + (i >> 2)) % 4], yuz: i % 3 ? 'nesne' : 'kurukafa', kafa: 'kule_x' }, kahraman: rivalOf('D', { govde: bodies[i % bodies.length], baslik: heads[i % heads.length], silah: arms[i % arms.length], kafa: 'kule_x', silah_nesne: 'kitap' }) }), { dil: 'tr', sure: 45 }), k = G.make(s);
+    AT.forEach((tip, q) => { for (const t of [0.02, 0.9, 1.7, 2.95]) { const r = k.stage(q, { T: q * 3 + t, t, D: 3 }), where = `${s.canavar.beden}/${s.kahraman.baslik}/${s.kahraman.silah} ${tip}@${t}`; nums(r.cam.pos, where); assert.ok(r.M.prims.length <= 120 && r.M.groups.length <= 14, `${where}: ${r.M.prims.length}/${r.M.groups.length}`); for (const p of r.M.prims) { nums([...p.pos, ...p.q, ...p.s, ...p.c, p.k, p.u || 0], where); assert.ok((p.u || 0) < 85, `${where}: parça kimliği ${p.u}`); } } });
+  }
+});
+
+test('aksiyon kartı: plan temizlenir, çevrilir, sesi vardır; bozuk plan anlaşılır hatayla döner', async () => {
+  const s = G.cleanStory(act(), { dil: 'tr', sure: 45 }), bad = (over, re) => assert.throws(() => G.cleanStory(act(over), { dil: 'tr', sure: 45 }), re);
+  bad({ kart: { baslik: 'x' } }, /kart/); bad({ kart: { baslik: 'Yeterince uzun başlık' } }, /cagri/); bad({ canavar: { beden: 'ayi' } }, /canavar.ad/); bad({ canavar: { ad: 'x', beden: 'yilan' } }, /beden/); bad({ esya: 'yok_boyle' }, /nesnesi yok/); bad({ cekimler: act().cekimler.reverse() }, /ilk çekim/); bad({ cekimler: [] }, /çekim sayısı/);
+  const en = G.translateStory(s, { baslik: 'T', aciklama: 'x', canavar_adi: 'Monday', kart: { baslik: 'If Monday were a monster', cagri: 'How to beat it' }, cekimler: AT.map(() => ({ metin: 'It came at night' })) }, 'en'); assert.strictEqual(en.dil, 'en'); assert.strictEqual(en.canavar.ad, 'Monday'); assert.strictEqual(en.canavar.beden, 'ayi'); assert.throws(() => G.translateStory(s, { cekimler: [] }, 'en'), /öğe/);
+  const [sys] = planMessages({ konu: 'x', sure: 45, dil: 'en', gorunum: 'aksiyon' }); for (const k of [V.SHOTS, V.BODIES, V.FACES, V.PLACES, V.LIGHTS, U.HEADS, U.ARMS, PROPS].flatMap(Object.keys)) assert.ok(sys.content.includes(k), k); assert.ok(!/undefined|\[object|NaN/.test(sys.content));
+  assert.strictEqual((await planStory({ konu: 'Pazartesi', sure: 45, dil: 'tr', gorunum: 'aksiyon' }, { chat: async () => JSON.stringify({ ...act(), gorunum: undefined }) })).story.gorunum, 'aksiyon');
+  const k = G.make(s), sh = AT.map((_, i) => ({ from: i * 2, to: i * 2 + 2, start: i * 2 + 0.2, end: i * 2 + 1.5, words: [], samples: new Float32Array(1000).fill(0.1) })), [L] = require('../remotion/ink/sound').mix({ shots: sh, seconds: AT.length * 2, cues: k.CUES, sound: k.sound }); assert.ok(L.every(Number.isFinite)); assert.ok(L.some((v) => Math.abs(v) > 0.1));
+});

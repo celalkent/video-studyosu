@@ -358,7 +358,8 @@
     "openMenu": "Menüyü aç",
     "breadcrumb": "Konum",
     "characters": "Mankenler",
-    "batches": "Toplu üretim"
+    "batches": "Toplu üretim",
+    "aksiyon": "Aksiyon Kartı"
   },
   "stepNav": {
     "topic": "Konu",
@@ -1668,7 +1669,13 @@
       "supurge": "Kedi ile elektrikli süpürge",
       "virus": "Grip virüsü ile bağışıklık sistemi",
       "maas": "Maaş gününde birikim ile harcama",
-      "erteleme": "Erteleme ile son teslim tarihi"
+      "erteleme": "Erteleme ile son teslim tarihi",
+      "pazartesi": "Pazartesi sabahı bir canavar olsaydı",
+      "sinav": "Sınav kaygısını yenmek",
+      "fatura": "Ay sonu faturalarıyla savaş",
+      "bildirim": "Telefon bildirimlerinden kurtulmak",
+      "toplanti": "Bitmeyen toplantı",
+      "disagrisi": "Gece yarısı gelen diş ağrısı"
     },
     "creatures": {
       "kraken": "Kraken",
@@ -1762,13 +1769,15 @@
       "murekkep": "Mürekkep çizgi",
       "fener": "Fener kuklalar",
       "kil": "Kil arkadaş",
-      "duello": "Anime düello"
+      "duello": "Anime düello",
+      "aksiyon": "Aksiyon kartı"
     },
     "lookDesc": {
       "murekkep": "İstediğiniz konuyu yazın; senaryosunu yazalım, konunun nesnelerini tasarlayalım ve minik bir kahramanın anlattığı, mürekkep çizgili dikey bir video hazırlayalım.",
       "fener": "Kafası ışıklı kuklalar, minyatür gece setleri, sakin ve duygulu anlatım.",
       "kil": "Kilden bir karakterle tek plan sohbet: canlı yüz, iki ses, içten diyalog.",
-      "duello": "Konunuz iki rakibe dönüşür, fırtınalı bir ovada destansı bir dövüş başlar; sonunda her şeyin aslında ne olduğu ortaya çıkar."
+      "duello": "Konunuz iki rakibe dönüşür, fırtınalı bir ovada destansı bir dövüş başlar; sonunda her şeyin aslında ne olduğu ortaya çıkar.",
+      "aksiyon": "Konunuz dev bir canavara dönüşür: üstte anime aksiyon sahnesi, altta sosyal medya kartı gibi büyük başlık ve sarı çağrı satırı."
     },
     "kilShot": {
       "uzak": "Uzaktan yaklaşma",
@@ -1822,6 +1831,23 @@
       "dilek": "Dilek fenerleri",
       "safak": "Gün doğumu",
       "grup": "Hep birlikte"
+    },
+    "aksiyonShot": {
+      "koridor": "Koridorun ucunda",
+      "sirt": "Dev sırt",
+      "kahraman": "Kahraman",
+      "karsi": "Karşı karşıya",
+      "kukre": "Kükreme",
+      "goz": "Kızıl gözler",
+      "pence": "Pençe",
+      "firlat": "Fırlatma",
+      "ucus": "Savrulma",
+      "tuzak": "Çelik tuzak",
+      "bacak": "Bacakların arasından",
+      "kayma": "Kayarak geçiş",
+      "darbe": "Son vuruş",
+      "dagilma": "Diz çöküş",
+      "bitis": "Uzaklaşma"
     }
   },
   "brand": {

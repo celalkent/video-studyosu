@@ -50,7 +50,7 @@ void main(){vec2 u=gl_FragCoord.xy/R;vec3 c=vec3(0);
   const PAINT_A = swap(PAINT, ['r=4', 'r=2'], ['25.', '9.']);
   const COMP_A = swap(COMP, ['step(.015', 'step(.006'], ['*3.2/R', '*1.1/R'], ['wa=abs(c.w-1.)<.01||abs(c.w-30.)<.01', 'wa=abs(c.w-1.)<.01||abs(c.w-.9)<.005'], ['+s.rgb*vis', '+s.rgb*vis*1.3'], ['o=vec4(col,1)', 'o=vec4(col,step(g.w,.89))']);
   const FINAL_A = swap(FINAL, ['uniform vec3 tint;', 'uniform vec3 tint;uniform float mono;'], ['c+=texture(B,u).rgb*.75;', 'c+=texture(B,u).rgb*.55;'], ['1.+gr*.07', '1.+gr*.035'], ['.42*smoothstep(.32,.78', '.24*smoothstep(.36,.8'],
-    ['c*=1.-fade;', 'c=pow(clamp(c,0.,1.),vec3(.96));if(mono>.5){float m=texture(A,u).a,L=dot(c,vec3(.3,.59,.11));vec3 w=mix(vec3(.96),vec3(smoothstep(.55,.62,L)*.94+.015),m),d=mix(mix(vec3(.10,0.,.004),vec3(.90,.014,.02),smoothstep(.16,.60,L+.16*(fbm(u*vec2(9.,5.)+vec2(u.y*7.,T))-.5))),vec3(.012,.004,.006)+vec3(.5,.01,.015)*smoothstep(.50,.6,L),m);c=mono>1.5?d:w;}c*=1.-fade;']);
+    ['c*=1.-fade;', 'c=pow(clamp(c,0.,1.),vec3(.96));if(mono>.5){float m=texture(A,u).a,L=dot(c,vec3(.3,.59,.11));vec3 w=mix(vec3(.96),vec3(smoothstep(.55,.62,L)*.94+.015),m),d=mix(mix(vec3(.10,0.,.004),vec3(.90,.014,.02),smoothstep(.16,.60,L+.16*(fbm(u*vec2(9.,5.)+vec2(u.y*7.,T))-.5))),vec3(.012,.004,.006)+vec3(.5,.01,.015)*smoothstep(.50,.6,L),m);c=mono>2.5?vec3(smoothstep(1.2,2.4,texture(A,u).r))*vec3(.97,.98,.94):mono>1.5?d:w;}c*=1.-fade;']);
 
   function create(canvas, look) { // look 'fener': lantern-doll world with focus blur instead of paint and ink; 'anime': cel-shaded world
     canvas.width = W; canvas.height = H;

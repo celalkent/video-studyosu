@@ -5,9 +5,9 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
-for (const f of ['kraken', 'models', 'scenes', 'guide', 'lantern', 'clay', 'duel']) require(`../remotion/ink/${f}`);
-const LOOKS = ['murekkep', 'fener', 'kil', 'duello']; // fener: ışıklı kafalı kuklalarla şiirsel gece anlatısı (lantern.js); kil: kil karakterle tek plan sohbet (clay.js); duello: iki rakibin anime dövüşü (duel.js)
-const G = globalThis.InkGuide, F = globalThis.InkLantern, K = globalThis.InkClay, D = globalThis.InkDuel, { CREATURES, PROPS } = globalThis.InkModels, { PART_MAX } = globalThis.InkScenes;
+for (const f of ['kraken', 'models', 'scenes', 'guide', 'lantern', 'clay', 'duel', 'action']) require(`../remotion/ink/${f}`);
+const LOOKS = ['murekkep', 'fener', 'kil', 'duello', 'aksiyon']; // fener: ışıklı kafalı kuklalarla şiirsel gece anlatısı (lantern.js); kil: kil karakterle tek plan sohbet (clay.js); duello: iki rakibin anime dövüşü (duel.js); aksiyon: konunun canavarıyla anime aksiyonu, altında başlık kartı (action.js)
+const G = globalThis.InkGuide, F = globalThis.InkLantern, K = globalThis.InkClay, D = globalThis.InkDuel, A = globalThis.InkAction, { CREATURES, PROPS } = globalThis.InkModels, { PART_MAX } = globalThis.InkScenes;
 const { VOICES, voiceOf, sameSource, castOf } = require('./inkVoices');
 const { getProvider, isCached } = require('./audio');
 const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script');
@@ -50,7 +50,7 @@ const PLAIN = {
 // Kendi nesnesini tasarlarken Claude'un örnek alacağı iki model
 const DESIGNS = '{"roket":{"ad":"roket","parcalar":[{"b":"silindir","yer":[0,1.6,0],"olcu":[0.7,2],"renk":"#f2efe6","doku":"parlak","ad":"govde"},{"b":"koni","yer":[0,2.95,0],"olcu":[0.7,0.7,0],"renk":"#d8402c","doku":"parlak","ad":"burun"},{"b":"kure","yer":[0,1.9,0.33],"olcu":[0.32,0.32,0.12],"renk":"#8fd0ea","doku":"parlak","ad":"pencere"},{"b":"ucgen","kose":[[0.3,1.2,0],[0.8,0.4,0],[0.3,0.6,0]],"olcu":[0.08],"renk":"#d8402c","ayna":true,"ad":"kanat"},{"b":"koni","yer":[0,0.45,0],"olcu":[0.6,0.3,0.35],"renk":"#55606e","doku":"metal"},{"b":"cubuk","yer":[0,0.25,0],"uc":[0,-0.3,0],"olcu":[0.36,0.06],"renk":"#ff9a2e","doku":"isik","ad":"alev"}]},"kahve_fincani":{"ad":"kahve fincanı","parcalar":[{"b":"silindir","yer":[0,0.04,0],"olcu":[1.3,0.06],"renk":"#f5efe2","doku":"parlak"},{"b":"koni","yer":[0,0.4,0],"olcu":[0.55,0.62,0.85],"renk":"#c8412c","doku":"parlak","ad":"fincan"},{"b":"silindir","yer":[0,0.71,0],"olcu":[0.76,0.03],"renk":"#4a2614","doku":"parlak","ad":"kahve"},{"b":"halka","yer":[0.5,0.42,0],"olcu":[0.34,0.08],"don":[90,0,0],"renk":"#c8412c","doku":"parlak","ad":"kulp"}]}}';
 // Fener kuklalar ağır okunur: aynı süreye daha az sözcük sığar
-const PACE = { fener: 0.86, kil: 0.68, duello: 0.6 }; // ağır okunan görünümlerde daha az söz
+const PACE = { fener: 0.86, kil: 0.68, duello: 0.6, aksiyon: 0.68 }; // ağır okunan görünümlerde daha az söz
 const wordsOf = (dil, sure, gorunum) => WORDS[dil][sure].split('-').map((n) => Math.round(n * (PACE[gorunum] || 1))).join('-');
 const POEM = {
   tr: 'Herkes uyurken kim uyanık? Saat gecenin dördü. Bir ustanın elinde minicik bir saat. Durmasın diye nefesini tutuyor. Aynı dakikada, bir makinist son istasyonu geçiyor. Birbirlerini hiç görmediler. Ama ikisi de sabahı taşıyor. Sonra güneş doğuyor. Saat çalışıyor, tren zamanında. Kimse fark etmiyor.',
@@ -59,6 +59,10 @@ const POEM = {
 const TRAILER = { // düello görünümünün ton örneği
   tr: 'Bu masadan yalnız biri kalkacak. Bir yanda, sekiz saatlik uyku. Karşısında, çift şekerli kahve. Uyku hiç acele etmez. Kahve hiç beklemez. İlk darbe tam kalbe. Çarpıntı başlıyor. Uyku yalnızca esnedi. Ve ofisin yarısı düştü. Artık tek bir yudum kaldı. Müdür geliyor! Toplantı başlamış mı? Yarın yine aynı saatte.',
   en: 'Only one of them leaves this table. On one side, eight hours of sleep. On the other, coffee with two sugars. Sleep never hurries. Coffee never waits. The first hit goes straight to the heart. It starts racing. Sleep only yawned. And half the office fell. Now there is one sip left. The boss is coming! Wait, did the meeting start? Same time tomorrow.',
+};
+const CHASE = { // aksiyon kartının ton örneği
+  tr: 'Saat yedi. Işıklar titredi. Reyonun sonunda bir şey kımıldadı. Pazartesi gelmişti. İki buçuk metre, üç toplantı, sıfır merhamet. Kaçmayı düşündüm. Ama çoraplarım hâlâ ıslaktı. Bir pençe indi, hafta sonu dağıldı. Çalar saati yüzüne fırlattım. Sadece erteledi. Geriye tek bir hamle kalmıştı. Yataktan kalktım. Meğer en ağır darbe buymuş. Salı günü görüşürüz.',
+  en: 'Seven o clock. The lights flickered. Something moved at the end of the aisle. Monday was here. Eight feet tall, three meetings, zero mercy. I thought about running. But my socks were still wet. One claw came down, and the weekend shattered. I threw the alarm clock at its face. It just hit snooze. I had one move left. I got out of bed. Turns out, that was the hardest hit. See you on Tuesday.',
 };
 const TALK = { // kil arkadaş görünümünün ton örneği
   tr: 'Ziyaretçi: Hâlâ burada mısın? Karakter: Sen gittiğinden beri. Ziyaretçi: Ben büyüdüm. Karakter: Biliyorum. Sesin kalınlaşmış. Ziyaretçi: Beni bekledin mi? Karakter: Bekledim demeyelim. Kapıya bakıyordum. Ziyaretçi: Bu sefer biraz oturayım. Karakter: Yerin hâlâ sıcak.',
@@ -218,7 +222,60 @@ ${sure} saniye: ${mn}-${mx} çekim, toplam ${wordsOf(dil, sure, 'duello')} kelim
 {"uygunluk":"tam|yok","not":"yok ise kısa Türkçe açıklama","baslik":"YouTube başlığı (en fazla 80 harf)","aciklama":"2 cümle ve 3-5 etiket (#)","mekan":"...","hava":"...","a":{...},"b":{...},"gercek":{...},"nesneler":{},"cekimler":[{"tip":"...","kisi":"a","metin":"..."}]}`;
   return [{ role: 'system', content: system }, { role: 'user', content: `Konu: ${konu}` }];
 }
+function actionMessages({ konu, sure, dil }) {
+  const [mn, mx] = A.LIMIT[sure];
+  const system = `Anime aksiyon sahneleri yazan bir senarist ve yönetmensin. Video dikey bir sosyal medya kartıdır: üstte hareketli anime sahnesi, altta siyah zeminde başlık. Sahnede sıradan bir insan, sıradan bir yerde (market, okul, ofis) dev bir canavarla karşılaşır. Canavar konunun KENDİSİDİR: pazartesi sabahı, sınav, faturalar, bildirimler, bir hastalık, bir korku, tarihî bir güçlük. Kullanıcının yazdığı HER konu böyle anlatılabilir. Konuyu değiştirme.
+
+SENARYO
+1. Tek anlatıcı vardır; kahramanın kendi ağzından ya da soğukkanlı bir dış ses. Gerilim filmi ciddiyeti ile gündelik ayrıntının çarpışması komikliği doğurur.
+2. İlk cümle doğrudan olaya girer: bir ses, bir saat, titreyen ışık. Selam, tanıtım yok.
+3. Her darbe konunun gerçek bir özelliği olsun. Bilgi konularında en az üç doğru, somut bilgi darbelerin içine yedirilsin; emin olmadığın sayı ve tarihi yazma.
+4. Kahraman önce yenilir (ucus), sonra konunun gerçekten işe yarayan çözümünü bulur; "darbe" o çözümdür. İzleyen gerçekten kullanabileceği bir şey öğrensin.
+5. Son cümle küçük, komik ve akılda kalıcı olsun; öğüt gibi durmasın.
+6. Her çekim tek kısa cümle ya da iki çok kısa cümle (2-10 kelime); cümle o çekimde GÖRÜNENİ anlatsın.
+7. Kan, yara, ölüm yok; canavar sonunda yalnızca diz çöker. Sayıları yazıyla yaz; emoji, tırnak, uzun tire kullanma. Bilinen anime, film, oyun karakterine, gerçek kişiye, markaya benzetme. Bir halkı, inancı, hastayı ya da belirli bir kişiyi canavar yapma; savaş, terör, soykırım gibi gerçek acıları aksiyona çevirme.
+Ton örneği (konusunu ve cümlelerini kullanma): ${CHASE[dil]}
+
+KART (video boyunca altta durur)
+{"baslik":"merak uyandıran, dürüst 1-2 cümle, 60-110 harf","cagri":"en fazla 30 harf, sarı satır; videonun içinde gerçekten verilen şeyi vadetsin"}
+
+KAHRAMAN
+{"ad":"kısa ad","govde":...,"baslik":...,"silah":...,"sirt":"yok","renk":"#rrggbb üst","renk2":"#rrggbb alt","ten":"#rrggbb","kafa":"yalnız baslik nesne ise","silah_nesne":"yalnız silah nesne ise"}
+- govde: gunluk (sıradan insan; hemen her konuda bu) ya da ${opts(D.BODIES)}
+- baslik: sac, topuz, gozluk en iyileridir; hepsi: ${opts(D.HEADS)}
+- silah: supurge, oklava, cetvel, sopa gibi gündelik bir şey ya da konunun nesnesi: ${opts(D.ARMS)}
+
+CANAVAR
+{"ad":"en fazla 30 harf, ekrana yazılır","beden":...,"yuz":...,"kafa":"yalnız yuz nesne ise","renk":"#rrggbb koyu","goz":"#rrggbb parlak"}
+- beden: ${opts(A.BODIES)}. Konuya göre değiştir; alışkanlıkla dev ya da golge seçme (kurukafa yüzlü ayi en etkileyicisidir, sinsi ve çok kollu dertlere orumcek yakışır)
+- yuz: ${opts(A.FACES)}. Konunun tanınan bir nesnesi varsa (telefon, fatura, takvim) "nesne" seç; nesne dolu, tek parça ve önü geniş olsun.
+
+DÜNYA (video boyunca aynı kalır)
+- mekan: ${opts(A.PLACES)}
+- isik: ${F.list(A.LIGHTS)}. Olayın saatine ve gerilimine uysun, hep floresan olmasın
+- esya: tuzağa konan ve canavara fırlatılan nesne; konuyu anlatsın
+
+NESNELER
+- hazır: ${Object.entries(PROPS).map(([k, p]) => `${k} (${p[0]})`).join(', ')}
+- Gerekirse "nesneler" içinde en fazla 3 nesne tasarla; her biri en fazla 12 parça. Kimlik: küçük İngilizce harf ve alt çizgi. Canavar kafası olacak nesneye göz, ağız, diş koyma; kendiliğinden eklenir.
+${OBJECT_RULES()}
+
+ÇEKİMLER
+${A.catalogue()}
+
+KURGU
+- İlk çekim: ${A.FIRST.join(', ')}; son çekim: ${A.LAST.join(', ')} ("koridor" ile bitirmek canavarın geri geldiğini gösterir).
+- "darbe" tam bir kez, sondan bir ya da iki önce; ardından "dagilma". En az dokuz farklı çekim kullan; aynı çekim art arda gelmez ve en fazla iki kez kullanılır.
+- ${LANG_NAME[dil]} yaz: "metin", "baslik", "aciklama", "kart", "ad". Seçenek adları ve kimlikler aynen kalır.
+
+Yalnız şu durumda uygunluk "yok" yaz: konu gerçek insanlara zarar verecek bir tarif, nefret, cinsel içerik, gerçek bir acıyı eğlenceye çevirme ya da belirli bir kişiyi aşağılama istiyorsa.
+
+${sure} saniye: ${mn}-${mx} çekim, toplam ${wordsOf(dil, sure, 'aksiyon')} kelime, her metin en fazla ${A.LINE_MAX} harf. YALNIZCA şu JSON'u döndür:
+{"uygunluk":"tam|yok","not":"yok ise kısa Türkçe açıklama","baslik":"YouTube başlığı (en fazla 80 harf)","aciklama":"2 cümle ve 3-5 etiket (#)","kart":{"baslik":"...","cagri":"..."},"mekan":"...","isik":"...","kahraman":{...},"canavar":{...},"esya":"...","nesneler":{},"cekimler":[{"tip":"...","metin":"..."}]}`;
+  return [{ role: 'system', content: system }, { role: 'user', content: `Konu: ${konu}` }];
+}
 function planMessages({ konu, sure, dil, gorunum }) {
+  if (gorunum === 'aksiyon') return actionMessages({ konu, sure, dil });
   if (gorunum === 'duello') return duelMessages({ konu, sure, dil });
   if (gorunum === 'kil') return clayMessages({ konu, sure, dil });
   if (gorunum === 'fener') return lanternMessages({ konu, sure, dil });
@@ -294,12 +351,12 @@ async function planStory(req, { chat, onChild } = {}) {
 }
 
 function translateMessages(story, dil) {
-  const system = `Kısa videoların anlatımını ${LANG_NAME[story.dil]} dilinden ${LANG_NAME[dil]} diline uyarlarsın. Kelime kelime çevirme: o dilde bir anlatıcının söyleyeceği kadar doğal ve kısa yaz, özgün tonunu (mizah ya da ciddiyet) koru;${story.gorunum === 'kil' ? ' bu iki kişinin konuşmasıdır, "konusan" alanı kimin söylediğini gösterir ve değişmez, adını metne yazma;' : story.gorunum === 'duello' ? ' bu bir anime dövüş fragmanıdır: ağır, kısa, kesin; "adlar" iki rakibin ekrana yazılan adıdır, onları da çevir (en fazla 22 harf);' : ''} anlam, nesneler ve bilgiler aynen kalsın.
-- metin: her çekimde tek kısa cümle ya da iki çok kısa cümle, en fazla ${{ kil: K, duello: D }[story.gorunum]?.LINE_MAX || G.LINE_MAX} harf. Bütün çekimlerin toplamı ${wordsOf(dil, story.sure, story.gorunum)} kelime olsun. Çekim sayısı ve sırası aynı kalsın. Tamamı büyük harfle yazılmış bağırma cümlesi yine büyük harfle ve en fazla 4 kelime olsun.
+  const system = `Kısa videoların anlatımını ${LANG_NAME[story.dil]} dilinden ${LANG_NAME[dil]} diline uyarlarsın. Kelime kelime çevirme: o dilde bir anlatıcının söyleyeceği kadar doğal ve kısa yaz, özgün tonunu (mizah ya da ciddiyet) koru;${story.gorunum === 'kil' ? ' bu iki kişinin konuşmasıdır, "konusan" alanı kimin söylediğini gösterir ve değişmez, adını metne yazma;' : story.gorunum === 'duello' ? ' bu bir anime dövüş fragmanıdır: ağır, kısa, kesin; "adlar" iki rakibin ekrana yazılan adıdır, onları da çevir (en fazla 22 harf);' : story.gorunum === 'aksiyon' ? ' bu gerilimli ve komik bir anime aksiyon sahnesidir; "kart" videonun altındaki başlıktır (baslik en fazla 110, cagri en fazla 30 harf), "canavar_adi" ekrana yazılır (en fazla 30 harf), onları da çevir;' : ''} anlam, nesneler ve bilgiler aynen kalsın.
+- metin: her çekimde tek kısa cümle ya da iki çok kısa cümle, en fazla ${{ kil: K, duello: D, aksiyon: A }[story.gorunum]?.LINE_MAX || G.LINE_MAX} harf. Bütün çekimlerin toplamı ${wordsOf(dil, story.sure, story.gorunum)} kelime olsun. Çekim sayısı ve sırası aynı kalsın. Tamamı büyük harfle yazılmış bağırma cümlesi yine büyük harfle ve en fazla 4 kelime olsun.
 - Ekran yazıları (varsa): kiyas_yazi en fazla 16, olcu en fazla 12, sayi en fazla 9, birim en fazla 6, yazilar dizisindeki her yazı en fazla 18 harf. yazilar aynı sayıda ve sırada kalsın.
 - Sayıları yazıyla yaz; emoji, tırnak, uzun tire kullanma (T-rex gibi adlardaki kısa çizgi kalır).
 - Video başlığı en fazla 80 harf; açıklama ve # etiketleri de uyarlansın.
-Ton örneği: ${(story.gorunum === 'fener' ? POEM[dil] : story.gorunum === 'kil' ? TALK[dil] : story.gorunum === 'duello' ? TRAILER[dil] : story.yaratik ? SAMPLE[dil].slice(0, 6).join(' ') : PLAIN[dil])}
+Ton örneği: ${(story.gorunum === 'fener' ? POEM[dil] : story.gorunum === 'kil' ? TALK[dil] : story.gorunum === 'duello' ? TRAILER[dil] : story.gorunum === 'aksiyon' ? CHASE[dil] : story.yaratik ? SAMPLE[dil].slice(0, 6).join(' ') : PLAIN[dil])}
 YALNIZCA aynı yapıda JSON döndür.`;
   return [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(G.textsOf(story)) }];
 }

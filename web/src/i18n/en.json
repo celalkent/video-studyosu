@@ -358,7 +358,8 @@
     "openMenu": "Open menu",
     "breadcrumb": "Breadcrumb",
     "characters": "Characters",
-    "batches": "Batch production"
+    "batches": "Batch production",
+    "aksiyon": "Action Card"
   },
   "stepNav": {
     "topic": "Topic",
@@ -1668,7 +1669,13 @@
       "supurge": "The cat versus the vacuum cleaner",
       "virus": "The flu virus versus the immune system",
       "maas": "Payday: saving versus spending",
-      "erteleme": "Procrastination versus the deadline"
+      "erteleme": "Procrastination versus the deadline",
+      "pazartesi": "If Monday morning were a monster",
+      "sinav": "Beating exam anxiety",
+      "fatura": "Fighting the end of month bills",
+      "bildirim": "Escaping phone notifications",
+      "toplanti": "The meeting that never ends",
+      "disagrisi": "A toothache at midnight"
     },
     "creatures": {
       "kraken": "Kraken",
@@ -1762,13 +1769,15 @@
       "murekkep": "Ink lines",
       "fener": "Lantern dolls",
       "kil": "Clay friend",
-      "duello": "Anime duel"
+      "duello": "Anime duel",
+      "aksiyon": "Action card"
     },
     "lookDesc": {
       "murekkep": "Type any topic. We write the script, design the objects it needs and make an ink-lined vertical video told by a tiny hero.",
       "fener": "Dolls with glowing heads, miniature night sets, calm and moving narration.",
       "kil": "A one-take talk with a clay character: a living face, two voices, warm dialogue.",
-      "duello": "Your topic becomes two rivals and an epic battle on a stormy plain; the ending reveals what it really was."
+      "duello": "Your topic becomes two rivals and an epic battle on a stormy plain; the ending reveals what it really was.",
+      "aksiyon": "Your topic becomes a giant monster: an anime action scene on top, a bold social post title and a yellow call line below."
     },
     "kilShot": {
       "uzak": "Walking up",
@@ -1822,6 +1831,23 @@
       "dilek": "Sky lanterns",
       "safak": "Sunrise",
       "grup": "Together"
+    },
+    "aksiyonShot": {
+      "koridor": "End of the aisle",
+      "sirt": "Giant back",
+      "kahraman": "The hero",
+      "karsi": "Face to face",
+      "kukre": "Roar",
+      "goz": "Burning eyes",
+      "pence": "Claw strike",
+      "firlat": "The throw",
+      "ucus": "Thrown back",
+      "tuzak": "Steel trap",
+      "bacak": "Between the legs",
+      "kayma": "Slide under",
+      "darbe": "Final blow",
+      "dagilma": "It kneels",
+      "bitis": "Walking away"
     }
   },
   "brand": {

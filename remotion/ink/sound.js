@@ -32,6 +32,8 @@ function mix({ shots, seconds, cues, sound, music = true }) {
     celik: (t, g, z = 1) => { [1130, 1787, 2664, 3911, 5230].forEach((hz, i) => { const o = osc(); add(t, 1.5, (g * 0.2) / (1 + i * 0.45), (x) => o(hz * z * (1 + 0.0012 * Math.sin(x * 40))) * Math.exp(-x * (3.4 + i * 1.6)), i % 2 ? 0.3 : -0.3); }); const f = lp(); add(t, 0.05, g * 0.6, (x, p) => (rnd() - f(rnd(), 0.4)) * (1 - p) ** 2); },
     suru: (t, g) => { const o = osc(tri), q = osc(tri), f = lp(); add(t, 0.9, g * 0.3, (x, p) => { const w = 0.55 + 0.45 * Math.sin(x * 210); return (o(1900 + 500 * p) * 0.25 + q(2870 + 640 * p) * 0.18 + (rnd() - f(rnd(), 0.35)) * 0.3) * w * bell(p); }); }, // blades grinding
     davul3: (t, g) => { [0, 0.16, 0.32].forEach((q, i) => thump(t + q, g * [0.55, 0.65, 1][i], [70, 66, 52][i])); },
+    adim: (t, g) => { thump(t, g, 38); const f = lp(); add(t, 0.22, g * 0.5, (x, p) => f(rnd(), 0.12) * (1 - p) ** 3); }, // heavy footstep
+    devril: (t, g) => { for (let i = 0; i < 16; i++) { const q = t + i * 0.055 + 0.05 * Math.abs(rnd()), o = osc(tri), z = 180 + 900 * Math.abs(rnd()), f = lp(); add(q, 0.12, g * 0.22 * (1 - i / 20), (x, p) => (o(z) * 0.5 + f(rnd(), 0.4)) * (1 - p) ** 3, rnd() * 0.7); } }, // a shelf comes down
     ufo: (t, g) => { const a = osc(), b = osc(tri); add(t, 2, g * 0.26, (x, p) => (a(330 + 120 * Math.sin(x * 13)) + 0.5 * b(166 + 60 * Math.sin(x * 13))) * bell(p) ** 0.6); },
   };
   shots.forEach((s, k) => (cues[k] || []).forEach(([u, n, g, z, abs]) => FX[n](s.from + (abs ? Math.min(u, s.to - s.from - 0.2) : u * (s.to - s.from)), g, z || undefined))); // abs: u is seconds, not a share of the shot
