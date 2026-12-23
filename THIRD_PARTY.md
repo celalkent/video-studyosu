@@ -82,5 +82,6 @@ dosyasının kaynağını ve lisansını (ör. CC0, MIT ya da açık kullanım i
 | Microsoft Edge "sesli oku" (edge-tts) | Resmî API değildir; Microsoft'un hizmet koşulları geçerli olabilir. Ticari yayın için Azure AI Speech önerilir |
 | ElevenLabs | Ücretli. Ücretsiz planda ticari kullanım yok; yayında başlıkta "elevenlabs.io" veya "11.ai" atfı gerekir |
 | Azure AI Speech, Google Cloud TTS | Ücretli (aylık ücretsiz kotaları var) |
+| whisper.cpp ve Whisper large-v3-turbo modeli | MIT. `npm run whisper:setup` indirir; depoda dağıtılmaz |
 | Piper Türkçe ses modelleri | Program açık kaynak; **Türkçe modellerin çoğu yalnızca ticari olmayan kullanım** içindir. Modelin `MODEL_CARD` dosyasını okuyun |
 | NVIDIA build.nvidia.com | Senaryo modeli; NVIDIA'nın API kullanım koşulları geçerlidir |

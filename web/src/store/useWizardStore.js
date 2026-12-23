@@ -22,7 +22,8 @@ export const DEFAULTS = {
   autoLocations: false, // mekânlar otomatik onaylansın (ilk aday); kapalıysa her mekân elle onaylanır
   characterIds: [], // Mankenler kütüphanesinden en fazla 2 karakter (Görsel stil adımı); boşsa eski davranış
   format: 'dikey',
-  template: 'klasik', // anlatım şablonu: klasik (eski yol) ya da dosya (dosya belgeseli, src/templates.js)
+  template: 'klasik', // anlatım şablonu: klasik (eski yol) ya da dosya (dosya belgeseli, src/templates.js); vid-…: Videodan Üret analizi
+  templateName: null, // Videodan Üret analizinin adı (yalnız gösterim)
   engine: '2d',
   duration: 30,
   secondLine: false,
@@ -108,6 +109,8 @@ export const useWizardStore = create(
       applySeries: (settings) => set({ values: { ...DEFAULTS, ...settings, topic: get().values.topic, brief: get().values.brief }, maxStep: STEPS.length - 1 }),
       // A template fills every step; the user starts at the topic (to change it) and may jump anywhere.
       applyTemplate: (templateValues) => set({ values: { ...DEFAULTS, ...templateValues }, step: 0, maxStep: STEPS.length - 1, direction: 1, draftId: null }),
+      // Videodan Üret: tüm seçimler hazır gelir, kullanıcı özet adımında açılır ve istediği adıma dönebilir
+      applyReference: (values) => set({ values: { ...DEFAULTS, ...values }, step: STEPS.length - 1, maxStep: STEPS.length - 1, direction: 1, draftId: null }),
 
       rememberTopic: (topic) => {
         const t = topic.trim();

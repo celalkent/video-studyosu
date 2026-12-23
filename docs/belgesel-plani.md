@@ -100,10 +100,14 @@ Açılış, dosya arası geçiş ve kapanış sahneleri; sabit ses (ElevenLabs),
 Mevcut Blender yolunda tema paketine uygun ışık ve set (banka içi, gece sokağı, gözlemevi, kütüphane...);
 her videoda yalnız 3-6 önemli an, 3-6 sn; önbelleklenir. Gerisi 2B.
 
-## Aşama 8: Başka referanslardan format çıkarma — sonra
+## Aşama 8: Başka referanslardan format çıkarma — BİTTİ (2026-12-23)
 
-Yeni bir referans video yüklenince: kare örnekleme + kesme ölçümü (bu incelemede kullanılan yöntem) ve Claude ile
-yapı/grafik dili çıkarımı → yeni format profili taslağı; kullanıcı onaylar.
+"Videodan Üret" ekranı (`src/referenceVideo.js`, `scripts/reference_analyze.py`, `src/transcribe.js`):
+- Ölçüm (kesimler, açılış temposu, ses, duraklar) + yerel konuşma tanıma + Claude Code ile kare/metin yorumu.
+- Çıktı: izleyiciyi tutan nedenler raporu, senarist şablonu (`vid-…`, `data/references/`) ve stil profili.
+- Şablona iki yeni alan: `retention` (uygulanacak teknikler) ve `avoid` (referansa özgü, yasak ögeler).
+- Kopya denetimi: `src/originality.js` (6 kelimelik birebir örtüşme → yeniden yazım → yine varsa üretim durur).
+- 2B/3B motor referansın türüne göre seçili gelir.
 
 ---
 

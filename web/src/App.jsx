@@ -14,6 +14,7 @@ import { TemplatesPage } from './pages/TemplatesPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { VideoWorkspace } from './features/video/VideoWorkspace';
 import { StyleStudioPage } from './pages/StyleStudioPage';
+import { ReferencePage } from './pages/ReferencePage';
 import { VoiceStudioPage } from './pages/VoiceStudioPage';
 import { MediaLibraryPage } from './pages/MediaLibraryPage';
 import { CharactersPage } from './pages/CharactersPage';
@@ -32,6 +33,7 @@ function Page() {
     case 'characters': return <CharactersPage />;
     case 'batches': return <BatchesPage />;
     case 'analytics': return <AnalyticsPage />;
+    case 'reference': return <ReferencePage key={route.id || 'list'} id={route.id} />;
     case 'styles': return <StyleStudioPage />;
     case 'voices': return <VoiceStudioPage />;
     case 'settings': return <SettingsPage />;

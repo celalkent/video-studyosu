@@ -328,6 +328,7 @@
   "nav": {
     "home": "Ana Sayfa",
     "videos": "Projeler",
+    "reference": "Videodan Üret",
     "templates": "Şablonlar",
     "assets": "Varlıklar",
     "analytics": "Analitik",
@@ -444,7 +445,8 @@
     "BATCH_RUNNING": "Süren toplu üretim silinemez; önce iptal edin.",
     "BATCH_FAILED": "Toplu üretim başlatılamadı.",
     "TOPIC_TOO_SHORT": "Bir konu çok kısa.",
-    "VERSION_PRUNED": "Bu sürümün video dosyası temizlendi."
+    "VERSION_PRUNED": "Bu sürümün video dosyası temizlendi.",
+    "REFERENCE_NOT_FOUND": "Seçilen video analizi bulunamadı. \"Videodan Üret\" ekranından yeniden seçin."
   },
   "validation": {
     "topicRequired": "Lütfen bir konu yazın.",
@@ -1429,7 +1431,8 @@
     "klasik": "Klasik eğitici",
     "klasikHint": "Tek konulu, akıcı eğitici anlatım.",
     "dosya": "Dosya belgeseli",
-    "dosyaHint": "Numaralı dosyalarla gizem belgeseli: kanca, sunucu, dosya dosya olaylar, ortak ders ve soru."
+    "dosyaHint": "Numaralı dosyalarla gizem belgeseli: kanca, sunucu, dosya dosya olaylar, ortak ders ve soru.",
+    "referenceHint": "Yüklediğiniz videonun izleyiciyi tutan formülü."
   },
   "adaptation": {
     "title": "Konuya uyarlama",
@@ -1443,5 +1446,74 @@
       "laboratuvar": "Laboratuvar (bilim)",
       "doga": "Doğa"
     }
+  },
+  "reference": {
+    "description": "Beğendiğiniz bir videoyu yükleyin. İzleyiciyi videoda tutan nedenleri bulalım, aynı tarzda ama tamamen yeni bir video üretelim.",
+    "notCopy": "Yalnızca tarz alınır: yüklediğiniz video ve kareleri analiz bitince silinir, konuşma metni saklanmaz. Yeni senaryo referanstan cümle taşırsa üretim durur.",
+    "library": "Analiz ettiğiniz videolar",
+    "empty": "Henüz analiz yok. Yukarıdan bir video yükleyin.",
+    "open": "Analizi aç",
+    "deleted": "Analiz silindi.",
+    "deleteAria": "{name} analizini sil",
+    "deleteTitle": "Analiz silinsin mi?",
+    "deleteText": "\"{name}\" analizi ve ondan çıkarılan stil profili silinecek. Üretilmiş videolarınız etkilenmez.",
+    "ready": "Analiz hazır.",
+    "cancelled": "Analiz iptal edildi.",
+    "lost": "Analiz yarıda kaldı (sunucu yeniden başlamış olabilir). Videoyu yeniden yükleyin.",
+    "dropHint": "mp4, mov veya webm · en fazla {mb} MB, {min} dakika",
+    "tooBig": "Dosya çok büyük. En fazla {n} MB yükleyebilirsiniz.",
+    "noSpeech": "Konuşma tanıma kurulu değil; analiz yalnız görüntüye dayanır ve kopya denetimi çalışmaz. Kurmak için: npm run whisper:setup",
+    "name": "Analizin adı",
+    "consent": "Bu videoyu incelemek için kullanma hakkım var. Karelerin ve konuşma metninin yorumlanmak üzere Claude'a gönderileceğini biliyorum.",
+    "start": "İzleyiciyi tutan nedenleri bul",
+    "stage": {
+      "upload": "Video yükleniyor",
+      "cuts": "Kurgu temposu ölçülüyor",
+      "colors": "Görüntü ve ses inceleniyor",
+      "speech": "Konuşma yazıya dökülüyor",
+      "insight": "İzleyiciyi tutan nedenler bulunuyor"
+    },
+    "progress": "Analiz durumu",
+    "canLeave": "Bu sayfadan ayrılabilirsiniz; analiz arka planda sürer.",
+    "stayHere": "Yükleme bitene kadar bu sayfada kalın.",
+    "back": "Tüm analizler",
+    "medium": {
+      "2b": "2B çizim",
+      "3b": "3B animasyon",
+      "canli": "Gerçek çekim"
+    },
+    "stat": {
+      "length": "Süre",
+      "shots": "Çekim sayısı",
+      "avgShot": "Ortalama çekim",
+      "opening": "İlk {n} saniye",
+      "cuts": "{n} kesim"
+    },
+    "retention": "İzleyiciyi videoda tutan nedenler",
+    "retentionDesc": "Kurgu ölçümü, konuşma ve karelerden çıkarılan yorumdur; gerçek izlenme verisi değildir.",
+    "hook": "Açılış kancası (ilk {n} sn)",
+    "why": "Neden tutuyor:",
+    "apply": "Yeni videoda:",
+    "strength": {
+      "yuksek": "Güçlü",
+      "orta": "Orta",
+      "dusuk": "Zayıf"
+    },
+    "structure": "Videonun yapısı",
+    "repeats": "yineleniyor",
+    "sound": "Ses:",
+    "weak": "İzleyicinin kopabileceği anlar",
+    "weakDesc": "Yeni videoda bunlardan kaçınılır.",
+    "timelineAria": "Zaman çizgisi: {cuts} kesim, {n} tutma tekniği",
+    "timelineLegend": "Çizgiler: kesimler · Noktalar: izleyiciyi tutan anlar",
+    "produce": "Bu tarzda yeni video",
+    "produceDesc": "Formül aynı, içerik tamamen yeni.",
+    "topic": "Yeni videonun konusu",
+    "topicPlaceholder": "Kendi konunuzu yazın ya da aşağıdan seçin",
+    "ideas": "Bu formüle uygun konular",
+    "liveNote": "Referans gerçek çekim. Sistem çizim ve 3B ürettiği için tarz animasyona uyarlanır.",
+    "go": "Videoyu hazırla",
+    "copyOn": "Kopya denetimi açık: referansla birebir örtüşen cümle kabul edilmez.",
+    "copyOff": "Kopya denetimi yapılamıyor: bu videonun konuşma metni çözümlenemedi."
   }
 }

@@ -78,9 +78,11 @@ const TR_MARGIN = 0.9;
 function targetWords(duration, language = 'tr', pace = ttsPace()) {
   return langOf(language) === 'en' ? null : Math.round(duration * TR_WPS * TR_MARGIN * pace);
 }
-function ttsPace() {
+// Hedef, videonun kendi sesine göre hesaplanır: createScript seçilen sağlayıcıyı bu bağlama koyar (yoksa .env'deki)
+const ttsContext = new (require('async_hooks').AsyncLocalStorage)();
+function ttsPace(provider = ttsContext.getStore()) {
   if (process.env.SCRIPT_TTS_PACE === 'off') return 1;
-  try { return require('../server/audio').paceFactor(); } catch { return 1; }
+  try { return require('../server/audio').paceFactor(provider || undefined); } catch { return 1; }
 }
 
 function normalizeAudience(a) {
@@ -875,7 +877,7 @@ const isClaudeModel = (m) => /^claude-/.test(String(m || ''));
 // devreye girer (fallbacks: "default"); yine reddedilirse hata fırlatılır ve zincir NVIDIA'ya geçer.
 // Claude Code ile yazım: `claude -p` (araçsız, oturum kaydetmeden, kullanıcının ayarları ve MCP sunucuları yüklenmeden).
 // Sistem istemi geçici dosyadan, kullanıcı mesajı standart girdiden verilir; yanıt JSON çıktısının "result" alanıdır.
-function claudeCodeChat(messages, { model = process.env.SCRIPT_WRITER_CLAUDE_CODE_MODEL || 'opus', timeoutMs = 300_000, effort = process.env.SCRIPT_WRITER_EFFORT || 'high' } = {}) {
+function claudeCodeChat(messages, { model = process.env.SCRIPT_WRITER_CLAUDE_CODE_MODEL || 'opus', timeoutMs = 300_000, effort = process.env.SCRIPT_WRITER_EFFORT || 'high', images = [], onChild } = {}) {
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
@@ -884,11 +886,14 @@ function claudeCodeChat(messages, { model = process.env.SCRIPT_WRITER_CLAUDE_COD
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'senarist-'));
   const sysFile = path.join(dir, 'system.txt');
   fs.writeFileSync(sysFile, system || 'Yalnızca istenen JSON çıktısını ver.', 'utf8');
-  const args = ['-p', '--output-format', 'json', '--model', model, '--tools', '', '--no-session-persistence', '--strict-mcp-config', '--setting-sources', '', '--system-prompt-file', sysFile, '--effort', effort];
+  // Görsel varsa mesaj "stream-json" biçiminde verilir (metin + base64 görseller); araçlar yine kapalıdır
+  const io = images.length ? ['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'] : ['--output-format', 'json'];
+  const args = ['-p', ...io, '--model', model, '--tools', '', '--no-session-persistence', '--strict-mcp-config', '--setting-sources', '', '--system-prompt-file', sysFile, '--effort', effort];
   return new Promise((resolve, reject) => {
     const env = { ...process.env };
     for (const k of ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN']) if (!env[k]) delete env[k]; // boş değer aboneliği gölgelemesin
     const child = require('child_process').spawn(process.env.CLAUDE_CODE_BIN || 'claude', args, { env, windowsHide: true });
+    onChild?.(child);
     let out = '';
     let err = '';
     const timer = setTimeout(() => { child.kill(); reject(new Error(`Claude Code ${Math.round(timeoutMs / 1000)} sn içinde yanıt vermedi`)); }, timeoutMs);
@@ -899,11 +904,17 @@ function claudeCodeChat(messages, { model = process.env.SCRIPT_WRITER_CLAUDE_COD
       clearTimeout(timer);
       fs.rmSync(dir, { recursive: true, force: true });
       let o;
-      try { o = JSON.parse(out); } catch { return reject(new Error(`Claude Code yanıtı okunamadı (çıkış ${code}): ${(err || out).slice(0, 200)}`)); }
+      try {
+        o = images.length ? out.trim().split('\n').map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((x) => x && x.type === 'result').pop() : JSON.parse(out);
+        if (!o) throw new Error('sonuç yok');
+      } catch { return reject(new Error(`Claude Code yanıtı okunamadı (çıkış ${code}): ${(err || out).slice(0, 200)}`)); }
       if (o.is_error || typeof o.result !== 'string' || !o.result.trim()) return reject(new Error(`Claude Code hatası: ${String(o.result || o.subtype || code).slice(0, 200)}`));
       resolve(o.result);
     });
-    child.stdin.end(user, 'utf8');
+    child.stdin.on('error', () => {}); // süreç erken kapanırsa asıl hata "close" olayında bildirilir
+    if (!images.length) return child.stdin.end(user, 'utf8');
+    const content = [{ type: 'text', text: user }, ...images.map((f) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: fs.readFileSync(f).toString('base64') } }))];
+    child.stdin.end(`${JSON.stringify({ type: 'user', message: { role: 'user', content } })}\n`, 'utf8');
   });
 }
 
@@ -1293,7 +1304,10 @@ async function repairSentences(script, { topic, duration, language = 'tr' }, opt
   return { script: { ...script, scenes }, sentenceCheck: report };
 }
 
-async function createScript(params, opts = {}) {
+function createScript(params, opts = {}) {
+  return ttsContext.run(params.ttsProvider || null, () => createCheckedScript(params, opts));
+}
+async function createCheckedScript(params, opts = {}) {
   const r = await createScriptDraft(params, opts);
   // Senaristin metni bilerek kısa vurgu cümleleri ve özne düşürme içerebilir: sezgisel cümle onarımı uygulanmaz
   if (r.story) return { ...r, sentenceCheck: SENTENCE.checkScenes(r.script.scenes, langOf(params.language)) };
@@ -1481,6 +1495,7 @@ const SHORTEN_PROMPT = (language) => [
   `Sen eğitici kısa videoların ${langName(language)} anlatım metnini kısaltan bir asistansın.`,
   'Seslendirme seçilen süreye sığmadı. Sana verilen sahnelerin metnini, anlamı ve akışı koruyarak, verilen kelime sınırına kısalt.',
   'Her metin tam ve akıcı cümle(ler) olsun, nokta/soru işareti/ünlemle bitsin. Yeni bilgi ekleme.',
+  'Telgraf dili YASAK: ekleri ve bağlaçları atıp kelimeleri virgülle yan yana dizme. Sınıra sığmıyorsa bir ayrıntıyı tümüyle çıkar, kalan cümle yüksek sesle okunduğunda doğal kalsın.',
   'ANLAMI KORU: sahnenin anahtar kavramlarını (konu kelimesi, sahnenin nesnesi/konusu; "Anahtar kavramlar" satırında verilir) mutlaka metinde tut; yalnızca dolgu kelimelerini (zarflar, tekrarlar, giriş kalıpları) at. Anlamı boşaltan, konusunu kaybeden kısaltma kabul edilmez.',
   'Yanıtın yalnızca şu JSON olsun: {"scenes": [{"index": <sahne numarası>, "narration": "kısaltılmış metin"}]}',
 ].join('\n');
@@ -1561,6 +1576,6 @@ module.exports = {
   AUDIENCES, DEFAULT_AUDIENCE, DURATIONS, LANGUAGES, STYLES, MOTIONS, POSES, WORDS_PER_SEC, MIN_SCENE, MAX_SCENE,
   normalizeAudience, sceneCountFor, buildSystemPrompt, buildReviseMessages, validateScript, validatePlan,
   extractJson, fitDurations, isFullSentence, wordCount, applyRevision, createScript, reviseScript, changedScenes, REVISE_ATTEMPTS,
-  storyboardScript, suggestScene, suggestTopics, shortenNarration, targetWords,
+  storyboardScript, suggestScene, suggestTopics, shortenNarration, targetWords, ttsPace,
   buildNarration, nvidiaChat, writerChat, writerEnabled, writerModel, writeStory, validateStory, writerPrompt, NARRATOR, dialogueSceneCount, EMOTIONS, normEmotion, writerModels, claudeChat, claudeAvailable, claudeCodeChat, claudeCodeAvailable, proofStory, proofMessages, reviseLocation, requestJson, locationIdsOf: (script) => LOC.distinctLocations((script && script.scenes) || []), normalizeDesign, expandTopic, briefText, validateBrief,
 };

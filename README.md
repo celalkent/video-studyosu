@@ -104,6 +104,8 @@ Diğer bütün satırlar **boş bırakılabilir**; boş satır, aşağıdaki tab
 | `STYLE_LINK_HOSTS` | `youtube.com,youtu.be,instagram.com` | Link eklemede izin verilen alan adları |
 | `INSTAGRAM_OEMBED_TOKEN` | — | Instagram başlık bilgisi için (isteğe bağlı) |
 | `STYLE_MAX_MB` | `200` | Stil Stüdyosu yükleme sınırı |
+| `REFERENCE_MAX_MB` | `500` | Videodan Üret yükleme sınırı |
+| `WHISPER_BIN`, `WHISPER_MODEL` | `tools/whisper-bin`, `models/whisper` | Konuşma tanıma programı ve modeli |
 | `STYLE_PROFILES_DIR` | `style_profiles/` | Stil profilleri klasörü |
 | `FFMPEG_PATH`, `FFPROBE_PATH` | Remotion'ınki | Tam ffmpeg kuruluysa yolları |
 | `REVISION_LIMIT` | `10` | Video başına en fazla değişiklik isteği |
@@ -361,6 +363,17 @@ Videoya etkisi:
 - **Zemin ve parlaklık:** en alt katman `palette_base` rengidir; mekân SVG'si üstüne çizilir (SVG'nin rengi değiştirilmez). Katman sırası: zemin → mekân → ton katmanı → vinyet → grain → altyazı. Render öncesi 3 kare küçük boyutta çizilip ölçülür; ton katmanı (zemin rengine doğru karışım) kare ortalama parlaklığını `lum_mean` ± 0,02 hedefine getirir (yalnızca karartır).
 - **Görünüm:** `palette` tasarım planına, `texture` doku efektlerine, `style` + `cutting` senaryo talimatına gider.
 - **Mekân sayısı:** en az mekân süreye göre: 15 sn → 2, 30 → 3, 45 → 4, 60 → 5 (en fazla 5). Yapay zekâ az verirse mekânlar en fazla 3 kez yeniden istenir; yine eksikse kod, mevcut mekânların çeşitlemelerini sahnelere sırayla dağıtır (ardışık tekrar olmadan). Kullanılan mekân sayısı video kartında gösterilir.
+### Videodan Üret (izleyiciyi tutan nedenler + aynı tarzda yeni video)
+Menüdeki **Videodan Üret** ekranına beğendiğiniz bir videoyu yükleyin (mp4, mov, webm; en fazla 500 MB, 20 dakika). Panel izleyicinin videoda neden kaldığını bulur ve aynı formülle, tamamen farklı içerikte yeni bir video hazırlar.
+
+1. **Analiz:** çekim değişimleri, açılış temposu, ses ve duraklar ölçülür; konuşma bilgisayarınızda yazıya dökülür (Whisper, ücretsiz); kareler ve metin Claude Code aboneliğinizle yorumlanır.
+2. **Rapor:** açılış kancası, zaman damgalı tutma teknikleri (neden işe yarıyor, yeni videoda nasıl uygulanır), videonun yapısı ve izleyicinin kopabileceği anlar. Bu bir yorumdur; gerçek izlenme verisi değildir.
+3. **Üretim:** konu yazın ya da önerilenlerden seçin. Referans 3B ise Blender, 2B ya da gerçek çekim ise 2B motor seçili gelir (değiştirebilirsiniz). **Videoyu hazırla** sihirbazın özet adımını açar; gerisi her zamanki üretim yoludur.
+
+**Kopyalamaya karşı:** video ve kareler analiz bitince silinir, konuşma metni saklanmaz (yalnız 6 kelimelik parçaların özetleri). Referansa özgü başlık, olay ve kişiler senariste yasak olarak verilir. Yeni senaryoda referansla birebir örtüşen 6 kelimelik bir bölüm çıkarsa senaryo bir kez yeniden yazılır, yine çıkarsa video üretilmez.
+
+**Bir defalık kurulum:** `npm run whisper:setup` (model 574 MB; program NVIDIA ekran kartında 736 MB, yoksa 9 MB). Kurulmazsa analiz yalnız görüntüye dayanır ve kopya denetimi yapılamaz. 13 dakikalık bir videonun konuşması RTX 4050'de yaklaşık 30 saniyede çözülür; yalnız işlemciyle videonun kendi süresinden uzun sürebilir.
+
 ### Stil Stüdyosu (referans videodan stil profili)
 Kenar çubuğundaki **Stil Stüdyosu**, örnek bir videonun görsel tarzını, kurgu ritmini ve sesini **ölçer**. Sonuç, düzenleyebileceğiniz bir **stil profili** olur. Profili video üretirken "Stil" adımında seçebilirsiniz.
 

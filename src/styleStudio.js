@@ -122,6 +122,7 @@ function saveProfile(user, p) {
   fs.writeFileSync(tmp, JSON.stringify(p, null, 2));
   fs.renameSync(tmp, profilePath(user, p.id));
 }
+function deleteProfile(user, id) { if (ID_RE.test(String(id))) rm(profilePath(user, id)); }
 function listProfiles(user) {
   let files = [];
   try { files = fs.readdirSync(stylesDir(user)).filter((f) => /^[a-f0-9]{16}\.json$/.test(f)); } catch {}
@@ -188,6 +189,50 @@ function probe(file) {
 }
 
 const rm = (p) => { try { fs.rmSync(p, { recursive: true, force: true }); } catch {} };
+
+// Ham video gövdesini akışla diske yazar ve doğrular (Stil Stüdyosu ve Videodan Üret ortak kullanır).
+// Onay başlığı olmadan gövde okunmaz. Başarıda onDone({ id, file, ext, duration, hasAudio }) çağrılır.
+function receiveVideo(req, res, { dir, maxBytes, maxSeconds, tooLong }, err, onDone) {
+  if (req.get('x-consent') !== 'yes') return err(res, 400, 'Yüklemeden önce onay kutusunu işaretleyin.');
+  const ext = String(req.get('x-file-ext') || '').toLowerCase().replace(/^\./, '');
+  if (!EXT.includes(ext)) return err(res, 415, 'Desteklenmeyen dosya türü. Yalnızca mp4, mov ve webm kabul edilir.');
+  const tooBig = `Dosya çok büyük. En fazla ${maxBytes / 1048576} MB yükleyebilirsiniz.`;
+  if (Number(req.get('content-length')) > maxBytes) return err(res, 413, tooBig);
+  const id = newId();
+  const file = path.join(dir, `${id}.bin`);
+  const out = fs.createWriteStream(file);
+  let size = 0;
+  let failed = false;
+  const fail = (status, msg) => {
+    if (failed) return;
+    failed = true;
+    out.destroy();
+    rm(file);
+    if (!res.headersSent) err(res, status, msg);
+    req.resume();
+  };
+  req.on('data', (chunk) => {
+    size += chunk.length;
+    if (size > maxBytes) fail(413, tooBig);
+  });
+  req.on('aborted', () => fail(400, 'Yükleme yarıda kesildi.'));
+  req.pipe(out);
+  out.on('error', () => fail(500, 'Dosya kaydedilemedi.'));
+  out.on('finish', async () => {
+    if (failed) return;
+    if (!size) return fail(400, 'Dosya boş.');
+    const head = Buffer.alloc(16);
+    const fd = fs.openSync(file, 'r');
+    fs.readSync(fd, head, 0, 16, 0);
+    fs.closeSync(fd);
+    const kind = sniff(head);
+    if (!kind || !compatible(ext, kind)) return fail(415, 'Dosyanın içeriği uzantısıyla uyuşmuyor ya da desteklenmeyen bir biçimde. Yalnızca gerçek mp4, mov ve webm videoları kabul edilir.');
+    const info = await probe(file);
+    if (!info || !info.hasVideo || !(info.duration > 0)) return fail(422, 'Video okunamadı: dosya bozuk ya da desteklenmeyen bir kodlamada.');
+    if (info.duration > maxSeconds + 0.5) return fail(422, tooLong(Math.round(info.duration)));
+    onDone({ id, file, ext, duration: info.duration, hasAudio: info.hasAudio });
+  });
+}
 
 // --- Görsel model ------------------------------------------------------------------
 const VISION_PROMPT = [
@@ -303,45 +348,9 @@ function registerStyleRoutes(app, deps = {}) {
 
   // 1) Yükleme: ham gövde akışla diske yazılır. Onay başlığı olmadan gövde okunmaz.
   app.post('/api/styles/upload', (req, res) => {
-    if (req.get('x-consent') !== 'yes') return err(res, 400, 'Yüklemeden önce onay kutusunu işaretleyin.');
-    const ext = String(req.get('x-file-ext') || '').toLowerCase().replace(/^\./, '');
-    if (!EXT.includes(ext)) return err(res, 415, 'Desteklenmeyen dosya türü. Yalnızca mp4, mov ve webm kabul edilir.');
-    const declared = Number(req.get('content-length'));
-    if (declared > MAX_BYTES()) return err(res, 413, `Dosya çok büyük. En fazla ${MAX_BYTES() / 1048576} MB yükleyebilirsiniz.`);
-    const id = newId();
-    const file = path.join(uploadsDir(), `${id}.bin`);
-    const out = fs.createWriteStream(file);
-    let size = 0;
-    let failed = false;
-    const fail = (status, msg) => {
-      if (failed) return;
-      failed = true;
-      out.destroy();
-      rm(file);
-      if (!res.headersSent) err(res, status, msg);
-      req.resume();
-    };
-    req.on('data', (chunk) => {
-      size += chunk.length;
-      if (size > MAX_BYTES()) fail(413, `Dosya çok büyük. En fazla ${MAX_BYTES() / 1048576} MB yükleyebilirsiniz.`);
-    });
-    req.on('aborted', () => fail(400, 'Yükleme yarıda kesildi.'));
-    req.pipe(out);
-    out.on('error', () => fail(500, 'Dosya kaydedilemedi.'));
-    out.on('finish', async () => {
-      if (failed) return;
-      if (!size) return fail(400, 'Dosya boş.');
-      const head = Buffer.alloc(16);
-      const fd = fs.openSync(file, 'r');
-      fs.readSync(fd, head, 0, 16, 0);
-      fs.closeSync(fd);
-      const kind = sniff(head);
-      if (!kind || !compatible(ext, kind)) return fail(415, 'Dosyanın içeriği uzantısıyla uyuşmuyor ya da desteklenmeyen bir biçimde. Yalnızca gerçek mp4, mov ve webm videoları kabul edilir.');
-      const info = await probe(file);
-      if (!info || !info.hasVideo || !(info.duration > 0)) return fail(422, 'Video okunamadı: dosya bozuk ya da desteklenmeyen bir kodlamada.');
-      if (info.duration > MAX_SECONDS + 0.5) return fail(422, `Video çok uzun (${Math.round(info.duration)} sn). En fazla 3 dakikalık video yükleyebilirsiniz.`);
-      uploads.set(id, { user: req.session.user, file, ext, duration: info.duration, hasAudio: info.hasAudio, at: Date.now() });
-      res.json({ uploadId: id, duration: Math.round(info.duration * 10) / 10, hasAudio: info.hasAudio });
+    receiveVideo(req, res, { dir: uploadsDir(), maxBytes: MAX_BYTES(), maxSeconds: MAX_SECONDS, tooLong: (n) => `Video çok uzun (${n} sn). En fazla 3 dakikalık video yükleyebilirsiniz.` }, err, (up) => {
+      uploads.set(up.id, { user: req.session.user, file: up.file, ext: up.ext, duration: up.duration, hasAudio: up.hasAudio, at: Date.now() });
+      res.json({ uploadId: up.id, duration: Math.round(up.duration * 10) / 10, hasAudio: up.hasAudio });
     });
   });
 
@@ -553,4 +562,4 @@ function pick(o, keys) {
   return Object.fromEntries(keys.filter((k) => k in src).map((k) => [k, src[k]]));
 }
 
-module.exports = { registerStyleRoutes, loadProfile, promptSummary, designFromProfile, baseStyle, cleanText, checkLink, sniff, BUILTIN, EXCLUDED, uploadsDir, stylesDir, profilesRoot, MAX_BYTES, MAX_SECONDS };
+module.exports = { registerStyleRoutes, loadProfile, promptSummary, designFromProfile, baseStyle, saveProfile, deleteProfile, newId, tools, receiveVideo, cleanStyle, cleanTexture, cleanPalette, nullMetrics, cleanText, checkLink, sniff, BUILTIN, EXCLUDED, uploadsDir, stylesDir, profilesRoot, MAX_BYTES, MAX_SECONDS };

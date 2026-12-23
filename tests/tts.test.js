@@ -1,3 +1,5 @@
+// Hedef kelime sayısı sınanır: sağlayıcının tempo çarpanı bu dosyada kapalıdır
+process.env.SCRIPT_TTS_PACE = 'off';
 // TTS abstraction tests (offline: no network, no real edge-tts call).
 // Network tests live in tests/live/ and run with "npm run test:live".
 const test = require('node:test');

@@ -1,3 +1,5 @@
+// Hedef kelime sayısı sınanır: sağlayıcının tempo çarpanı bu dosyada kapalıdır
+process.env.SCRIPT_TTS_PACE = 'off';
 // Senarist (1. aşama): hikâye güçlü modelde yazılır, 2. aşama metni değiştiremez; senarist düşerse eski yol çalışır.
 const test = require('node:test');
 const assert = require('node:assert');

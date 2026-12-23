@@ -328,6 +328,7 @@
   "nav": {
     "home": "Home",
     "videos": "Projects",
+    "reference": "Create from Video",
     "templates": "Templates",
     "assets": "Assets",
     "analytics": "Analytics",
@@ -444,7 +445,8 @@
     "BATCH_RUNNING": "A running batch cannot be removed; cancel it first.",
     "BATCH_FAILED": "The batch could not be started.",
     "TOPIC_TOO_SHORT": "A topic is too short.",
-    "VERSION_PRUNED": "This version's video file was cleaned up."
+    "VERSION_PRUNED": "This version's video file was cleaned up.",
+    "REFERENCE_NOT_FOUND": "The selected video analysis was not found. Pick it again in \"Create from Video\"."
   },
   "validation": {
     "topicRequired": "Please enter a topic.",
@@ -1429,7 +1431,8 @@
     "klasik": "Classic explainer",
     "klasikHint": "A single-topic, flowing educational narration.",
     "dosya": "Case-file documentary",
-    "dosyaHint": "A mystery documentary told in numbered case files: hook, host, case by case, a shared lesson and a question."
+    "dosyaHint": "A mystery documentary told in numbered case files: hook, host, case by case, a shared lesson and a question.",
+    "referenceHint": "The retention formula of the video you uploaded."
   },
   "adaptation": {
     "title": "Adapted to the topic",
@@ -1443,5 +1446,74 @@
       "laboratuvar": "Lab (science)",
       "doga": "Nature"
     }
+  },
+  "reference": {
+    "description": "Upload a video you like. We find what keeps viewers watching, then make a completely new video in the same style.",
+    "notCopy": "Only the style is used: your video and its frames are deleted after the analysis and the transcript is not stored. If the new script repeats sentences from the reference, production stops.",
+    "library": "Videos you analyzed",
+    "empty": "No analysis yet. Upload a video above.",
+    "open": "Open analysis",
+    "deleted": "Analysis deleted.",
+    "deleteAria": "Delete analysis {name}",
+    "deleteTitle": "Delete this analysis?",
+    "deleteText": "The analysis \"{name}\" and its style profile will be deleted. Videos you already made are not affected.",
+    "ready": "The analysis is ready.",
+    "cancelled": "Analysis cancelled.",
+    "lost": "The analysis was interrupted (the server may have restarted). Upload the video again.",
+    "dropHint": "mp4, mov or webm · up to {mb} MB, {min} minutes",
+    "tooBig": "The file is too large. The limit is {n} MB.",
+    "noSpeech": "Speech recognition is not installed; the analysis uses only the picture and the copy check is off. To install: npm run whisper:setup",
+    "name": "Analysis name",
+    "consent": "I have the right to use this video for analysis. I understand that frames and the transcript are sent to Claude for interpretation.",
+    "start": "Find what keeps viewers watching",
+    "stage": {
+      "upload": "Uploading video",
+      "cuts": "Measuring editing pace",
+      "colors": "Examining picture and sound",
+      "speech": "Transcribing speech",
+      "insight": "Finding what keeps viewers watching"
+    },
+    "progress": "Analysis status",
+    "canLeave": "You can leave this page; the analysis continues in the background.",
+    "stayHere": "Stay on this page until the upload finishes.",
+    "back": "All analyses",
+    "medium": {
+      "2b": "2D drawing",
+      "3b": "3D animation",
+      "canli": "Live action"
+    },
+    "stat": {
+      "length": "Length",
+      "shots": "Shots",
+      "avgShot": "Average shot",
+      "opening": "First {n} seconds",
+      "cuts": "{n} cuts"
+    },
+    "retention": "What keeps viewers watching",
+    "retentionDesc": "An interpretation of the editing, speech and frames; not real audience data.",
+    "hook": "Opening hook (first {n} s)",
+    "why": "Why it works:",
+    "apply": "In the new video:",
+    "strength": {
+      "yuksek": "Strong",
+      "orta": "Medium",
+      "dusuk": "Weak"
+    },
+    "structure": "Structure of the video",
+    "repeats": "repeats",
+    "sound": "Sound:",
+    "weak": "Moments where viewers may leave",
+    "weakDesc": "The new video avoids these.",
+    "timelineAria": "Timeline: {cuts} cuts, {n} retention techniques",
+    "timelineLegend": "Lines: cuts · Dots: moments that hold viewers",
+    "produce": "New video in this style",
+    "produceDesc": "Same formula, completely new content.",
+    "topic": "Topic of the new video",
+    "topicPlaceholder": "Write your own topic or pick one below",
+    "ideas": "Topics that suit this formula",
+    "liveNote": "The reference is live action. The studio makes drawings and 3D, so the style is adapted to animation.",
+    "go": "Prepare the video",
+    "copyOn": "Copy check is on: sentences matching the reference are rejected.",
+    "copyOff": "Copy check is not available: the speech in this video could not be transcribed."
   }
 }

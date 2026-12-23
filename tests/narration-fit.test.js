@@ -1,3 +1,5 @@
+// Hedef kelime sayısı sınanır: sağlayıcının tempo çarpanı bu dosyada kapalıdır
+process.env.SCRIPT_TTS_PACE = 'off';
 // Madde 3: seslendirme süresi. Ölçülen sapmaya göre: ≤%10 devam, %10-15 hız +%15'e kadar, sonra metin en fazla
 // 2 kez kısaltılır; yine sığmazsa iş durur, panelde "Metin kısaltılmalı, seçilen süre (15 sn) aşıldı" görünür.
 // Video üretilmez, seçilen süre değişmez. Ağ kullanmaz (sahte ses ve sahte yapay zekâ).
@@ -243,4 +245,24 @@ test('Kısaltma: bir turda sahne başına en fazla %30 kısaltma istenir (telgra
   await S.shortenNarration(sc, { duration: 15, targetWords: 20 }, { chat, log: quiet, maxAttempts: 1 }).catch(() => {});
   const budgets = [...prompt.matchAll(/en fazla (\d+) kelime/g)].map((m) => Number(m[1]));
   assert.ok(budgets.length === 3 && budgets.every((b) => b >= 14), budgets.join(','));
+});
+
+test('hedef kelime sayısı seçilen sese göre: yavaş okuyan Edge için daha az kelime istenir', async () => {
+  delete process.env.SCRIPT_TTS_PACE;
+  assert.ok(S.ttsPace('edge') < S.ttsPace('elevenlabs'));
+  assert.strictEqual(S.targetWords(60, 'tr', S.ttsPace('edge')), 108);
+  const seen = {};
+  for (const ttsProvider of ['edge', 'elevenlabs']) {
+    const writerChat = async (m) => { seen[ttsProvider] = JSON.stringify(m); throw new Error('dur'); };
+    await S.createScript({ topic: 'arılar', audience: 'Yetişkin', duration: 60, language: 'tr', ttsProvider }, { writerChat, chat: async () => { throw new Error('dur'); }, log: { warn() {}, log() {} } }).catch(() => {});
+  }
+  assert.ok(seen.edge && seen.elevenlabs && seen.edge !== seen.elevenlabs, 'senarist istemindeki hedef sağlayıcıya göre değişir');
+});
+
+test('Edge parçasının sonundaki uzun sessizlik kırpılır; kelime zamanı yoksa ya da kısa ise dokunulmaz', () => {
+  const { trimTail } = require('../src/audio');
+  const words = [{ text: 'görülmüyor', start: 2.587, end: 3.162 }];
+  assert.deepStrictEqual(trimTail({ file: 'a', seconds: 4.368, words }), { file: 'a', seconds: 3.512, cut: 3.512, words });
+  assert.deepStrictEqual(trimTail({ file: 'a', seconds: 3.6, words }), { file: 'a', seconds: 3.6, words });
+  assert.deepStrictEqual(trimTail({ file: 'a', seconds: 4, words: null }), { file: 'a', seconds: 4, words: null });
 });

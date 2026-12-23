@@ -22,9 +22,10 @@ function ffmpegPath() {
 
 // Joins audio files into one AAC file with no gap between them, except the given silence after each
 // (gaps[i] seconds after file i). Arguments are an array (no shell); paths come from the cache only.
-function joinAudio(files, gaps, outPath) {
+// seconds[i] (isteğe bağlı): i. dosyanın yalnız bu kadarı alınır (sondaki sessizlik kırpılır)
+function joinAudio(files, gaps, outPath, seconds = []) {
   const args = ['-v', 'error', '-y'];
-  for (const f of files) args.push('-i', f);
+  files.forEach((f, i) => args.push(...(seconds[i] ? ['-t', seconds[i].toFixed(3)] : []), '-i', f));
   const parts = files.map((_, i) => {
     const pad = gaps[i] > 0.0005 ? `,apad=pad_dur=${gaps[i].toFixed(3)}` : '';
     return `[${i}:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=mono${pad}[a${i}]`;

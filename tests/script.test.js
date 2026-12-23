@@ -1,3 +1,5 @@
+// Hedef kelime sayısı sınanır: sağlayıcının tempo çarpanı bu dosyada kapalıdır
+process.env.SCRIPT_TTS_PACE = 'off';
 const test = require('node:test');
 const { LOC } = require('./helpers/fixtures');
 const assert = require('node:assert');

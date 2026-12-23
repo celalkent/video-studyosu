@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Plus, House, FolderKanban, LayoutTemplate, Library, ChartColumn, Palette, AudioLines, Settings, Users, ListVideo,
-  PanelLeftClose, PanelLeftOpen, Clapperboard, LogOut, Loader2, Check,
+  PanelLeftClose, PanelLeftOpen, Clapperboard, LogOut, Loader2, Check, Magnet,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { useProjectsStore } from '../../store/useProjectsStore';
@@ -17,6 +17,7 @@ const navItem = (page, icon, extra = {}) => ({ page, icon, ...extra, get label()
 export const NAV = [
   navItem('home', House),
   navItem('videos', FolderKanban, { match: ['videos', 'drafts'] }),
+  navItem('reference', Magnet),
   navItem('templates', LayoutTemplate),
   navItem('assets', Library),
   navItem('characters', Users),

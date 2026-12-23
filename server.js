@@ -19,6 +19,8 @@ const { sceneCountForProfile } = require('./src/referenceProfiles');
 const { fitNarration } = require('./src/narrationFit');
 const effectsLib = require('./src/effects');
 const templatesLib = require('./src/templates');
+const refs = require('./src/referenceVideo');
+const { copiedRuns } = require('./src/originality');
 const { reviewNarration, preCheck } = require('./src/narrationReview');
 const LOC = require('./remotion/locations');
 const { toSrt, silentTimeline } = require('./remotion/timeline');
@@ -33,6 +35,12 @@ const revisionLimit = () => Math.max(1, Number(process.env.REVISION_LIMIT) || 10
 
 function createApp(deps = {}) {
   const chat = deps.chat || scriptLib.plannerChat; // testlerde sahte LLM verilebilir; yoksa NVIDIA (yanıt vermezse Claude Code)
+  // Süreye sığdırma metni yeniden yazmaktır: senaryoyu yazan model yapar. Küçük planlama modeli cümleleri telgraf diline
+  // çeviriyordu ("Sustu, selam, batmayı reddetti."); senarist yanıt vermezse yine ona dönülür
+  const rewriteChat = deps.chat || (async (messages) => {
+    if (!scriptLib.writerEnabled()) return chat(messages);
+    try { return await scriptLib.writerChat(messages); } catch { return chat(messages); }
+  });
   // Senarist (güçlü model, 1. aşama): testlerde yalnızca açıkça verilirse; gerçekte .env SCRIPT_WRITER=off ile kapanır
   const writerChatFor = () => (deps.writerChat !== undefined ? deps.writerChat : deps.chat ? null : scriptLib.writerEnabled() ? scriptLib.writerChat : null);
   const renderVideo = deps.renderVideo || render.renderVideo;
@@ -124,6 +132,8 @@ function createApp(deps = {}) {
 
   // Stil Stüdyosu uçları (/api/styles/*): yükleme, analiz, link bilgisi, profil kütüphanesi
   styles.registerStyleRoutes(app, { visionChat: deps.visionChat, fetch: deps.linkFetch });
+  // Videodan Üret (/api/references/*): izleyiciyi tutan nedenlerin analizi + aynı tarzda yeni video şablonu
+  refs.registerReferenceRoutes(app, { interpret: deps.interpretReference, transcribe: deps.transcribe });
   // Ayarlar > Yapay zekâ modeli (.env'e yazar, hemen geçerli olur)
   registerSettingsRoutes(app, { fetchImpl: deps.settingsFetch, envFile: deps.envFile });
   // Mankenler (/api/characters/*): karakter kütüphanesi (yükleme, kayıt, liste, silme)
@@ -372,10 +382,10 @@ function createApp(deps = {}) {
       // kısaltılır; yine sığmazsa iş durur. Seçilen süre hiçbir durumda değişmez.
       const fit = await fitNarration({
         script: rawScript, design, audience: project.audience, duration: project.duration, buildAudio,
-        targetWords: (d) => scriptLib.targetWords(d, design.language),
+        targetWords: (d) => scriptLib.targetWords(d, design.language, scriptLib.ttsPace(design.ttsProvider)),
         // Gerçek sağlayıcının hız sınırı (sahte ses verilen testlerde varsayılan sınır)
         maxRateBoost: deps.buildAudio ? undefined : require('./server/audio').maxRateBoost(design.ttsProvider || undefined) || undefined,
-        shorten: (s, o) => { checkCancel(job); return scriptLib.shortenNarration(s, { ...o, language: design.language, audience: project.audience, topic: project.topic }, { chat }); },
+        shorten: (s, o) => { checkCancel(job); return scriptLib.shortenNarration(s, { ...o, language: design.language, audience: project.audience, topic: project.topic }, { chat: rewriteChat }); },
         // Diyalog: seçilen mankenlerin sesi tarifinden seçilir (kadın/erkek/çocuk)
         audioOpts: { onStage: (s) => { if (!job.cancelRequested) job.status = s; }, describe: Object.fromEntries((project.characters || []).map((c) => [c.id, `${c.name || ''} ${c.description || ''}`.trim()])) },
       });
@@ -534,6 +544,12 @@ function createApp(deps = {}) {
     const custom = !profile.builtin || profile.reference === true;
     const sceneCount = profile.measured ? sceneCountForProfile(duration, profile.measured, { minScene: scriptLib.MIN_SCENE, maxScene: scriptLib.MAX_SCENE }) : undefined;
     const fromProfile = profile ? styles.designFromProfile(profile) : {};
+    // Referans videodan çıkarılan şablon: yalnız sahibi kullanabilir
+    let reference = null;
+    if (refs.ID_RE.test(String(body?.template))) {
+      reference = refs.loadReference(user, body.template);
+      if (!reference) return reply(400, { error: 'Seçilen video analizi bulunamadı. "Videodan Üret" ekranından yeniden seçin.', code: 'REFERENCE_NOT_FOUND' });
+    }
     // Tasarım seçenekleri panelden gelir; "Çocuk" kitlesinde sinematik stil, açıklama satırı ve arayüz detayları kapanır.
     const design = scriptLib.normalizeDesign(
       { ...(custom ? fromProfile : {}), style: profile ? fromProfile.style : body?.style, quality: body?.quality, language: body?.language, format: body?.format, secondLine: body?.secondLine === true, uiDetails: body?.uiDetails === true,
@@ -569,11 +585,23 @@ function createApp(deps = {}) {
       if (r.tooMany) return reply(400, { error: `En fazla ${LOC.MAX_WANTED_PROPS} mekân öğesi seçilebilir.`, code: 'PROPS_TOO_MANY' });
       wantedProps = r.ids;
     }
-    const project = { topic, brief: brief || undefined, audience, duration, design, styleProfile: { id: profile.id, name: profile.name, ...(sceneCount ? { sceneCount } : {}) }, ...(cast.length ? { characters: cast } : {}), ...(wantedProps.length ? { locationProps: wantedProps } : {}), ...(body?.autoApproveLocations === true ? { autoLocations: true } : {}), createdAt: new Date().toISOString(), versions: [] };
+    const project = { topic, brief: brief || undefined, audience, duration, design, styleProfile: { id: profile.id, name: profile.name, ...(sceneCount ? { sceneCount } : {}) }, ...(cast.length ? { characters: cast } : {}), ...(wantedProps.length ? { locationProps: wantedProps } : {}), ...(reference ? { reference: { id: reference.id, name: reference.name } } : {}), ...(body?.autoApproveLocations === true ? { autoLocations: true } : {}), createdAt: new Date().toISOString(), versions: [] };
     const job = newJob(user, projectId);
     const summary = custom ? styles.promptSummary(profile) : null;
     runJob(job, async () => {
-      const r = await scriptLib.createScript({ topic, brief, audience, duration, style: design.style, format: design.format, styleProfile: summary, language: design.language, dialogue: design.dialogue, template: design.template, sceneCount, characters: cast.length ? chars.promptCast(cast) : null, wantedProps: wantedProps.length ? wantedProps : null }, { chat, writerChat: writerChatFor(), log: console });
+      const write = (extra = '') => scriptLib.createScript({ topic, brief: [brief, extra].filter(Boolean).join('\n') || brief, audience, duration, style: design.style, format: design.format, styleProfile: summary, language: design.language, ttsProvider: design.ttsProvider, dialogue: design.dialogue, template: design.template, sceneCount, characters: cast.length ? chars.promptCast(cast) : null, wantedProps: wantedProps.length ? wantedProps : null }, { chat, writerChat: writerChatFor(), log: console });
+      let r = await write();
+      // Kopya denetimi: referansın konuşmasıyla 6+ kelime birebir örtüşen metin kabul edilmez; bir kez yeniden yazılır
+      if (reference) {
+        const copied = () => copiedRuns(r.script.scenes.map((s) => s.text), reference.fingerprint);
+        let runs = copied();
+        if (runs.length) {
+          console.warn(`[videodan üret] ${runs.length} bölüm referansla örtüştü, senaryo yeniden yazılıyor`);
+          r = await write(`ÖNEMLİ: şu ifadeleri ve anlattıkları olayları kullanma, bambaşka örnekler seç: ${runs.slice(0, 6).map((x) => `"${x.text}"`).join('; ')}`);
+          runs = copied();
+          if (runs.length) throw Object.assign(new Error('senaryo referansla örtüşüyor'), { userMessage: 'Yeni senaryo referans videodaki cümleleri tekrarladı, bu yüzden video üretilmedi. Referanstan farklı bir konu seçip tekrar deneyin.' });
+        }
+      }
       if (summary) r.script.plan = { ...r.script.plan, palette: summary.palette.slice(0, 5) }; // tasarım planı profilin paletinden
       return r;
     }, project);

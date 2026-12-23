@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { motion } from 'motion/react';
-import { Smartphone, Monitor, Square, BookOpen, FolderOpen } from 'lucide-react';
+import { Smartphone, Monitor, Square, BookOpen, FolderOpen, Magnet } from 'lucide-react';
 import { FORMATS } from '../../lib/options';
 import { OptionGroup } from '../../components/ui/Form';
 import { StepHeader } from './StepHeader';
@@ -11,6 +12,8 @@ const TEMPLATE_ICONS = { klasik: BookOpen, dosya: FolderOpen };
 
 export function FormatSelector({ values, update }) {
   const t = useT();
+  // Videodan Üret'ten gelindiyse o analizin şablonu da seçenektir; başka şablon seçilince geri dönülebilsin diye hatırlanır
+  const [reference] = useState(() => (String(values.template).startsWith('vid-') ? { id: values.template, name: values.templateName || values.template } : null));
   const style = values.style === 'sinematik' ? 'sinematik' : 'sade';
   return (
     <div className="space-y-8">
@@ -52,9 +55,10 @@ export function FormatSelector({ values, update }) {
           value={values.template || 'klasik'}
           onChange={(template) => update({ template })}
           columns="grid-cols-1 sm:grid-cols-2"
-          options={['klasik', 'dosya'].map((value) => ({ value, label: t(`templateStep.${value}`), hint: t(`templateStep.${value}Hint`) }))}
+          options={[...['klasik', 'dosya'].map((value) => ({ value, label: t(`templateStep.${value}`), hint: t(`templateStep.${value}Hint`) })),
+            ...(reference ? [{ value: reference.id, label: reference.name, hint: t('templateStep.referenceHint') }] : [])]}
           renderOption={(o) => {
-            const Icon = TEMPLATE_ICONS[o.value];
+            const Icon = TEMPLATE_ICONS[o.value] || Magnet;
             return (
               <div className="p-5">
                 <div className="flex items-center gap-2 font-semibold text-ink"><Icon className="size-4 text-brand-600" aria-hidden />{o.label}</div>

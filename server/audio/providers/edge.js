@@ -122,6 +122,9 @@ module.exports = {
   label: 'Edge (ücretsiz)',
   ext: 'mp3',
   paid: false,
+  // Cümle içinde ~2,6 kelime/sn okur ama cümleler arasında ~1,1 sn susar (planlama hedefi 2,5): fazla yazılan metin
+  // sonradan kısaltılıp telgraf diline dönüyordu
+  paceFactor: 0.8,
   // Only two Turkish Edge voices exist (verified with "edge-tts --list-voices"): Emel (female), Ahmet (male)
   defaults: { VOICE_CHILD: 'tr-TR-EmelNeural', VOICE_TEEN: 'tr-TR-AhmetNeural', VOICE_ADULT: 'tr-TR-AhmetNeural', VOICE_ALL: 'tr-TR-EmelNeural', VOICE_FEMALE: 'tr-TR-EmelNeural', VOICE_MALE: 'tr-TR-AhmetNeural' },
   // English (design.language = "en"): Ana (child), Andrew (young male), Guy (male), Jenny (female)

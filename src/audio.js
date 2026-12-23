@@ -157,18 +157,28 @@ const SFX_FAILED_WARNING = 'Bazı efektler eklenemedi, video bu sahnelerde sessi
 // --- Tek parça anlatım ----------------------------------------------------------------
 // Sahne parçaları önbellekten gelir (değişmeyen sahne yeniden seslendirilmez), sonra aralarında boşluk
 // olmadan tek dosyada birleştirilir. Birleşik dosya da önbellektedir (girdi dosyaları + boşluklar özeti).
-function joinNarration(files, gaps) {
-  const key = crypto.createHash('sha256').update(JSON.stringify({ files: files.map((f) => path.basename(f)), gaps: gaps.map((g) => g.toFixed(3)) })).digest('hex').slice(0, 40);
+function joinNarration(files, gaps, seconds = []) {
+  const cuts = seconds.some(Boolean) ? { cuts: seconds.map((x) => (x ? x.toFixed(3) : 0)) } : {};
+  const key = crypto.createHash('sha256').update(JSON.stringify({ files: files.map((f) => path.basename(f)), gaps: gaps.map((g) => g.toFixed(3)), ...cuts })).digest('hex').slice(0, 40);
   const out = path.join(tts.cacheDir(), `narration-${key}.m4a`);
   if (fs.existsSync(out) && fs.statSync(out).size > 0) return out;
   const tmp = `${out}.${process.pid}.tmp.m4a`;
   try {
-    joinAudio(files, gaps, tmp);
+    joinAudio(files, gaps, tmp, seconds);
     fs.renameSync(tmp, out);
   } finally {
     fs.rmSync(tmp, { force: true });
   }
   return out;
+}
+
+// Edge her parçanın sonuna ~1,2 sn sessizlik koyar: 12 sahnede ~10 sn boşa gider, metin gereksiz yere kısaltılırdı.
+// Son kelimeden sonra kısa bir nefes payı bırakılır; kelime zamanı vermeyen sağlayıcıda dokunulmaz.
+const TAIL_KEEP_SEC = 0.35;
+function trimTail(p) {
+  const last = p.words && p.words.length ? Number(p.words[p.words.length - 1].end) : NaN;
+  const cut = Math.round((last + TAIL_KEEP_SEC) * 1000) / 1000;
+  return last > 0 && cut < p.seconds - 0.2 ? { ...p, seconds: cut, cut } : p;
 }
 
 const TIMELINE_OPTS = { fps: 30, lead: CFG.LEAD_SEC, tail: CFG.TAIL_SEC, maxSpeedup: CFG.MAX_SPEEDUP, maxDeviation: CFG.MAX_DEVIATION };
@@ -220,9 +230,10 @@ async function buildAudio(script, design, audience, duration, { log = console, p
   let timing;
   let narration = null;
   if (parts) {
+    parts = parts.map(trimTail);
     timing = buildTimeline(script.scenes.map((s, i) => ({ text: cleanForSpeech(s.text, language), seconds: parts[i].seconds, words: parts[i].words })), duration, TIMELINE_OPTS);
     try {
-      const file = joinNarration(parts.map((p) => p.file), timing.scenes.map((s) => s.gapAfter));
+      const file = joinNarration(parts.map((p) => p.file), timing.scenes.map((s) => s.gapAfter), parts.map((p) => p.cut));
       narration = { file, seconds: Math.round(mediaDuration(file) * 100) / 100 };
       // loudness envelope for the speakers' mouths (once per narration; without it the mouths follow the text)
       try { narration.rms = loudnessEnvelope(file); } catch (e) { log.warn?.(`[ses] ses genliği ölçülemedi: ${e.message}`); }
@@ -374,4 +385,4 @@ async function status() {
 }
 
 module.exports = {
-  speakerVoices, voiceKey, status, isCached, parseAudioRequest, providerName, getProvider, voiceFor, cleanForSpeech, narrate, ensureSfxDir, listSfx, sfxFile, availableSfxTags, SFX_FAILED_WARNING, joinNarration, buildAudio, audioProps, mediaDuration, AUDIENCE_VOICE, TIMELINE_OPTS };
+  speakerVoices, voiceKey, status, isCached, parseAudioRequest, providerName, getProvider, voiceFor, cleanForSpeech, narrate, ensureSfxDir, listSfx, sfxFile, availableSfxTags, SFX_FAILED_WARNING, joinNarration, trimTail, buildAudio, audioProps, mediaDuration, AUDIENCE_VOICE, TIMELINE_OPTS };

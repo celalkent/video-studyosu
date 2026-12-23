@@ -24,12 +24,14 @@ web/dist/
 
 # Piper (npm run piper:setup indirir): program ve ses modelleri büyük dosyalardır
 tools/piper-bin/
+tools/whisper-bin/
 models/
 # Local secrets written by `elevenlabs onboard`
 /.env
 
 # Yerel dosyalar
 /video_v1*.mp4
+/*.mp4
 .claude/settings.local.json
 __pycache__/
 *.pyc
