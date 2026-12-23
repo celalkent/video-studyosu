@@ -5,15 +5,17 @@ const { hash } = require('./raster');
 
 const SR = 44100, N = Math.round((TOTAL / FPS) * SR), at = Object.fromEntries(SHOTS.map(([n, f]) => [n, f / FPS]));
 const TAU = Math.PI * 2;
+const MUSIC = 0.62, EFFECTS = 0.8; // balance of the two buses
 
 function mixAudio() {
-  const L = new Float32Array(N), Rr = new Float32Array(N);
+  const L = new Float32Array(N), Rr = new Float32Array(N), mL = new Float32Array(N), mR = new Float32Array(N);
+  let bus = [L, Rr]; // effects first, then the music bus
   let seed = 7;
   const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return (seed >>> 0) / 2147483648 - 1; };
   // fn(t, p): t seconds from the start, p 0..1; pan -1..1
   const add = (start, dur, gain, fn, pan = 0) => {
     const s = Math.round(start * SR), n = Math.round(dur * SR);
-    for (let i = 0; i < n && s + i < N; i++) { if (s + i < 0) continue; const v = fn(i / SR, i / n) * gain * Math.min(1, i / 90, (n - i) / 200); L[s + i] += v * (1 - Math.max(0, pan)); Rr[s + i] += v * (1 + Math.min(0, pan)); }
+    for (let i = 0; i < n && s + i < N; i++) { if (s + i < 0) continue; const v = fn(i / SR, i / n) * gain * Math.min(1, i / 90, (n - i) / 200); bus[0][s + i] += v * (1 - Math.max(0, pan)); bus[1][s + i] += v * (1 + Math.min(0, pan)); }
   };
   const sweep = (f0, f1, shape = Math.sin) => { let ph = 0; return (p) => { ph += (TAU * f0 * (f1 / f0) ** p) / SR; return shape(ph); }; };
   const square = (x) => (Math.sin(x) > 0 ? 1 : -1) * 0.5, tri = (x) => Math.asin(Math.sin(x)) * 0.6366;
@@ -59,17 +61,56 @@ function mixAudio() {
   [523, 659, 784, 1047].forEach((n, i) => beep(at.healed + i * 0.1, n, i === 3 ? 0.8 : 0.16, 0.2)); beep(at.healed + 0.3, 523, 0.8, 0.12, tri);
   rewind(at.loop, (TOTAL / FPS) - at.loop);
 
-  // Music bed: minor while broken, major once the plaster is on
-  const midi = (n) => 440 * 2 ** ((n - 69) / 12), step = 0.15;
-  const minor = [[45, 60, 64, 69], [41, 60, 65, 69], [38, 57, 62, 65], [40, 59, 64, 68]], major = [[48, 64, 67, 72], [43, 62, 67, 71], [45, 60, 64, 69], [41, 60, 65, 69]];
-  for (let i = 0; ; i++) {
-    const t = at.xray + i * step; if (t > at.loop - 0.1) break;
-    const heals = t >= at.cast, c = (heals ? major : minor)[(i >> 3) % 4], g = heals ? 0.17 : 0.12;
-    beep(t, midi(c[1 + (i % 3)] + (i % 8 === 7 ? 12 : 0)), step * 1.5, g);
-    if (i % 4 === 0) beep(t, midi(c[0]), step * 3.4, 0.4, tri);
-    if (heals && i % 4 === 2) add(t, 0.05, 0.1, (x) => rnd() * Math.exp(-x * 90));
+  // Music: 12 bars of 2.5 s fill the 30 s exactly, so the video loops without a seam.
+  // Bars 0-3 tense minor (fall, break), 4-5 half time (X-ray, setting), 6-11 bright major (plaster at 15 s = bar 6).
+  bus = [mL, mR];
+  const midi = (n) => 440 * 2 ** ((n - 69) / 12), BAR = 2.5, S = BAR / 16;
+  const pulse = (duty) => (x) => ((x / TAU) % 1 < duty ? 0.5 : -0.5);
+  const note = (t, n, d, g, { duty = 0.25, cut = 0.35, pan = 0, vib = 0, decay = 2.2 } = {}) => {
+    const w = pulse(duty), f = lp(cut), hz = midi(n);
+    const voice = (x) => f(w(TAU * hz * x + vib * Math.sin(x * 34) * Math.min(1, x * 5)) + 0.6 * w(TAU * hz * 1.004 * x)) * Math.exp((-x * decay) / d);
+    add(t, d, g, voice, pan);
+  };
+  const lead = (t, n, d, g) => { note(t, n, d, g, { duty: 0.5, cut: 0.3, vib: 0.5, decay: 1.3 }); note(t + S * 3, n, d, g * 0.32, { duty: 0.5, cut: 0.16, pan: 0.6, decay: 1.6 }); }; // with echo
+  const bass = (t, n, d, g) => { const f = lp(0.12), hz = midi(n); add(t, d, g, (x) => (tri(TAU * hz * x) + 0.5 * f(square(TAU * hz * x))) * Math.exp((-x * 1.4) / d)); };
+  const pad = (t, notes, d, g) => notes.forEach((n, i) => { const f = lp(0.05), hz = midi(n); add(t, d, g, (x, p) => f(square(TAU * hz * x) + square(TAU * hz * 1.006 * x)) * Math.min(1, x * 3, (1 - p) * 5), i - 1 ? (i - 1) * 0.5 : 0); });
+  const kick = (t, g = 0.75) => { const k = sweep(170, 42); add(t, 0.24, g, (x, p) => k(p ** 0.5) * Math.exp(-x * 13)); };
+  const snare = (t, g = 0.3) => { const f = lp(0.55); add(t, 0.17, g, (x) => f(rnd()) * Math.exp(-x * 22) + Math.sin(TAU * 190 * x) * 0.5 * Math.exp(-x * 30)); };
+  const hat = (t, g = 0.09, d = 0.045) => { let last = 0; add(t, d, g, (x) => { const v = rnd(), o = v - last; last = v; return o * Math.exp((-x * 4) / d); }, 0.25); };
+
+  const CH = [[45, 57, 60, 64], [45, 57, 60, 64], [41, 57, 60, 65], [40, 56, 59, 64], [45, 57, 60, 64], [43, 55, 59, 62],
+    [48, 60, 64, 67], [43, 59, 62, 67], [45, 60, 64, 69], [41, 60, 65, 69], [48, 60, 64, 67], [43, 59, 62, 67]];
+  // [step, note, length in steps]
+  const TUNE = {
+    1: [[0, 76, 3], [3, 75, 1], [4, 76, 4], [10, 72, 2], [12, 71, 4]], 3: [[0, 76, 2], [2, 77, 2], [4, 76, 2], [6, 74, 2], [8, 71, 8]],
+    4: [[0, 69, 8], [8, 72, 8]], 5: [[0, 71, 6], [6, 74, 2], [8, 79, 8]],
+    6: [[0, 79, 3], [3, 76, 3], [6, 79, 2], [8, 84, 6], [14, 83, 2]], 7: [[0, 83, 3], [3, 79, 3], [6, 81, 2], [8, 79, 4], [12, 74, 4]],
+    8: [[0, 76, 3], [3, 81, 3], [6, 83, 2], [8, 84, 4], [12, 88, 4]], 9: [[0, 86, 3], [3, 84, 3], [6, 81, 2], [8, 77, 4], [12, 81, 4]],
+    10: [[0, 79, 2], [2, 84, 2], [4, 88, 4], [8, 91, 6], [14, 88, 2]], 11: [[0, 86, 3], [3, 83, 3], [6, 79, 2], [8, 83, 2], [10, 79, 2], [12, 76, 4]],
+  };
+  CH.forEach((c, b) => {
+    const t0 = b * BAR, tense = b < 4, calm = b === 4 || b === 5;
+    pad(t0, c.slice(1), BAR, calm ? 0.2 : 0.13);
+    for (let i = 0; i < 16; i++) {
+      const t = t0 + i * S;
+      if (tense ? i % 2 === 0 : calm ? i % 8 === 0 : [0, 3, 6, 8, 11, 14].includes(i)) bass(t, c[0] - (tense ? 0 : i === 14 ? -12 : 0), S * (calm ? 7 : tense ? 1.7 : 2.4), 0.5);
+      const up = [1, 2, 3, 2][i % 4], oct = i % 8 > 3 ? 12 : 0;
+      if (!tense || i % 2) note(t, c[up] + 12 + (calm ? 0 : oct), S * 1.6, calm ? 0.11 : 0.09, { duty: 0.125, pan: i % 2 ? 0.5 : -0.5 });
+      if (calm ? i === 0 || i === 10 : tense ? i % 8 === 0 || i === 6 : i % 4 === 0) kick(t);
+      if (calm ? i === 8 : i % 8 === 4) snare(t);
+      if (!calm || i % 4 === 2) hat(t, i % 4 === 2 ? 0.14 : 0.07, i % 4 === 2 ? 0.08 : 0.04);
+    }
+    if (b === 5 || b === 11) [12, 13, 14, 15].forEach((i, k) => snare(t0 + i * S, 0.18 + k * 0.05)); // fill into the next part
+    (TUNE[b] || []).forEach(([i, n, d]) => lead(t0 + i * S, n, d * S * 1.05, calm ? 0.15 : 0.19));
+  });
+  // The music steps back while an effect is loud
+  let env = 0;
+  for (let i = 0; i < N; i++) {
+    env = Math.max(Math.abs(L[i]) + Math.abs(Rr[i]), env * 0.99985);
+    const g = MUSIC / (1 + 0.9 * Math.min(2, env));
+    L[i] = L[i] * EFFECTS + mL[i] * g; Rr[i] = Rr[i] * EFFECTS + mR[i] * g;
   }
-  return [L, Rr];
+  return [L, Rr, mL, mR];
 }
 
 // 16-bit stereo WAV, normalised to -1.5 dB with a soft knee
