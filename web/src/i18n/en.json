@@ -1535,16 +1535,18 @@
       "uzay": "Space"
     },
     "worldDesc": {
-      "anatomi": "Breaks, cuts, burns, stings: what happens inside an arm?",
+      "anatomi": "Heart, brain, eye, stomach, breaks and wounds: what happens inside the body?",
       "geometri": "Theorems and shapes, piece by piece",
       "tarih": "Buildings, walls, ships, digs",
       "uzay": "Planets, stars, black holes"
     },
     "idea": {
       "anatomi": [
-        "How does a broken bone heal inside a cast?",
-        "What happens under your skin when a bee stings?",
-        "How does a deep cut close?"
+        "What happens inside the heart during a heart attack?",
+        "How does the eye see?",
+        "Why doesn't the stomach digest itself?",
+        "How does coffee keep the brain awake?",
+        "How does a broken bone heal inside a cast?"
       ],
       "geometri": [
         "Why is the Pythagorean theorem true?",

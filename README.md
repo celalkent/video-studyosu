@@ -377,9 +377,10 @@ Menüdeki **Videodan Üret** ekranına beğendiğiniz bir videoyu yükleyin (mp4
 ### Piksel Stüdyo (piksel sanatıyla kısa videolar)
 Menüdeki **Piksel Stüdyo** ekranında bir dünya seçip (anatomi, geometri, tarih, uzay) konuyu yazın. Dikey, 30/45/60 saniyelik, dış sessiz, başa dönen bir video çıkar.
 
-- **Plan:** Claude (bilgisayardaki Claude Code aboneliği) konuyu hazır sahne tiplerinden bir hikâyeye çevirir. Konu eldeki çizimlerle anlatılamıyorsa (ör. anatomide göz ya da kalp) video üretilmez, nedeni yazılır.
+- **Plan:** Claude (bilgisayardaki Claude Code aboneliği) konuyu hazır sahne tiplerinden bir hikâyeye çevirir. Konu eldeki çizimlerle anlatılamıyorsa (ör. anatomide böbrek ya da diş) video üretilmez, nedeni yazılır.
 - **Çizim ve ses:** Tamamen koddur (`remotion/pixel/`): 180x320'lik kareler 6 kat büyütülür; müzik ve efektler videoya göre üretilir. Ücretli servis, stok görüntü ya da hazır ses kullanılmaz.
 - **İki dil:** Dil olarak "Türkçe + English" seçilirse aynı sahnelerle iki video çıkar; hazır bir videonun diğer dildeki sürümü de video sayfasından tek tıkla üretilir.
+- **Anatomi:** kalp (dış, kesit, elektrik/EKG, damar tıkanması), beyin (loblar, orta kesit, sinir hücresi, sinaps), göz (yakın plan, kesit ve ışık yolu, retina, görme merkezi), mide (dış, iç, duvar, sindirim yolu) ve kol. Çizimler `heart.js`, `brain.js`, `eye.js`, `stomach.js`; ortak doku aracı `flesh.js`.
 - **Düzeltme:** Video sayfasında başlık ve etiketler değiştirilip yeniden çizilebilir; bu adım yapay zekâ kullanmaz.
 - **Kontrol:** Bilgileri yapay zekâ yazar. Yayınlamadan önce tarih, sayı ve sağlık bilgilerini doğrulayın.
 - **Yeni sahne tipi eklemek:** `anatomy.js`, `geometry.js`, `history.js` ya da `space.js` içindeki `SCENES` listesine ekleyin (`d` açıklama, `p` parametreler, `hedef` ok noktaları, `cue` sesler, `draw` çizim). İstem ve testler listeyi kendiliğinden kullanır.

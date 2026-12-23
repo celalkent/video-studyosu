@@ -1535,16 +1535,18 @@
       "uzay": "Uzay"
     },
     "worldDesc": {
-      "anatomi": "Kırık, kesik, yanık, sokma: kolun içinde neler olur?",
+      "anatomi": "Kalp, beyin, göz, mide, kırık ve yara: bedenin içinde neler olur?",
       "geometri": "Teoremler ve şekiller, parça parça",
       "tarih": "Yapılar, surlar, gemiler, kazılar",
       "uzay": "Gezegenler, yıldızlar, kara delikler"
     },
     "idea": {
       "anatomi": [
-        "Kırık kemik alçının içinde nasıl kaynar?",
-        "Arı soktuğunda derinin altında neler olur?",
-        "Derin bir kesik nasıl kapanır?"
+        "Kalp krizinde kalbin içinde ne olur?",
+        "Göz nasıl görür?",
+        "Mide neden kendini sindirmez?",
+        "Kahve beyni nasıl uyanık tutar?",
+        "Kırık kemik alçının içinde nasıl kaynar?"
       ],
       "geometri": [
         "Pisagor teoremi neden doğru?",

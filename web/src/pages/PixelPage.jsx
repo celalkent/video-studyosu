@@ -126,7 +126,7 @@ function Creator({ seconds, onStart }) {
   const uiLang = useLang((s) => s.lang);
   const [v, setV] = useState({ dunya: 'anatomi', konu: '', sure: 30, dil: uiLang, muzik: true });
   const set = (patch) => setV((x) => ({ ...x, ...patch }));
-  const ideas = [0, 1, 2].map((i) => t(`pixel.idea.${v.dunya}.${i}`));
+  const ideas = (v.dunya === 'anatomi' ? [0, 1, 2, 3, 4] : [0, 1, 2]).map((i) => t(`pixel.idea.${v.dunya}.${i}`));
   const ok = v.konu.trim().length >= 3;
   return (
     <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ ...v, konu: v.konu.trim() }); }}>

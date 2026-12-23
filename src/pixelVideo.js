@@ -36,7 +36,7 @@ function list(user) {
 
 // --- sahne planı istemi --------------------------------------------------------------------------------
 const WORLD_RULES = {
-  anatomi: 'Beden dünyası bir KOL üzerinden anlatır: dıştan görünüş, doku kesiti, röntgen ve mikroskop. Göz, diş, kalp, mide gibi organların çizimi YOKTUR; konu bunlardan birini göstermeyi şart koşuyorsa uygunluk "yok" yaz. Tıbbi öneri verme, yaygın bilinen bilgiyi yaz.',
+  anatomi: 'Çizilebilen organlar: KALP ve damar (kalp_*, damar_tikanma), BEYİN ve sinir hücresi (beyin_*, noron, sinaps), GÖZ (goz_*), MİDE ve sindirim yolu (mide_*, sindirim), KOL: kırık, yara, mikroskop (diğer sahneler). Konunun organına ait sahneleri kullan; organı önce dıştan ya da çarpıcı anında göster, sonra kesite, en son mikroskop düzeyine in. Alakasız organ sahnesi koyma. Aynı kişinin gözü video boyunca aynı renkte kalsın (renk). Diş, kulak, akciğer, böbrek, deri dışı kemikler gibi çizimi olmayan bir organ şartsa uygunluk "yok" yaz. Sağ ve sol, organın sahibine göredir. Tıbbi öneri ve tedavi tavsiyesi verme, yaygın kabul gören bilgiyi yaz.',
   geometri: 'Her sahne bir ispat ya da ölçüm adımıdır. Aynı videoda en fazla iki farklı zemin kullan. Formüller ve sayılar doğru olmalı; ekranda gösterilen parametrelerle etiketteki sayı uyuşmalı (örneğin 3x3x3 küp için 27).',
   tarih: 'Yalnızca yaygın kabul gören tarihî bilgileri yaz; emin olmadığın sayı ve tarihi yazma, genel ifade kullan. Çizimler temsilîdir. Tarafları aşağılama, kan ve vahşet gösterme.',
   uzay: 'Yalnızca bilinen bilimsel bilgileri yaz; emin olmadığın sayıyı yazma. Çizimdeki uzaklıklar temsilîdir.',
@@ -84,7 +84,7 @@ async function planStory(req, { chat, onChild } = {}) {
 const LANG_NAME = { tr: 'Türkçe', en: 'İngilizce' };
 function translateMessages(story, dil) {
   const system = `Piksel kısa videoların ekran yazılarını ${LANG_NAME[story.dil]} dilinden ${LANG_NAME[dil]} diline çevirirsin. Kelime kelime değil, o dilde doğal ve çarpıcı yaz; anlam, sayılar ve bilgiler aynen kalsın.
-- baslik: en fazla 2 satır x 14 harf (tek kelime 14 harfi geçemez), tercihen 1-3 kelime. Baştaki ">" ve ">>" işaretleri kalsın.
+- baslik: en fazla 2 satır x 14 harf (tek kelime 14 harfi geçemez), tercihen 1-3 kelime. Baştaki ">" ve ">>" işaretleri kalsın. "> YAVAŞ" ağır çekim demektir: İngilizcesi "> SLOW MOTION".
 - etiket: [en fazla 24 harf, en fazla 26 harf]. Boşluklar da sayılır; sığmıyorsa anlamı bozmadan kısalt.
 - metin (varsa): formül ya da sayı, en fazla 14 karakter. ${dil === 'en' ? 'Ondalık ayırıcı nokta olsun (3.14).' : 'Ondalık ayırıcı virgül olsun (3,14).'}
 - Emoji, tırnak, noktalı virgül kullanma. Sahne sayısı ve sırası aynı kalsın.

@@ -1,4 +1,4 @@
-// World "anatomi": an arm from outside, its cut-away, the X-ray, and the view through a microscope. Contract as in space.js.
+// World "anatomi": organs live in heart.js, brain.js, eye.js and stomach.js; here an arm from outside, its cut-away, the X-ray, and the view through a microscope. Contract as in space.js.
 const C = require('./common');
 const A = require('./brokenArm');
 const { drawSection, toScreen } = require('./tissue');
@@ -74,5 +74,7 @@ const SCENES = {
       if (p.icerik === 'pihti') { const q = ramp(t, 0.15, 0.85); for (let i = 0; i < 46 * q; i++) { const x0 = 12 + hash(i, 1, 9) * 156, y0 = 130 + hash(i, 2, 9) * 90, a = hash(i, 3, 9) * TAU; line(b, x0 - Math.cos(a) * 34, y0 - Math.sin(a) * 22, x0 + Math.cos(a) * 34, y0 + Math.sin(a) * 22, i % 3 ? 0xf0dca0 : 0xc9a860, i % 4 ? 0 : 1); } for (let i = 0; i < 16 * q; i++) { const x = 20 + hash(i, 4, 9) * 140, y = 136 + hash(i, 5, 9) * 78; C.sparkle(b, x, y, true, 0xffe9b0); disc(b, x, y, 3, 0xe8a03a); } mic = [90, 174]; }
       C.each(b, (x, y) => { const d = Math.hypot(x - cx, (y - cy) * 0.86); return d > R ? 0x07060c : d > R - 3 ? 0x2a2838 : -1; }); return { hucre: cell, mikrop: mic, akyuvar: ak }; } },
 };
+
+Object.assign(SCENES, require('./heart').SCENES, require('./brain').SCENES, require('./eye').SCENES, require('./stomach').SCENES);
 
 module.exports = { SCENES };

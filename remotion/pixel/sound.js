@@ -52,6 +52,14 @@ function mixAudio({ frames, fps = 30, cues = [], turn = null, dunya = 'anatomi',
     atlama: (t) => { [0, 0.07, 0.14].forEach((o, i) => beep(t + o, 620 * 1.26 ** i, 0.09, 0.13)); whoosh(t - 0.1, 0.4, 0.35); }, acilma: (t) => { const f = lp(0.25); add(t, 0.7, 0.3, (x) => f(rnd()) * (Math.sin(x * 70) > 0.2 ? 0.9 : 0.1)); }, derin: (t) => add(t, 2.2, 0.3, (x, p) => (Math.sin(TAU * 46 * x) + 0.5 * Math.sin(TAU * 69.4 * x)) * Math.sin(p * Math.PI)),
     ruzgar: (t) => { const f = lp(0.05); add(t, 1.6, 0.9, (x, p) => f(rnd(), 0.03 + 0.05 * (1 + Math.sin(x * 4))) * Math.sin(p * Math.PI)); }, dalga: (t) => { const f = lp(0.05); add(t, 1.5, 0.8, (x, p) => f(rnd(), 0.015 + 0.08 * p) * Math.sin(p * Math.PI) ** 2); }, ates: (t) => { const f = lp(0.12); add(t, 1.3, 0.4, (x, p) => (f(rnd()) + (hash(Math.floor(x * 90), 4) > 0.9 ? rnd() * 0.7 : 0)) * Math.sin(p * Math.PI) ** 0.4); },
     kilic: (t, i) => { add(t, 0.22, 0.16, (x) => (Math.sin(TAU * (2300 + 300 * hash(i, 1)) * x) + Math.sin(TAU * 3170 * x) * 0.6) * Math.exp(-x * 20)); crack(t, 0.3); }, adim: (t) => { thud(t, 0.3); thud(t + 0.25, 0.22); }, vizilti: (t) => { const s = sweep(210, 250, square); add(t, 0.8, 0.16, (x, p) => s(p) * (0.7 + 0.3 * Math.sin(x * 180)) * Math.sin(p * Math.PI)); },
+    // Organs: heart sounds (lub-dub), monitor flat line, defibrillator, nerve signal, gurgle, swallow, sizzle, hungry growl
+    kalp: (t) => [[0, 88, 40, 0.75, 0.2], [0.26, 112, 58, 0.5, 0.14]].forEach(([o, a, z, g, d]) => { const s = sweep(a, z), f = lp(0.05); add(t + o, d, g, (x, p) => (s(p) + f(rnd()) * 0.8) * Math.exp(-x * 14)); }),
+    duz_cizgi: (t) => add(t, 2.6, 0.09, (x) => Math.sin(TAU * 940 * x)), sok: (t) => { const f = lp(0.5); thud(t, 1); add(t, 0.45, 0.5, (x) => f(rnd()) * (Math.sin(x * 380) > 0 ? 1 : 0.1) * Math.exp(-x * 7)); },
+    elektrik: (t, i) => { const s = sweep(1500 + hash(i, 3) * 500, 420, square); add(t, 0.16, 0.13, (x, p) => s(p) * (Math.sin(x * 700) > -0.2 ? 1 : 0.2) * (1 - p), hash(i, 4) - 0.5); beep(t + 0.05, 1760, 0.12, 0.06, tri); },
+    fokurtu: (t, i) => { for (let k = 0; k < 7; k++) { const s = sweep(120 + hash(i, k, 6) * 150, 330 + hash(k, i, 7) * 200); add(t + k * 0.1 + hash(i, k, 8) * 0.06, 0.09, 0.24, (x, p) => s(p) * Math.sin(p * Math.PI), hash(k, i, 9) - 0.5); } },
+    yutma: (t) => { const s = sweep(240, 90), u = sweep(130, 300); add(t, 0.16, 0.45, (x, p) => s(p) * Math.sin(p * Math.PI)); add(t + 0.17, 0.12, 0.35, (x, p) => u(p) * Math.sin(p * Math.PI)); },
+    cizirti: (t) => { let last = 0; add(t, 0.9, 0.3, (x, p) => { const v = rnd(), o = v - last; last = v; return o * (0.5 + 0.5 * Math.sin(x * 61)) * Math.sin(p * Math.PI); }); },
+    gurultu_mide: (t) => { const s = sweep(95, 58, tri), f = lp(0.08); add(t, 1.1, 0.6, (x, p) => (s(p) * (0.55 + 0.45 * Math.sin(x * 52 + 3 * Math.sin(x * 9))) + f(rnd()) * 0.5) * Math.sin(p * Math.PI)); },
     geri: (t) => { const a = sweep(300, 2600, square), f = lp(0.35); add(t, 0.6, 0.2, (x, p) => a(p) * 0.55 + f(rnd()) * (Math.sin(x * 95) > 0 ? 0.9 : 0.25)); }, geri_uzun: (t) => { const a = sweep(240, 2800, square), f = lp(0.35); add(t, 1.2, 0.2, (x, p) => a(p) * 0.55 + f(rnd()) * (Math.sin(x * 95) > 0 ? 0.9 : 0.25)); },
   };
   if (effects) cues.forEach(([t, name], i) => FX[name]?.(t, i));
@@ -107,6 +115,6 @@ function wav(opts) {
   for (let i = 0; i < N; i++) { buf.writeInt16LE(Math.round(L[i] * k), 44 + i * 4); buf.writeInt16LE(Math.round(R[i] * k), 46 + i * 4); }
   return buf;
 }
-const CUES = ['gecis', 'gum', 'catirti', 'vurus', 'patlama', 'gurultu', 'top', 'tas', 'kazma', 'yukselen', 'tik', 'bip', 'daktilo', 'parilti', 'zafer', 'uyari', 'nabiz', 'damla', 'hucre', 'tarama', 'atlama', 'acilma', 'derin', 'ruzgar', 'dalga', 'ates', 'kilic', 'adim', 'vizilti', 'geri', 'geri_uzun'];
+const CUES = ['gecis', 'gum', 'catirti', 'vurus', 'patlama', 'gurultu', 'top', 'tas', 'kazma', 'yukselen', 'tik', 'bip', 'daktilo', 'parilti', 'zafer', 'uyari', 'nabiz', 'damla', 'hucre', 'tarama', 'atlama', 'acilma', 'derin', 'ruzgar', 'dalga', 'ates', 'kilic', 'adim', 'vizilti', 'kalp', 'duz_cizgi', 'sok', 'elektrik', 'fokurtu', 'yutma', 'cizirti', 'gurultu_mide', 'geri', 'geri_uzun'];
 
 module.exports = { mixAudio, wav, SR, CUES };

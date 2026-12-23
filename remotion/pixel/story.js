@@ -93,7 +93,7 @@ const drawScene = (b, story, i, f, text = true) => {
   if (l1 || l2) {
     const q = a[s.hedef] || Object.values(a)[0] || [W / 2, H / 2], ax = clamp(Math.round(q[0]), 6, W - 7), ay = clamp(Math.round(q[1]), 76, H - 12), w = Math.max(F.textWidth(l1), F.textWidth(l2));
     // Below the subject when there is room, otherwise above it; geometry keeps its result numbers free
-    const low = story.dunya === 'geometri' ? 288 : 262, ty = ay < low - 34 ? low : Math.max(82, ay - 76);
+    const low = WORLDS[story.dunya][s.tip].etiketY || (story.dunya === 'geometri' ? 288 : 262), ty = ay < low - 34 ? low : Math.max(82, ay - 76);
     F.label(b, l1 || l2, l1 ? l2 : '', ax, ay, clamp(ax - w * 0.6, 8, W - 8 - w), ty, f - Math.min(10, Math.round(s.kare * 0.15)));
   }
 };
