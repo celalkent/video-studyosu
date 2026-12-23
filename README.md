@@ -374,6 +374,11 @@ Menüdeki **Videodan Üret** ekranına beğendiğiniz bir videoyu yükleyin (mp4
 
 **Bir defalık kurulum:** `npm run whisper:setup` (model 574 MB; program NVIDIA ekran kartında 736 MB, yoksa 9 MB). Kurulmazsa analiz yalnız görüntüye dayanır ve kopya denetimi yapılamaz. 13 dakikalık bir videonun konuşması RTX 4050'de yaklaşık 30 saniyede çözülür; yalnız işlemciyle videonun kendi süresinden uzun sürebilir.
 
+### Mürekkep çizgili rehber videosu (örnek)
+Anlatımlı, mürekkep konturlu 3B dünya ve kâğıt kesiği karakterlerle dikey kısa video. Şimdilik tek hikâye var (Kraken'den nasıl kurtulursun?), panelde ekranı yoktur:
+`node scripts/ink-render.js tr cikti.mp4` (İngilizcesi için `en`). Belirli anların karesi: `node scripts/ink-render.js tr klasor --kare 0@0.5,3@0.8` (sahne@oran).
+Çizim ekran kartında (WebGL2) yapılır, ses ücretsiz Edge sesiyle okunur, efekt ve müzik kodla üretilir. Dosyalar: `remotion/ink/`.
+
 ### Piksel Stüdyo (piksel sanatıyla kısa videolar)
 Menüdeki **Piksel Stüdyo** ekranında bir dünya seçip (anatomi, geometri, tarih, uzay) konuyu yazın. Dikey, 30/45/60 saniyelik, dış sessiz, başa dönen bir video çıkar.
 
