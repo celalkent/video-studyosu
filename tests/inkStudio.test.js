@@ -195,3 +195,36 @@ test('mürekkep uçları: iki dilde üret → cümleyi ve sesi değiştir → si
     assert.strictEqual((await call('GET', url, null, a)).status, 404);
   } finally { server.close(); }
 });
+
+// --- kil arkadaş ---
+const C = globalThis.InkClay;
+const KT = ['uzak', 'yakin', 'yuz', 'orta', 'yuz', 'alttan', 'yandan', 'tepeden', 'yakin', 'diz'];
+const clay = (over = {}) => ({ gorunum: 'kil', uygunluk: 'tam', baslik: 'Deneme', aciklama: 'x', mekan: 'esik', karakter: { ad: 'oyuncak', govde: 'damla', renk: '#5f9a8c', ustunde: 'filiz', ses: 'ince' }, ten: 'esmer', kol: '#223344', esya: 'yok', nesneler: {}, cekimler: KT.map((tip, i) => ({ tip, konusan: i % 2 ? 'karakter' : 'ziyaretci', metin: 'Hâlâ burada mısın', duygu: 'sakin', el: 'yok' })), ...over });
+const kshot = (over) => ({ cekimler: clay().cekimler.map((c, i) => (i === 4 ? { ...c, ...over } : c)) });
+
+test('kil arkadaş: her gövde, baş üstü, mekân, ışık, duygu, el ve duruş sınırlar içinde geçerli çizim verisi verir', () => {
+  const nums = (v, where) => { if (typeof v === 'number') assert.ok(Number.isFinite(v), where); else if (Array.isArray(v)) v.forEach((x) => nums(x, where)); };
+  const big = { parcalar: Array.from({ length: 26 }, (_, i) => ({ b: 'kutu', yer: [(i % 5) * 0.2, i * 0.1, 0], olcu: [1, 0.3, 0.4], renk: '#336699' })) }, bodies = Object.keys(C.BODIES), tops = Object.keys(C.TOPS), places = Object.keys(C.PLACES), lights = Object.keys(C.LIGHTS), feels = Object.keys(C.FEEL), hands = Object.keys(C.HANDS), tips = Object.keys(C.SHOTS).filter((x) => !['uzak', 'uzaklas', 'diz'].includes(x));
+  const n = Math.max(bodies.length * places.length, tops.length * lights.length);
+  for (let i = 0; i < n; i++) {
+    const govde = bodies[i % bodies.length], s = G.cleanStory(clay({ mekan: places[Math.floor(i / bodies.length) % places.length], isik: lights[i % lights.length], esya: i % 3 ? 'yok' : 'kitap', karakter: { ad: 'x', govde, renk: '#aa5522', ustunde: tops[i % tops.length], ...(govde === 'ozel' ? big : {}) }, nesneler: {}, ...kshot({ tip: tips[i % tips.length], duygu: feels[i % feels.length], el: hands[i % hands.length], nesne: 'kalp' }) }), { dil: 'tr', sure: 45 }), k = G.make(s), B = C.bodyOf(s);
+    nums([B.top, B.y, B.w, B.r], govde); assert.ok(B.y > 0.15 && B.y < B.top, `${govde}: yüz gövdenin dışında`);
+    for (const [q, t] of [[4, 0.1], [4, 2.5], [9, 2.9]]) { const where = `${govde}/${s.mekan}/${s.isik}/${s.cekimler[q].tip}/${s.cekimler[q].duygu}/${s.cekimler[q].el}@${t}`, r = k.stage(q, { T: q * 3 + t, t, D: 3, p: t / 3 }); nums(r.cam.pos, where); assert.ok(r.M.prims.length <= 120, `${where}: ${r.M.prims.length} parça`); assert.ok(r.M.groups.length <= 14, `${where}: ${r.M.groups.length} grup`); assert.ok(r.lights.length > 0 && r.lights.length <= 8, where); nums(r.lights.flat(3), where); for (const p of r.M.prims) nums(Object.values(p).flat(3).filter((x) => typeof x === 'number'), where); nums(Object.values(r.look).flat(2).filter((x) => typeof x === 'number'), where); }
+  }
+});
+
+test('kil arkadaş: tek plan çekimde kamera ve yüz çekimler arasında sıçramaz, ağız sesle açılır', () => {
+  const s = G.cleanStory(clay(), { dil: 'tr', sure: 45 }), k = G.make(s), env = Array.from({ length: 90 }, () => 1), shots = s.cekimler.map((_, i) => ({ from: i * 3, to: i * 3 + 3, env })), at = (i, t) => k.stage(i, { T: i * 3 + t, t, D: 3, p: t / 3, shots });
+  for (let i = 1; i < KT.length; i++) { const a = at(i - 1, 2.999).cam.pos, b = at(i, 0).cam.pos; assert.ok(Math.hypot(...a.map((v, j) => v - b[j])) < 0.05, `${KT[i - 1]} → ${KT[i]} sıçradı`); }
+  const mute = shots.map((q) => ({ ...q, env: env.map(() => 0) })), n = (sh) => k.stage(1, { T: 4.5, t: 1.5, D: 3, p: 0.5, shots: sh }).M.prims.length; assert.notStrictEqual(n(shots), n(mute));
+});
+
+test('kil arkadaş: plan temizlenir, çevrilir, iki ses konuşur; bozuk plan anlaşılır hatayla döner', async () => {
+  const s = G.cleanStory(clay(), { dil: 'tr', sure: 45 }), bad = (over, re) => assert.throws(() => G.cleanStory(clay(over), { dil: 'tr', sure: 45 }), re);
+  assert.strictEqual(s.isik, 'aksam'); assert.strictEqual(s.cekimler[0].metin, 'Hâlâ burada mısın.');
+  bad({ karakter: { ad: 'x', govde: 'ejderha' } }, /govde/); bad({ karakter: { ad: 'x', govde: 'ozel', renk: '#aa5522' } }, /parça/); bad(kshot({ el: 'verir', nesne: 'yok' }), /verir/); bad(kshot({ tip: 'uzak' }), /ilk çekim/); bad(kshot({ metin: 'a'.repeat(120) }), /uzun/); bad({ esya: 'yok_boyle' }, /nesnesi yok/); bad({ cekimler: [] }, /çekim sayısı/); bad({ cekimler: clay().cekimler.map((c) => ({ ...c, konusan: 'ziyaretci' })) }, /konuşmalı/);
+  const en = G.translateStory(s, { baslik: 'T', aciklama: 'x', cekimler: KT.map(() => ({ metin: 'You are still here' })) }, 'en'); assert.strictEqual(en.dil, 'en'); assert.deepStrictEqual(en.karakter, s.karakter); assert.throws(() => G.translateStory(s, { cekimler: [] }, 'en'), /öğe/);
+  const [sys] = planMessages({ konu: 'x', sure: 45, dil: 'en', gorunum: 'kil' }); for (const k of [C.SHOTS, C.BODIES, C.TOPS, C.PLACES, C.LIGHTS, C.FEEL, C.HANDS, C.SKIN, PROPS].flatMap(Object.keys)) assert.ok(sys.content.includes(k), k); assert.ok(!/undefined|\[object|NaN/.test(sys.content));
+  assert.strictEqual((await planStory({ konu: 'Oyuncak', sure: 45, dil: 'tr', gorunum: 'kil' }, { chat: async () => JSON.stringify({ ...clay(), gorunum: undefined }) })).story.gorunum, 'kil');
+  for (const ses of ['ahmet', 'emel']) { const v = castOf({ ...s, ses }, 0), k = castOf({ ...s, ses }, 1); assert.notStrictEqual(v.voice, k.voice); assert.strictEqual(v.kaynak, k.kaynak); }
+});

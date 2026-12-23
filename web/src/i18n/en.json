@@ -331,6 +331,9 @@
     "reference": "Create from Video",
     "pixel": "Pixel Studio",
     "ink": "Ink Studio",
+    "looks": "Video styles",
+    "fener": "Lantern Dolls",
+    "kil": "Clay Friend",
     "brand": "Brand Studio",
     "templates": "Templates",
     "assets": "Assets",
@@ -1604,7 +1607,6 @@
     "makeTr": "Make the Turkish version"
   },
   "ink": {
-    "description": "Type any topic. We write the script, design the objects it needs and make an ink-lined vertical video told by a tiny hero.",
     "topic": "Topic",
     "topicPlaceholder": "For example: {x}",
     "ideas": "Ideas",
@@ -1653,7 +1655,13 @@
       "ogretmen": "A day of a village school teacher",
       "ilkucus": "The Wright brothers' first flight",
       "mektup": "A letter home from the war",
-      "yildiz": "Why the stars we see come from the past"
+      "yildiz": "Why the stars we see come from the past",
+      "oyuncak": "Finding my old toy at the door years later",
+      "dis": "My rotting tooth talks to me",
+      "telefon": "Why my phone cannot sleep",
+      "buzul": "A talk with the last glacier",
+      "kumbara": "What my empty piggy bank told me",
+      "cesaret": "Meeting my courage for the first time"
     },
     "creatures": {
       "kraken": "Kraken",
@@ -1721,7 +1729,6 @@
     "deleteTitle": "Delete this ink video?",
     "deleteText": "The video “{name}” and its script will be deleted permanently.",
     "deleteAria": "Delete the video {name}",
-    "back": "Ink Studio",
     "download": "Download video",
     "factCheck": "The script was written by AI. Check facts and numbers before publishing.",
     "scenes": "Narration",
@@ -1744,14 +1751,30 @@
       "edge": "Uses no credits. Needs an internet connection.",
       "elevenlabs": "Uses your ElevenLabs characters: a 45-second video takes about 600 characters per language."
     },
-    "lookTitle": "Look",
     "look": {
       "murekkep": "Ink lines",
-      "fener": "Lantern dolls"
+      "fener": "Lantern dolls",
+      "kil": "Clay friend"
     },
     "lookDesc": {
-      "murekkep": "Bold lines, playful and lively. Suits guides, science, history and adventure.",
-      "fener": "Dolls with glowing heads, miniature night sets, calm and moving narration."
+      "murekkep": "Type any topic. We write the script, design the objects it needs and make an ink-lined vertical video told by a tiny hero.",
+      "fener": "Dolls with glowing heads, miniature night sets, calm and moving narration.",
+      "kil": "A one-take talk with a clay character: a living face, two voices, warm dialogue."
+    },
+    "kilShot": {
+      "uzak": "Walking up",
+      "orta": "Full body",
+      "yakin": "Close",
+      "yuz": "Face",
+      "alttan": "From below",
+      "yandan": "From the side",
+      "tepeden": "From above",
+      "uzaklas": "Walking away",
+      "diz": "Side by side"
+    },
+    "who": {
+      "karakter": "Character",
+      "ziyaretci": "Visitor"
     },
     "fenerShot": {
       "uyku": "Asleep",

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Copy, Download, Feather, Languages, Lightbulb, Pencil, Play, Square, Trash2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Copy, Download, Languages, Lightbulb, Pencil, Play, Square, Trash2, Wand2, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { fmtDate } from '../lib/options';
 import { toast, useAppStore } from '../store/useAppStore';
@@ -10,19 +10,20 @@ import { ProgressBar } from '../components/ui/Feedback';
 import { ConfirmDialog } from '../components/ui/Modal';
 import { PageHeader, SectionHeader } from '../components/layout/PageHeader';
 import { cn } from '../lib/cn';
+import { lookOf } from '../lib/looks';
 import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
 
 // Mürekkep Stüdyo: konu → senaryo (Claude) → anlatım (ücretsiz ses ya da ElevenLabs) → mürekkep çizgili 3B dünya. Cümleler, ses ve müzik sonradan değiştirilebilir.
-const IDEAS = { murekkep: ['karadelik', 'kahve', 'fetih', 'trex', 'ejderha', 'yeti'], fener: ['geceuyanik', 'annem', 'ogretmen', 'ilkucus', 'mektup', 'yildiz'] };
-const LOOKS = Object.keys(IDEAS);
-const kindOf = (v) => (v.gorunum === 'fener' ? t('ink.look.fener') : t(`ink.creatures.${v.yaratik || 'yok'}`));
+// Her tarz kendi sekmesinde açılır (lib/looks.js); sayfa aynıdır, yalnız o tarzın konuları ve videoları görünür.
+const kindOf = (v) => (v.gorunum === 'murekkep' ? t(`ink.creatures.${v.yaratik || 'yok'}`) : t(`ink.look.${v.gorunum}`));
 const SOURCES = ['edge', 'elevenlabs'];
 const RUNNING = ['site', 'plan', 'translate', 'voice', 'render'];
 export const LANG_LABEL = { tr: 'Türkçe', en: 'English' };
 const videoUrl = (v, extra = '') => `/api/ink/${v.id}/video?v=${encodeURIComponent(v.updated_at)}${extra}`;
 
-export function InkPage({ id }) {
-  return id ? <Detail id={id} /> : <Overview />;
+export function InkPage({ page = 'ink', id }) {
+  const style = lookOf(page);
+  return id ? <Detail id={id} style={style} /> : <Overview style={style} />;
 }
 
 // Süren işi izler; sayfa yenilense de iş kaldığı yerden görünür. area: 'ink' ya da 'brand' (BrandPage.jsx)
@@ -79,7 +80,7 @@ function Progress({ job, onCancel }) {
   );
 }
 
-function Overview() {
+function Overview({ style }) {
   useT();
   const navigate = useAppStore((s) => s.navigate);
   const [data, setData] = useState(null);
@@ -87,25 +88,25 @@ function Overview() {
   const [del, setDel] = useState(null);
   const load = useCallback(() => api('/api/ink').then(setData).catch((e) => setLoadError(e.message)), []);
   useEffect(() => { load(); }, [load]);
-  const done = useCallback((id) => navigate(`/ink/${id}`), [navigate]);
+  const done = useCallback((id) => navigate(`/${style.page}/${id}`), [navigate, style]);
   const { job, error, start, cancel } = useJob(done);
   const remove = async () => {
     try { await api(`/api/ink/${del.id}`, { method: 'DELETE' }); toast(t('ink.deleted')); setDel(null); load(); } catch (e) { toast(e.message, { kind: 'error' }); }
   };
-  const problem = error || loadError;
+  const problem = error || loadError, videos = data?.videos.filter((v) => v.gorunum === style.look) || [];
   return (
     <div>
-      <PageHeader title={t('nav.ink')} description={t('ink.description')} />
+      <PageHeader title={t(`nav.${style.page}`)} description={t(`ink.lookDesc.${style.look}`)} />
       {problem && <Callout tone="danger" icon={AlertTriangle} className="mb-6">{problem}</Callout>}
-      <Card className="p-5 sm:p-6">{job ? <Progress job={job} onCancel={cancel} /> : <Creator voices={data?.voices} seconds={data?.seconds || [30, 45, 60]} onStart={(body) => start('/api/ink', body)} />}</Card>
+      <Card className="p-5 sm:p-6">{job ? <Progress job={job} onCancel={cancel} /> : <Creator style={style} voices={data?.voices} seconds={data?.seconds || [30, 45, 60]} onStart={(body) => start('/api/ink', body)} />}</Card>
       <section className="mt-10">
         <SectionHeader title={t('ink.library')} />
-        {!data ? !loadError && <Skeleton className="h-56 rounded-2xl" /> : !data.videos.length ? <p className="text-sm text-muted">{t('ink.empty')}</p> : (
+        {!data ? !loadError && <Skeleton className="h-56 rounded-2xl" /> : !videos.length ? <p className="text-sm text-muted">{t('ink.empty')}</p> : (
           <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {data.videos.map((v) => (
+            {videos.map((v) => (
               <li key={v.id}>
                 <Card className="flex h-full flex-col overflow-hidden">
-                  <button type="button" onClick={() => navigate(`/ink/${v.id}`)} className="block w-full text-left">
+                  <button type="button" onClick={() => navigate(`/${style.page}/${v.id}`)} className="block w-full text-left">
                     <img src={`/api/ink/${v.id}/poster?v=${encodeURIComponent(v.updated_at)}`} alt="" loading="lazy" className="aspect-[9/16] w-full bg-surface-2 object-cover" />
                     <span className="block px-3 pt-3 text-[14px] leading-snug font-semibold">{v.baslik || v.konu}</span>
                   </button>
@@ -169,31 +170,20 @@ export function SourcePicker({ value, onChange }) {
 }
 export const ofSource = (voices, kaynak) => voices.filter((x) => x.kaynak === kaynak);
 
-function Creator({ seconds, voices, onStart }) {
+function Creator({ style, seconds, voices, onStart }) {
   useT();
   const uiLang = useLang((s) => s.lang);
-  const [v, setV] = useState({ gorunum: 'murekkep', konu: '', sure: 45, dil: 'ikisi', muzik: true, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'brian' }, elevenlabs: { tr: 'doga', en: 'liam' } } });
+  const [v, setV] = useState({ konu: '', sure: 45, dil: 'ikisi', muzik: true, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'brian' }, elevenlabs: { tr: 'doga', en: 'liam' } } });
   const set = (patch) => setV((x) => ({ ...x, ...patch }));
   const ok = v.konu.trim().length >= 3;
   const langs = v.dil === 'ikisi' ? (uiLang === 'en' ? ['en', 'tr'] : ['tr', 'en']) : [v.dil];
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ gorunum: v.gorunum, konu: v.konu.trim(), sure: v.sure, dil: v.dil, muzik: v.muzik, sesler: v.sesler[v.kaynak] }); }}>
-      <div>
-        <p className="mb-2 text-[13px] font-medium">{t('ink.lookTitle')}</p>
-        <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t('ink.lookTitle')}>
-          {LOOKS.map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={v.gorunum === k} onClick={() => set({ gorunum: k, konu: IDEAS[v.gorunum].some((x) => t(`ink.idea.${x}`) === v.konu) ? '' : v.konu })} className={cn('flex items-center gap-4 overflow-hidden rounded-xl border text-left transition-colors', v.gorunum === k ? 'border-brand-500 bg-brand-50' : 'border-line hover:border-line-strong')}>
-              <img src={`/ink/gorunum-${k}.jpg`} alt="" className="h-28 w-24 shrink-0 object-cover" />
-              <span className="py-3 pr-3"><span className="block text-[14px] font-semibold">{t(`ink.look.${k}`)}</span><span className="mt-0.5 block text-[12px] text-muted">{t(`ink.lookDesc.${k}`)}</span></span>
-            </button>
-          ))}
-        </div>
-      </div>
-      <Field id="ink-topic" label={t('ink.topic')}><Input id="ink-topic" maxLength={300} value={v.konu} placeholder={t('ink.topicPlaceholder', { x: t(`ink.idea.${IDEAS[v.gorunum][0]}`) })} onChange={(e) => set({ konu: e.target.value })} /></Field>
+    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ gorunum: style.look, konu: v.konu.trim(), sure: v.sure, dil: v.dil, muzik: v.muzik, sesler: v.sesler[v.kaynak] }); }}>
+      <Field id="ink-topic" label={t('ink.topic')}><Input id="ink-topic" maxLength={300} value={v.konu} placeholder={t('ink.topicPlaceholder', { x: t(`ink.idea.${style.ideas[0]}`) })} onChange={(e) => set({ konu: e.target.value })} /></Field>
       <div>
         <p className="mb-2 flex items-center gap-1.5 text-[13px] font-medium"><Lightbulb className="size-4 text-brand-600" aria-hidden />{t('ink.ideas')}</p>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-          {IDEAS[v.gorunum].map((k) => {
+          {style.ideas.map((k) => {
             const x = t(`ink.idea.${k}`);
             return (
               <li key={k}>
@@ -224,7 +214,7 @@ function Creator({ seconds, voices, onStart }) {
   );
 }
 
-function Detail({ id }) {
+function Detail({ id, style }) {
   useT();
   const navigate = useAppStore((s) => s.navigate);
   const [v, setV] = useState(null);
@@ -232,11 +222,11 @@ function Detail({ id }) {
   const [loadError, setLoadError] = useState('');
   const load = useCallback(() => api(`/api/ink/${id}`).then((x) => { setV(x); setDraft({ muzik: x.muzik, ses: x.ses, metinler: x.cekimler.map((c) => c.metin) }); }).catch((e) => setLoadError(e.message)), [id]);
   useEffect(() => { load(); }, [load]);
-  const done = useCallback((made) => (made === id ? load() : navigate(`/ink/${made}`)), [id, load, navigate]);
+  const done = useCallback((made) => (made === id ? load() : navigate(`/${style.page}/${made}`)), [id, load, navigate, style]);
   const { job, error, start, cancel } = useJob(done);
 
-  const back = <Button variant="ghost" icon={ArrowLeft} onClick={() => navigate('/ink')}>{t('ink.back')}</Button>;
-  if (loadError) return <div><PageHeader title={t('nav.ink')} action={back} /><Callout tone="danger" icon={AlertTriangle}>{loadError}</Callout></div>;
+  const back = <Button variant="ghost" icon={ArrowLeft} onClick={() => navigate(`/${style.page}`)}>{t(`nav.${style.page}`)}</Button>;
+  if (loadError) return <div><PageHeader title={t(`nav.${style.page}`)} action={back} /><Callout tone="danger" icon={AlertTriangle}>{loadError}</Callout></div>;
   if (!v) return <div className="space-y-5"><Skeleton className="h-16 rounded-2xl" /><Skeleton className="h-96 rounded-2xl" /></div>;
   const source = v.voices.find((x) => x.id === draft.ses)?.kaynak || 'edge';
   const edit = (i, metin) => setDraft((d) => ({ ...d, metinler: d.metinler.map((m, k) => (k === i ? metin : m)) }));
@@ -250,10 +240,10 @@ function Detail({ id }) {
         <div className="space-y-4 lg:sticky lg:top-4">
           <video key={v.updated_at} src={videoUrl(v)} poster={`/api/ink/${v.id}/poster?v=${encodeURIComponent(v.updated_at)}`} controls loop playsInline className="aspect-[9/16] w-full rounded-2xl bg-black" />
           <div className="flex items-center justify-between gap-3">
-            <Badge tone="brand" icon={Feather}>{kindOf(v)} · {fmtSec(v.sure)}</Badge>
+            <Badge tone="brand" icon={style.icon}>{kindOf(v)} · {fmtSec(v.sure)}</Badge>
             <a href={videoUrl(v, '&download=1')} download className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"><Download className="size-4" aria-hidden />{t('ink.download')}</a>
           </div>
-          {v.diger.map((x) => <Button key={x.id} variant="secondary" className="w-full" icon={Languages} onClick={() => navigate(`/ink/${x.id}`)}>{t('ink.openLang', { lang: LANG_LABEL[x.dil] })}</Button>)}
+          {v.diger.map((x) => <Button key={x.id} variant="secondary" className="w-full" icon={Languages} onClick={() => navigate(`/${style.page}/${x.id}`)}>{t('ink.openLang', { lang: LANG_LABEL[x.dil] })}</Button>)}
           {!v.diger.length && <Button variant="secondary" className="w-full" icon={Languages} disabled={!!job} onClick={() => start(`/api/ink/${v.id}/translate`, {})}>{t(v.dil === 'tr' ? 'ink.makeEn' : 'ink.makeTr')}</Button>}
           {v.aciklama && (
             <Card className="p-4">
@@ -271,7 +261,7 @@ function Detail({ id }) {
               <ol className="divide-y divide-line/70">
                 {draft.metinler.map((m, i) => (
                   <li key={i} className="grid gap-1.5 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-center">
-                    <span className="text-[13px] text-muted">{i + 1}. {t(`ink.${v.gorunum === 'fener' ? 'fenerShot' : 'shot'}.${v.cekimler[i].tip}`)}</span>
+                    <span className="text-[13px] text-muted">{i + 1}. {v.gorunum === 'kil' ? `${t(`ink.who.${v.cekimler[i].konusan}`)} · ` : ''}{t(`ink.${style.shots}.${v.cekimler[i].tip}`)}</span>
                     <Input aria-label={t('ink.line', { n: i + 1 })} maxLength={150} value={m} onChange={(e) => edit(i, e.target.value)} />
                   </li>
                 ))}

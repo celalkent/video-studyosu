@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Plus, House, FolderKanban, LayoutTemplate, Library, ChartColumn, Palette, AudioLines, Settings, Users, ListVideo,
-  PanelLeftClose, PanelLeftOpen, Clapperboard, LogOut, Loader2, Check, Magnet, Grid3x3, Feather, Megaphone,
+  PanelLeftClose, PanelLeftOpen, Clapperboard, LogOut, Loader2, Check, Magnet, Grid3x3, Megaphone,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { useProjectsStore } from '../../store/useProjectsStore';
@@ -9,6 +9,7 @@ import { useWizardStore, STEPS, stepError } from '../../store/useWizardStore';
 import { useJobStore, isRunning } from '../../store/useJobStore';
 import { STAGES } from '../../lib/options';
 import { cn } from '../../lib/cn';
+import { LOOKS } from '../../lib/looks';
 import { t, useT, fmtPercent } from '../../i18n';
 
 // Main menu. `match` lists the routes that light the item up (Projeler covers videos and drafts).
@@ -18,8 +19,6 @@ export const NAV = [
   navItem('home', House),
   navItem('videos', FolderKanban, { match: ['videos', 'drafts'] }),
   navItem('reference', Magnet),
-  navItem('pixel', Grid3x3),
-  navItem('ink', Feather),
   navItem('brand', Megaphone),
   navItem('templates', LayoutTemplate),
   navItem('assets', Library),
@@ -27,6 +26,8 @@ export const NAV = [
   navItem('batches', ListVideo),
   navItem('analytics', ChartColumn),
 ];
+// Video tarzları: her biri kendi sekmesinde
+export const LOOK_NAV = [navItem('pixel', Grid3x3), ...LOOKS.map((x) => navItem(x.page, x.icon))];
 export const STUDIO_NAV = [
   navItem('styles', Palette),
   navItem('voices', AudioLines),
@@ -38,7 +39,7 @@ export const stepNav = (i) => t(`stepNav.${STEP_NAV_KEYS[i]}`);
 
 // Title of every route, for the top bar
 const TITLE_KEYS = { drafts: 'nav.videos', new: 'nav.new' };
-export const pageTitle = (page) => (TITLE_KEYS[page] ? t(TITLE_KEYS[page]) : [...NAV, ...STUDIO_NAV].some((n) => n.page === page) ? t(`nav.${page}`) : null);
+export const pageTitle = (page) => (TITLE_KEYS[page] ? t(TITLE_KEYS[page]) : [...NAV, ...LOOK_NAV, ...STUDIO_NAV].some((n) => n.page === page) ? t(`nav.${page}`) : null);
 
 export function Sidebar({ onLogout, mobile = false }) {
   const t = useT();
@@ -87,6 +88,8 @@ export function Sidebar({ onLogout, mobile = false }) {
 
       <nav aria-label={t('nav.pages')} className="scrollbar-side relative flex-1 overflow-y-auto px-3 pt-2 pb-4">
         <NavList items={NAV} route={route} navigate={navigate} collapsed={collapsed} mobile={mobile} counts={counts} />
+        <GroupLabel collapsed={collapsed}>{t('nav.looks')}</GroupLabel>
+        <NavList items={LOOK_NAV} route={route} navigate={navigate} collapsed={collapsed} mobile={mobile} counts={{}} />
         <WizardSteps collapsed={collapsed} />
         <GroupLabel collapsed={collapsed}>{t('nav.studio')}</GroupLabel>
         <NavList items={STUDIO_NAV} route={route} navigate={navigate} collapsed={collapsed} mobile={mobile} counts={{}} />

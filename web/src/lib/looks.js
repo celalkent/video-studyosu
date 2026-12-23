@@ -1,0 +1,10 @@
+// Video tarzları: her tarzın panelde kendi sekmesi vardır; hepsi aynı üretim hattını kullanır (src/inkVideo.js, InkPage.jsx).
+// page: adres ve menü adı (nav.<page>), look: plandaki "gorunum", shots: çekim adlarının çeviri kümesi, ideas: örnek konular ve kart resimleri (public/ink/<ad>.jpg)
+import { Feather, Lamp, MessageCircleHeart } from 'lucide-react';
+
+export const LOOKS = [
+  { page: 'ink', look: 'murekkep', icon: Feather, shots: 'shot', ideas: ['karadelik', 'kahve', 'fetih', 'trex', 'ejderha', 'yeti'] },
+  { page: 'fener', look: 'fener', icon: Lamp, shots: 'fenerShot', ideas: ['geceuyanik', 'annem', 'ogretmen', 'ilkucus', 'mektup', 'yildiz'] },
+  { page: 'kil', look: 'kil', icon: MessageCircleHeart, shots: 'kilShot', ideas: ['oyuncak', 'dis', 'telefon', 'buzul', 'kumbara', 'cesaret'] },
+];
+export const lookOf = (page) => LOOKS.find((x) => x.page === page);

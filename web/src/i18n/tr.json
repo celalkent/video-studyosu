@@ -331,6 +331,9 @@
     "reference": "Videodan Üret",
     "pixel": "Piksel Stüdyo",
     "ink": "Mürekkep Stüdyo",
+    "looks": "Video tarzları",
+    "fener": "Fener Kuklalar",
+    "kil": "Kil Arkadaş",
     "brand": "Marka Stüdyosu",
     "templates": "Şablonlar",
     "assets": "Varlıklar",
@@ -1604,7 +1607,6 @@
     "makeTr": "Türkçesini üret"
   },
   "ink": {
-    "description": "İstediğiniz konuyu yazın; senaryosunu yazalım, konunun nesnelerini tasarlayalım ve minik bir kahramanın anlattığı, mürekkep çizgili dikey bir video hazırlayalım.",
     "topic": "Konu",
     "topicPlaceholder": "Örneğin: {x}",
     "ideas": "Fikirler",
@@ -1653,7 +1655,13 @@
       "ogretmen": "Köy okulundaki öğretmenin bir günü",
       "ilkucus": "Wright kardeşlerin ilk uçuşu",
       "mektup": "Savaştan eve gelen mektup",
-      "yildiz": "Baktığımız yıldızlar neden geçmişten geliyor"
+      "yildiz": "Baktığımız yıldızlar neden geçmişten geliyor",
+      "oyuncak": "Yıllar sonra kapıda bulduğum eski oyuncağım",
+      "dis": "Çürüyen dişim benimle konuşuyor",
+      "telefon": "Telefonum neden uyuyamıyor",
+      "buzul": "Son buzulla konuşma",
+      "kumbara": "Boş kumbaram bana ne dedi",
+      "cesaret": "Cesaretimle ilk kez tanışmam"
     },
     "creatures": {
       "kraken": "Kraken",
@@ -1721,7 +1729,6 @@
     "deleteTitle": "Mürekkep video silinsin mi?",
     "deleteText": "“{name}” videosu ve senaryosu kalıcı olarak silinir.",
     "deleteAria": "{name} videosunu sil",
-    "back": "Mürekkep Stüdyo",
     "download": "Videoyu indir",
     "factCheck": "Senaryoyu yapay zekâ yazdı. Yayınlamadan önce bilgileri ve sayıları kontrol edin.",
     "scenes": "Anlatım",
@@ -1744,14 +1751,30 @@
       "edge": "Hiç kredi harcamaz. İnternet bağlantısı gerekir.",
       "elevenlabs": "ElevenLabs karakter hakkınızdan düşer: 45 saniyelik bir video dil başına yaklaşık 600 karakter tutar."
     },
-    "lookTitle": "Görünüm",
     "look": {
       "murekkep": "Mürekkep çizgi",
-      "fener": "Fener kuklalar"
+      "fener": "Fener kuklalar",
+      "kil": "Kil arkadaş"
     },
     "lookDesc": {
-      "murekkep": "Kalın çizgili, esprili ve hareketli. Rehber, bilim, tarih ve macera konularına uyar.",
-      "fener": "Kafası ışıklı kuklalar, minyatür gece setleri, sakin ve duygulu anlatım."
+      "murekkep": "İstediğiniz konuyu yazın; senaryosunu yazalım, konunun nesnelerini tasarlayalım ve minik bir kahramanın anlattığı, mürekkep çizgili dikey bir video hazırlayalım.",
+      "fener": "Kafası ışıklı kuklalar, minyatür gece setleri, sakin ve duygulu anlatım.",
+      "kil": "Kilden bir karakterle tek plan sohbet: canlı yüz, iki ses, içten diyalog."
+    },
+    "kilShot": {
+      "uzak": "Uzaktan yaklaşma",
+      "orta": "Boydan",
+      "yakin": "Yakın",
+      "yuz": "Yüz",
+      "alttan": "Aşağıdan bakış",
+      "yandan": "Yandan bakış",
+      "tepeden": "Yukarıdan bakış",
+      "uzaklas": "Uzaklaşma",
+      "diz": "Diz dize"
+    },
+    "who": {
+      "karakter": "Karakter",
+      "ziyaretci": "Ziyaretçi"
     },
     "fenerShot": {
       "uyku": "Uyuyan kişi",

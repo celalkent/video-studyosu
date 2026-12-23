@@ -18,6 +18,7 @@ const voiceOf = (dil, id) => of(dil).find((v) => v.id === id) || of(dil)[0];
 // Yardımcı hayvan: anlatıcıdan ayrılsın diye aynı kaynaktan karşı cinsin sesi, çizgi film gibi inceltilmiş
 const palVoiceOf = (dil, id) => { const me = voiceOf(dil, id); return of(dil).find((v) => v.cins !== me.cins && v.kaynak === me.kaynak); };
 const PAL_PITCH = 1.24;
+const CLAY = { ince: [1.2, 0.74], normal: [1.07, 0.82], kalin: [0.86, 0.98] }; // perde, tempo (perde tempoyu da değiştirir)
 const MOOD = { goz: 'gizem', kesit: 'gizem', uyku: 'gizem', burun: 'gizem', dev: 'gizem', kovala: 'heyecan', cogal: 'heyecan', donusum: 'heyecan', nesne: 'neseli', bin: 'neseli', dost: 'neseli', kapanis: 'neseli', bekle: 'sakin' };
 // i. çekimi kim, nasıl okur. Hem çizim betiği hem kota hesabı bunu kullanır; ikisi ayrışırsa önbellek tutmaz.
 function castOf(story, i) {
@@ -25,6 +26,10 @@ function castOf(story, i) {
   if (c.konusan === 'yardimci') return { text: c.metin.toLocaleLowerCase(dil).replace(/^./, (x) => x.toLocaleUpperCase(dil)), voice: palVoiceOf(dil, story.ses).voice, kaynak: v.kaynak, rate: 1, emotion: 'heyecan', pitch: PAL_PITCH, pal: true };
   if (story.gorunum === 'marka') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.97, pitch: v.perde, emotion: null }; // Marka Stüdyosu: düz, güven veren okuma
   if (story.gorunum === 'fener') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.9, pitch: v.perde, emotion: 'sakin' }; // şiirsel, ağır okuma
+  if (story.gorunum === 'kil') { // iki ses konuşur: ziyaretçi seçilen sesle, kil karakter aynı kaynağın karşı cins sesiyle
+    if (c.konusan !== 'karakter') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.86, pitch: v.perde, emotion: 'sakin' };
+    const p = palVoiceOf(dil, story.ses), [pitch, rate] = CLAY[story.karakter.ses] || CLAY.normal; return { text: c.metin, voice: p.voice, kaynak: p.kaynak, rate: p.hiz * rate, pitch: p.perde * pitch, emotion: 'sakin' };
+  }
   return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz, pitch: v.perde, emotion: story.hava === 'huzunlu' ? 'sakin' : MOOD[c.tip] || 'merak' };
 }
 // Videonun diğer dildeki sesi: seçilmişse o, ama ses kaynağı videonunkiyle aynı kalır (ücretsiz video çevrilirken kredi harcanmasın)

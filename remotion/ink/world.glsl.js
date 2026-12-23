@@ -34,6 +34,7 @@ float prim(vec3 p,int i){
   if(t==7){float r=length(p.xz),y=p.y/s.y,q=s.x*(.74+.26*(1.-min(y*y,1.))),a=atan(p.z,p.x),n=s.w,f=(fract(a*n/6.2832)-.5)*6.2832/n*r,b=max(length(vec2(r-q,f)),abs(p.y)-s.y)-s.z,o=length(vec2(r-s.x*.74,abs(p.y)-s.y))-s.z*1.5;o=min(o,length(vec2(r-s.x,p.y))-s.z);
     o=min(o,max(r-s.x*.78,abs(p.y+s.y)-s.z*1.6));float u=p.y-s.y;o=min(o,max(r-s.x*.74*(1.-u/(s.y*.62)),-u)*.8);o=min(o,length(vec2(length(p.xy-vec2(0,s.y*2.))-s.y*.42,p.z))-s.z*.8);return min(b,o)*.75;}
   if(t==8){float k=clamp(p.y/s.y,0.,1.);p.x+=s.x*.5*k*k*sin(T*9.+float(i)*2.+k*3.);p.z+=s.x*.3*k*k*sin(T*7.+float(i));return max(length(p.xz)-s.x*2.6*sqrt(k)*(1.-k),max(-p.y,p.y-s.y))*.55;}
+  if(t==9){return -smin(s.x-length(p),p.y,s.x*.14);} // half ball: eyelid, open side down
   vec3 B=s.xyz,D=pQ[i].xyz,ba=B,pa=p,cb=D-B,pb=p-B,ac=-D,pc=p-D,n=cross(ba,ac);
   return sqrt((sign(dot(cross(ba,n),pa))+sign(dot(cross(cb,n),pb))+sign(dot(cross(ac,n),pc))<2.)?min(min(dot(ba*clamp(dot(ba,pa)/dot(ba,ba),0.,1.)-pa,ba*clamp(dot(ba,pa)/dot(ba,ba),0.,1.)-pa),dot(cb*clamp(dot(cb,pb)/dot(cb,cb),0.,1.)-pb,cb*clamp(dot(cb,pb)/dot(cb,cb),0.,1.)-pb)),dot(ac*clamp(dot(ac,pc)/dot(ac,ac),0.,1.)-pc,ac*clamp(dot(ac,pc)/dot(ac,ac),0.,1.)-pc)):dot(n,pa)*dot(n,pa)/dot(n,n))-s.w;
 }
@@ -42,6 +43,7 @@ vec2 prims(vec3 p){ // distance, primitive index
   for(int g=0;g<nGrp;g++){float b=length(p-gB[g].xyz)-gB[g].w;if(b>.4){if(b<best){best=b;bi=gR[g].x;}continue;}
     float d=1e3,nd=1e3,ni=0.;for(int i=int(gR[g].x);i<int(gR[g].y);i++){int m=int(pC[i].w);if(skipGlow&&(m==6||m==15||int(pA[i].w)==7))continue;float e=prim(p,i);if((m==3||m==10)&&e<.4){vec3 q=plocal(p,i);e-=.09*vn3(q*vec3(7.,2.6,7.))+.03*vn3(q*17.);}
       if(m==15&&e<.2){vec3 q=plocal(p,i);e+=.016*pS[i].y*(.5+.5*cos(q.y/pS[i].y*24.));}if(m==16&&e<.2){vec3 q=plocal(p,i);if(int(pA[i].w)==6)e-=.02*smoothstep(.5,-1.,q.y/pS[i].y)*sin(atan(q.x,q.z)*7.+2.*vn(q.xz*3.));e-=.012*(vn3(q*9.)-.5);}
+      if(m==19&&e<.2){vec3 q=plocal(p,i);float a=min(pS[i].x,.5);if(int(pA[i].w)==1)a=.4*min(a,min(pS[i].y,pS[i].z));e-=a*(.07*(vn3(q*4.)-.5)+.022*(vn3(q*15.)-.5));}
       if(e<nd-.004){nd=e;ni=float(i);}float k=pK[i].x;d=k>0.?smin(d,e,k):min(d,e);}
     if(d<best){best=d;bi=ni;}}
   return vec2(best*.85,bi);

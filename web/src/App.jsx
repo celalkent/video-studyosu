@@ -24,6 +24,7 @@ import { CharactersPage } from './pages/CharactersPage';
 import { BatchesPage } from './pages/BatchesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { t, useT } from './i18n';
+import { lookOf } from './lib/looks';
 
 // The route comes in as a prop: during the page transition the leaving page keeps its own route instead of
 // mounting the next page inside the wrapper that is fading out (that could leave the new page invisible).
@@ -39,12 +40,11 @@ function Page({ route }) {
     case 'analytics': return <AnalyticsPage />;
     case 'reference': return <ReferencePage key={route.id || 'list'} id={route.id} />;
     case 'pixel': return <PixelPage key={route.id || 'list'} id={route.id} />;
-    case 'ink': return <InkPage key={route.id || 'list'} id={route.id} />;
     case 'brand': return <BrandPage key={route.id || 'list'} id={route.id} />;
     case 'styles': return <StyleStudioPage />;
     case 'voices': return <VoiceStudioPage />;
     case 'settings': return <SettingsPage />;
-    default: return <HomePage />;
+    default: return lookOf(route.page) ? <InkPage key={`${route.page}/${route.id || 'list'}`} page={route.page} id={route.id} /> : <HomePage />;
   }
 }
 
