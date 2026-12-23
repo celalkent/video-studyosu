@@ -13,48 +13,50 @@ import { cn } from '../lib/cn';
 import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
 
 // Mürekkep Stüdyo: konu → senaryo (Claude) → anlatım (ücretsiz ses ya da ElevenLabs) → mürekkep çizgili 3B dünya. Cümleler, ses ve müzik sonradan değiştirilebilir.
-const IDEAS = ['karadelik', 'kahve', 'fetih', 'trex', 'ejderha', 'yeti'];
+const IDEAS = { murekkep: ['karadelik', 'kahve', 'fetih', 'trex', 'ejderha', 'yeti'], fener: ['geceuyanik', 'annem', 'ogretmen', 'ilkucus', 'mektup', 'yildiz'] };
+const LOOKS = Object.keys(IDEAS);
+const kindOf = (v) => (v.gorunum === 'fener' ? t('ink.look.fener') : t(`ink.creatures.${v.yaratik || 'yok'}`));
 const SOURCES = ['edge', 'elevenlabs'];
-const RUNNING = ['plan', 'translate', 'voice', 'render'];
-const LANG_LABEL = { tr: 'Türkçe', en: 'English' };
+const RUNNING = ['site', 'plan', 'translate', 'voice', 'render'];
+export const LANG_LABEL = { tr: 'Türkçe', en: 'English' };
 const videoUrl = (v, extra = '') => `/api/ink/${v.id}/video?v=${encodeURIComponent(v.updated_at)}${extra}`;
 
 export function InkPage({ id }) {
   return id ? <Detail id={id} /> : <Overview />;
 }
 
-// Süren işi izler; sayfa yenilense de iş kaldığı yerden görünür
-function useJob(onDone) {
+// Süren işi izler; sayfa yenilense de iş kaldığı yerden görünür. area: 'ink' ya da 'brand' (BrandPage.jsx)
+export function useJob(onDone, area = 'ink') {
   const [job, setJob] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
-    api('/api/ink/job').then(({ job: j }) => { if (j && RUNNING.includes(j.status)) setJob(j); }).catch(() => {});
-  }, []);
+    api(`/api/${area}/job`).then(({ job: j }) => { if (j && RUNNING.includes(j.status)) setJob(j); }).catch(() => {});
+  }, [area]);
   const active = !!job;
   useEffect(() => {
     if (!active) return undefined;
     let alive = true;
     const timer = setInterval(async () => {
       try {
-        const { job: j } = await api('/api/ink/job');
+        const { job: j } = await api(`/api/${area}/job`);
         if (!alive) return;
-        if (!j) { setJob(null); setError(t('ink.lost')); return; }
+        if (!j) { setJob(null); setError(t(`${area}.lost`)); return; }
         if (RUNNING.includes(j.status)) { setJob(j); return; }
         setJob(null);
         if (j.status === 'error') setError(j.error);
-        if (j.status === 'done') { toast(t('ink.ready'), { kind: 'success' }); onDone(j.videoId); }
+        if (j.status === 'done') { toast(t(`${area}.ready`), { kind: 'success' }); onDone(j.videoId); }
       } catch { /* geçici bağlantı sorunu: sonraki turda yeniden denenir */ }
     }, 1500);
     return () => { alive = false; clearInterval(timer); };
-  }, [active, onDone]);
+  }, [active, onDone, area]);
   const start = async (url, body) => {
     setError('');
     try { setJob((await api(url, { body })).job); } catch (e) { setError(e.message); }
   };
   const cancel = async () => {
-    try { await api('/api/ink/job/cancel', { body: {} }); } catch { /* bitmiş olabilir */ }
+    try { await api(`/api/${area}/job/cancel`, { body: {} }); } catch { /* bitmiş olabilir */ }
     setJob(null);
-    toast(t('ink.cancelled'));
+    toast(t(`${area}.cancelled`));
   };
   return { job, error, start, cancel };
 }
@@ -108,7 +110,7 @@ function Overview() {
                     <span className="block px-3 pt-3 text-[14px] leading-snug font-semibold">{v.baslik || v.konu}</span>
                   </button>
                   <div className="mt-auto flex items-center justify-between gap-2 px-3 pt-2 pb-3">
-                    <span className="text-[12px] text-muted">{t(`ink.creatures.${v.yaratik || 'yok'}`)} · {v.dil.toUpperCase()} · {fmtSec(v.sure)}<span className="block">{fmtDate(v.created_at)}</span></span>
+                    <span className="text-[12px] text-muted">{kindOf(v)} · {v.dil.toUpperCase()} · {fmtSec(v.sure)}<span className="block">{fmtDate(v.created_at)}</span></span>
                     <Button size="sm" variant="ghost" icon={Trash2} aria-label={t('ink.deleteAria', { name: v.baslik || v.konu })} onClick={() => setDel(v)} />
                   </div>
                 </Card>
@@ -123,7 +125,7 @@ function Overview() {
 }
 
 // Seslerin kısa örnekleri; aynı anda yalnız biri çalar
-function VoicePicker({ lang, voices, value, onChange }) {
+export function VoicePicker({ lang, voices, value, onChange }) {
   useT();
   const audio = useRef(null);
   const [playing, setPlaying] = useState('');
@@ -155,7 +157,7 @@ function VoicePicker({ lang, voices, value, onChange }) {
 }
 
 // Ses kaynağı: ücretsiz ya da ElevenLabs; ses listesi buna göre değişir
-function SourcePicker({ value, onChange }) {
+export function SourcePicker({ value, onChange }) {
   useT();
   return (
     <div className="space-y-2">
@@ -165,22 +167,33 @@ function SourcePicker({ value, onChange }) {
     </div>
   );
 }
-const ofSource = (voices, kaynak) => voices.filter((x) => x.kaynak === kaynak);
+export const ofSource = (voices, kaynak) => voices.filter((x) => x.kaynak === kaynak);
 
 function Creator({ seconds, voices, onStart }) {
   useT();
   const uiLang = useLang((s) => s.lang);
-  const [v, setV] = useState({ konu: '', sure: 45, dil: 'ikisi', muzik: true, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'brian' }, elevenlabs: { tr: 'doga', en: 'liam' } } });
+  const [v, setV] = useState({ gorunum: 'murekkep', konu: '', sure: 45, dil: 'ikisi', muzik: true, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'brian' }, elevenlabs: { tr: 'doga', en: 'liam' } } });
   const set = (patch) => setV((x) => ({ ...x, ...patch }));
   const ok = v.konu.trim().length >= 3;
   const langs = v.dil === 'ikisi' ? (uiLang === 'en' ? ['en', 'tr'] : ['tr', 'en']) : [v.dil];
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ konu: v.konu.trim(), sure: v.sure, dil: v.dil, muzik: v.muzik, sesler: v.sesler[v.kaynak] }); }}>
-      <Field id="ink-topic" label={t('ink.topic')}><Input id="ink-topic" maxLength={300} value={v.konu} placeholder={t('ink.topicPlaceholder', { x: t('ink.idea.karadelik') })} onChange={(e) => set({ konu: e.target.value })} /></Field>
+    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ gorunum: v.gorunum, konu: v.konu.trim(), sure: v.sure, dil: v.dil, muzik: v.muzik, sesler: v.sesler[v.kaynak] }); }}>
+      <div>
+        <p className="mb-2 text-[13px] font-medium">{t('ink.lookTitle')}</p>
+        <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t('ink.lookTitle')}>
+          {LOOKS.map((k) => (
+            <button key={k} type="button" role="radio" aria-checked={v.gorunum === k} onClick={() => set({ gorunum: k, konu: IDEAS[v.gorunum].some((x) => t(`ink.idea.${x}`) === v.konu) ? '' : v.konu })} className={cn('flex items-center gap-4 overflow-hidden rounded-xl border text-left transition-colors', v.gorunum === k ? 'border-brand-500 bg-brand-50' : 'border-line hover:border-line-strong')}>
+              <img src={`/ink/gorunum-${k}.jpg`} alt="" className="h-28 w-24 shrink-0 object-cover" />
+              <span className="py-3 pr-3"><span className="block text-[14px] font-semibold">{t(`ink.look.${k}`)}</span><span className="mt-0.5 block text-[12px] text-muted">{t(`ink.lookDesc.${k}`)}</span></span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <Field id="ink-topic" label={t('ink.topic')}><Input id="ink-topic" maxLength={300} value={v.konu} placeholder={t('ink.topicPlaceholder', { x: t(`ink.idea.${IDEAS[v.gorunum][0]}`) })} onChange={(e) => set({ konu: e.target.value })} /></Field>
       <div>
         <p className="mb-2 flex items-center gap-1.5 text-[13px] font-medium"><Lightbulb className="size-4 text-brand-600" aria-hidden />{t('ink.ideas')}</p>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-          {IDEAS.map((k) => {
+          {IDEAS[v.gorunum].map((k) => {
             const x = t(`ink.idea.${k}`);
             return (
               <li key={k}>
@@ -237,7 +250,7 @@ function Detail({ id }) {
         <div className="space-y-4 lg:sticky lg:top-4">
           <video key={v.updated_at} src={videoUrl(v)} poster={`/api/ink/${v.id}/poster?v=${encodeURIComponent(v.updated_at)}`} controls loop playsInline className="aspect-[9/16] w-full rounded-2xl bg-black" />
           <div className="flex items-center justify-between gap-3">
-            <Badge tone="brand" icon={Feather}>{t(`ink.creatures.${v.yaratik || 'yok'}`)} · {fmtSec(v.sure)}</Badge>
+            <Badge tone="brand" icon={Feather}>{kindOf(v)} · {fmtSec(v.sure)}</Badge>
             <a href={videoUrl(v, '&download=1')} download className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"><Download className="size-4" aria-hidden />{t('ink.download')}</a>
           </div>
           {v.diger.map((x) => <Button key={x.id} variant="secondary" className="w-full" icon={Languages} onClick={() => navigate(`/ink/${x.id}`)}>{t('ink.openLang', { lang: LANG_LABEL[x.dil] })}</Button>)}
@@ -258,7 +271,7 @@ function Detail({ id }) {
               <ol className="divide-y divide-line/70">
                 {draft.metinler.map((m, i) => (
                   <li key={i} className="grid gap-1.5 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-center">
-                    <span className="text-[13px] text-muted">{i + 1}. {t(`ink.shot.${v.cekimler[i].tip}`)}</span>
+                    <span className="text-[13px] text-muted">{i + 1}. {t(`ink.${v.gorunum === 'fener' ? 'fenerShot' : 'shot'}.${v.cekimler[i].tip}`)}</span>
                     <Input aria-label={t('ink.line', { n: i + 1 })} maxLength={150} value={m} onChange={(e) => edit(i, e.target.value)} />
                   </li>
                 ))}

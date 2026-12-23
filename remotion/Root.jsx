@@ -2,6 +2,7 @@ import React from 'react';
 import { Composition } from 'remotion';
 import { EduVideo } from './EduVideo';
 import { Blender3DScene, blenderDuration } from './Blender3DScene';
+import { BrandVideo } from './brand/BrandVideo';
 import { FORMATS } from './layout';
 
 export const FPS = 30;
@@ -46,5 +47,9 @@ export const Root = () => (
         height: props.height || 1080,
         fps: props.fps || FPS,
       })} />
+    {/* Marka Stüdyosu: site tanıtım videosu (src/brandVideo.js) */}
+    <Composition id="BrandVideo" component={BrandVideo} width={1080} height={1920} fps={FPS} durationInFrames={FPS * 5}
+      defaultProps={{ site: { host: 'ornek.com', ad: 'Örnek', renk: { ana: '#2f5bea', koyu: false }, logo: null, sayfalar: [] }, cekimler: [{ tip: 'kanca', metin: '', baslik: 'Örnek' }], shots: [{ from: 0, to: 5, words: [] }], base: '', ses: null, format: 'dikey', frames: FPS * 5 }}
+      calculateMetadata={({ props }) => ({ durationInFrames: props.frames, width: FORMATS[props.format].width, height: FORMATS[props.format].height })} />
   </>
 );

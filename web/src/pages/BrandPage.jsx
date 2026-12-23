@@ -1,0 +1,200 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle, ArrowLeft, Copy, Download, Languages, Megaphone, MonitorSmartphone, Pencil, ShieldCheck, Trash2, Wand2, X } from 'lucide-react';
+import { api } from '../lib/api';
+import { fmtDate } from '../lib/options';
+import { toast, useAppStore } from '../store/useAppStore';
+import { Button } from '../components/ui/Button';
+import { Badge, Callout, Card, CardHeader, Skeleton } from '../components/ui/Card';
+import { Field, Input, Segmented, Switch } from '../components/ui/Form';
+import { ProgressBar } from '../components/ui/Feedback';
+import { ConfirmDialog } from '../components/ui/Modal';
+import { PageHeader, SectionHeader } from '../components/layout/PageHeader';
+import { cn } from '../lib/cn';
+import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
+import { LANG_LABEL, SourcePicker, VoicePicker, ofSource, useJob } from './InkPage';
+
+// Marka Stüdyosu: site adresi → site gezilir → senaryo (Claude) → anlatım → gerçek ekran görüntüleriyle tanıtım videosu.
+const FORMATS = ['dikey', 'yatay'];
+const fileUrl = (v, kind, f, extra = '') => `/api/brand/${v.id}/${kind}?f=${f}&v=${encodeURIComponent(v.updated_at)}${extra}`;
+
+export function BrandPage({ id }) {
+  return id ? <Detail id={id} /> : <Overview />;
+}
+
+function Progress({ job, onCancel }) {
+  useT();
+  const open = ['plan', 'translate'].includes(job.status);
+  return (
+    <div className="space-y-4" aria-busy="true">
+      <div aria-live="polite">
+        <p className="font-semibold">{job.adimlar > 1 && !['site', 'plan'].includes(job.status) ? `${job.adim}/${job.adimlar} · ` : ''}{t(`brand.stage.${job.status}`)}{open ? '' : ` · ${fmtPercent(job.progress)}`}</p>
+        <p className="mt-0.5 text-[13px] text-muted">{job.konu}</p>
+      </div>
+      <ProgressBar value={open ? null : job.progress} label={t('brand.progress')} />
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[12px] text-muted">{t(`brand.stageHint.${job.status}`)} {t('ink.canLeave')}</p>
+        <Button variant="secondary" size="sm" icon={X} onClick={onCancel}>{t('progress.cancel')}</Button>
+      </div>
+    </div>
+  );
+}
+
+function Overview() {
+  useT();
+  const navigate = useAppStore((s) => s.navigate);
+  const [data, setData] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [del, setDel] = useState(null);
+  const load = useCallback(() => api('/api/brand').then(setData).catch((e) => setLoadError(e.message)), []);
+  useEffect(() => { load(); }, [load]);
+  const done = useCallback((id) => navigate(`/brand/${id}`), [navigate]);
+  const { job, error, start, cancel } = useJob(done, 'brand');
+  const remove = async () => {
+    try { await api(`/api/brand/${del.id}`, { method: 'DELETE' }); toast(t('brand.deleted')); setDel(null); load(); } catch (e) { toast(e.message, { kind: 'error' }); }
+  };
+  const problem = error || loadError;
+  return (
+    <div>
+      <PageHeader title={t('nav.brand')} description={t('brand.description')} />
+      {problem && <Callout tone="danger" icon={AlertTriangle} className="mb-6">{problem}</Callout>}
+      <Card className="p-5 sm:p-6">{job ? <Progress job={job} onCancel={cancel} /> : <Creator voices={data?.voices} seconds={data?.seconds || [30, 45, 60, 90]} onStart={(body) => start('/api/brand', body)} />}</Card>
+      <section className="mt-10">
+        <SectionHeader title={t('brand.library')} />
+        {!data ? !loadError && <Skeleton className="h-56 rounded-2xl" /> : !data.videos.length ? <p className="text-sm text-muted">{t('brand.empty')}</p> : (
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {data.videos.map((v) => {
+              const f = v.formatlar.includes('yatay') ? 'yatay' : 'dikey';
+              return (
+                <li key={v.id}>
+                  <Card className="flex h-full flex-col overflow-hidden">
+                    <button type="button" onClick={() => navigate(`/brand/${v.id}`)} className="block w-full text-left">
+                      <img src={fileUrl(v, 'poster', f)} alt="" loading="lazy" className="aspect-video w-full bg-surface-2 object-cover" />
+                      <span className="block px-4 pt-3 text-[14px] leading-snug font-semibold">{v.baslik}</span>
+                    </button>
+                    <div className="mt-auto flex items-center justify-between gap-2 px-4 pt-2 pb-3">
+                      <span className="text-[12px] text-muted">{v.host} · {v.dil.toUpperCase()} · {fmtSec(v.sure)}<span className="block">{v.formatlar.map((x) => t(`brand.format.${x}`)).join(' + ')} · {fmtDate(v.created_at)}</span></span>
+                      <Button size="sm" variant="ghost" icon={Trash2} aria-label={t('ink.deleteAria', { name: v.baslik })} onClick={() => setDel(v)} />
+                    </div>
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+      <ConfirmDialog open={!!del} title={t('brand.deleteTitle')} confirmLabel={t('common.delete')} onClose={() => setDel(null)} onConfirm={remove}>{t('brand.deleteText', { name: del?.baslik })}</ConfirmDialog>
+    </div>
+  );
+}
+
+function Creator({ seconds, voices, onStart }) {
+  useT();
+  const uiLang = useLang((s) => s.lang);
+  const [v, setV] = useState({ url: '', not: '', sure: 45, dil: 'ikisi', format: 'dikey', muzik: true, altyazi: true, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'andrew' }, elevenlabs: { tr: 'doga', en: 'liam' } } });
+  const set = (patch) => setV((x) => ({ ...x, ...patch }));
+  const ok = /^\S+\.\S{2,}$/.test(v.url.trim());
+  const langs = v.dil === 'ikisi' ? (uiLang === 'en' ? ['en', 'tr'] : ['tr', 'en']) : [v.dil];
+  return (
+    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ url: v.url.trim(), not: v.not.trim(), sure: v.sure, dil: v.dil, format: v.format, muzik: v.muzik, altyazi: v.altyazi, sesler: v.sesler[v.kaynak] }); }}>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Field id="brand-url" label={t('brand.url')} hint={t('brand.urlHint')}><Input id="brand-url" inputMode="url" autoComplete="url" maxLength={500} value={v.url} placeholder="www.ornek.com" onChange={(e) => set({ url: e.target.value })} /></Field>
+        <Field id="brand-note" label={t('brand.note')} hint={t('brand.noteHint')}><Input id="brand-note" maxLength={400} value={v.not} placeholder={t('brand.notePlaceholder')} onChange={(e) => set({ not: e.target.value })} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-x-8 gap-y-4">
+        <div className="space-y-2"><p className="text-[13px] font-medium">{t('ink.duration')}</p><Segmented label={t('ink.duration')} value={v.sure} onChange={(sure) => set({ sure })} options={seconds.map((s) => ({ value: s, label: fmtSec(s) }))} /></div>
+        <div className="space-y-2"><p className="text-[13px] font-medium">{t('brand.formatTitle')}</p><Segmented label={t('brand.formatTitle')} value={v.format} onChange={(format) => set({ format })} options={[...FORMATS, 'ikisi'].map((k) => ({ value: k, label: t(`brand.format.${k}`) }))} /></div>
+        <div className="space-y-2"><p className="text-[13px] font-medium">{t('ink.language')}</p><Segmented label={t('ink.language')} value={v.dil} onChange={(dil) => set({ dil })} options={[{ value: 'ikisi', label: t('ink.both') }, { value: 'tr', label: 'Türkçe' }, { value: 'en', label: 'English' }]} /></div>
+      </div>
+      <SourcePicker value={v.kaynak} onChange={(kaynak) => set({ kaynak })} />
+      {voices && langs.map((l) => (
+        <div key={l} className="space-y-2">
+          <p className="text-[13px] font-medium">{t('ink.voiceOf', { lang: LANG_LABEL[l] })}</p>
+          <VoicePicker lang={l} voices={ofSource(voices[l], v.kaynak)} value={v.sesler[v.kaynak][l]} onChange={(id) => set({ sesler: { ...v.sesler, [v.kaynak]: { ...v.sesler[v.kaynak], [l]: id } } })} />
+        </div>
+      ))}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Switch checked={v.muzik} onChange={(muzik) => set({ muzik })} label={t('ink.music')} description={t('ink.musicDesc')} />
+        <Switch checked={v.altyazi} onChange={(altyazi) => set({ altyazi })} label={t('brand.captions')} description={t('brand.captionsDesc')} />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="flex max-w-xl items-start gap-2 text-[12px] text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />{t('brand.rights')}</p>
+        <Button type="submit" size="lg" icon={Wand2} disabled={!ok}>{t('ink.create')}</Button>
+      </div>
+    </form>
+  );
+}
+
+function Detail({ id }) {
+  useT();
+  const navigate = useAppStore((s) => s.navigate);
+  const [v, setV] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [format, setFormat] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const load = useCallback(() => api(`/api/brand/${id}`).then((x) => { setV(x); setFormat((f) => (x.formatlar.includes(f) ? f : x.formatlar[0])); setDraft({ muzik: x.muzik, altyazi: x.altyazi, ses: x.ses, cekimler: x.cekimler.map(({ metin, baslik }) => ({ metin, baslik })) }); }).catch((e) => setLoadError(e.message)), [id]);
+  useEffect(() => { load(); }, [load]);
+  const done = useCallback((made) => (made === id ? load() : navigate(`/brand/${made}`)), [id, load, navigate]);
+  const { job, error, start, cancel } = useJob(done, 'brand');
+
+  const back = <Button variant="ghost" icon={ArrowLeft} onClick={() => navigate('/brand')}>{t('nav.brand')}</Button>;
+  if (loadError) return <div><PageHeader title={t('nav.brand')} action={back} /><Callout tone="danger" icon={AlertTriangle}>{loadError}</Callout></div>;
+  if (!v) return <div className="space-y-5"><Skeleton className="h-16 rounded-2xl" /><Skeleton className="h-96 rounded-2xl" /></div>;
+  const source = v.voices.find((x) => x.id === draft.ses)?.kaynak || 'edge';
+  const missing = FORMATS.find((f) => !v.formatlar.includes(f));
+  const edit = (i, patch) => setDraft((d) => ({ ...d, cekimler: d.cekimler.map((c, k) => (k === i ? { ...c, ...patch } : c)) }));
+  const copy = async () => { try { await navigator.clipboard.writeText(v.aciklama); toast(t('ink.copied')); } catch (e) { toast(e.message, { kind: 'error' }); } };
+  return (
+    <div>
+      <PageHeader title={v.baslik} description={v.host} action={back} />
+      {error && <Callout tone="danger" icon={AlertTriangle} className="mb-4">{error}</Callout>}
+      <Callout tone="warn" icon={AlertTriangle} className="mb-6">{t('brand.factCheck')}</Callout>
+      <div className={cn('grid items-start gap-6', format === 'yatay' ? 'xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : 'lg:grid-cols-[320px_minmax(0,1fr)]')}>
+        <div className="space-y-4 lg:sticky lg:top-4">
+          {v.formatlar.length > 1 && <Segmented label={t('brand.formatTitle')} value={format} onChange={setFormat} options={v.formatlar.map((k) => ({ value: k, label: t(`brand.format.${k}`) }))} />}
+          <video key={`${v.updated_at}${format}`} src={fileUrl(v, 'video', format)} poster={fileUrl(v, 'poster', format)} controls playsInline className={cn('w-full rounded-2xl bg-black', format === 'yatay' ? 'aspect-video' : 'aspect-[9/16]')} />
+          <div className="flex items-center justify-between gap-3">
+            <Badge tone="brand" icon={Megaphone}>{t(`brand.format.${format}`)} · {fmtSec(v.sure)}</Badge>
+            <a href={fileUrl(v, 'video', format, '&download=1')} download className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"><Download className="size-4" aria-hidden />{t('ink.download')}</a>
+          </div>
+          {missing && <Button variant="secondary" className="w-full" icon={MonitorSmartphone} disabled={!!job} onClick={() => start(`/api/brand/${v.id}/format`, { format: missing })}>{t(`brand.make.${missing}`)}</Button>}
+          {v.diger.map((x) => <Button key={x.id} variant="secondary" className="w-full" icon={Languages} onClick={() => navigate(`/brand/${x.id}`)}>{t('ink.openLang', { lang: LANG_LABEL[x.dil] })}</Button>)}
+          {!v.diger.length && <Button variant="secondary" className="w-full" icon={Languages} disabled={!!job} onClick={() => start(`/api/brand/${v.id}/translate`, {})}>{t(v.dil === 'tr' ? 'ink.makeEn' : 'ink.makeTr')}</Button>}
+          {v.aciklama && (
+            <Card className="p-4">
+              <div className="flex items-center justify-between gap-2"><h2 className="text-[14px] font-semibold">{t('ink.descriptionTitle')}</h2><Button size="sm" variant="ghost" icon={Copy} onClick={copy}>{t('ink.copy')}</Button></div>
+              <p className="mt-1 text-[13px] whitespace-pre-line text-muted">{v.aciklama}</p>
+            </Card>
+          )}
+        </div>
+        <Card className="pb-5">
+          <CardHeader icon={Pencil} title={t('brand.scenes')} description={t('brand.scenesDesc')} />
+          {job ? <div className="p-5"><Progress job={job} onCancel={cancel} /></div> : (
+            <form className="mt-3 px-5" onSubmit={(e) => { e.preventDefault(); start(`/api/brand/${v.id}/render`, draft); }}>
+              <div className="mb-4"><SourcePicker value={source} onChange={(k) => setDraft((d) => ({ ...d, ses: ofSource(v.voices, k).some((x) => x.id === v.ses) ? v.ses : ofSource(v.voices, k)[0].id }))} /></div>
+              <div className="mb-4 space-y-2"><p className="text-[13px] font-medium">{t('ink.voiceOf', { lang: LANG_LABEL[v.dil] })}</p><VoicePicker lang={v.dil} voices={ofSource(v.voices, source)} value={draft.ses} onChange={(ses) => setDraft((d) => ({ ...d, ses }))} /></div>
+              <ol className="divide-y divide-line/70">
+                {draft.cekimler.map((c, i) => (
+                  <li key={i} className="grid gap-1.5 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
+                    <span className="pt-2 text-[13px] text-muted">{i + 1}. {t(`brand.scene.${v.cekimler[i].tip}`)}</span>
+                    <div className="space-y-1.5">
+                      {v.cekimler[i].baslik && <Input aria-label={t('brand.titleOf', { n: i + 1 })} maxLength={60} value={c.baslik} onChange={(e) => edit(i, { baslik: e.target.value })} className="font-semibold" />}
+                      <Input aria-label={t('ink.line', { n: i + 1 })} maxLength={170} value={c.metin} onChange={(e) => edit(i, { metin: e.target.value })} />
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-2 text-[12px] text-muted">{t('brand.starHint')}</p>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap gap-6">
+                  <Switch checked={draft.muzik} onChange={(muzik) => setDraft((d) => ({ ...d, muzik }))} label={t('ink.music')} />
+                  <Switch checked={draft.altyazi} onChange={(altyazi) => setDraft((d) => ({ ...d, altyazi }))} label={t('brand.captions')} />
+                </div>
+                <Button type="submit" icon={Wand2}>{t('ink.rerender')}</Button>
+              </div>
+            </form>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}

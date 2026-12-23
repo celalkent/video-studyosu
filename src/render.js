@@ -87,11 +87,13 @@ function renderVideo(script, outputLocation, hooks = {}) {
 }
 
 // Any composition by id (e.g. "Blender3DScene"), on the same one-at-a-time queue as video renders.
-function renderComposition(id, inputProps, outputLocation, { onProgress, crf = 18 } = {}) {
+function renderComposition(id, inputProps, outputLocation, { onProgress, crf = 18, cancelSignal, onStart } = {}) {
   const job = queue.then(async () => {
     const serveUrl = await getBundle();
+    onStart?.();
     const composition = await selectComposition({ serveUrl, id, inputProps, chromiumOptions: { gl: PRIMARY_GL } });
     await renderMedia({
+      ...(cancelSignal ? { cancelSignal } : {}),
       composition, serveUrl, codec: 'h264', outputLocation, inputProps, pixelFormat: 'yuv420p',
       audioCodec: 'aac', enforceAudioTrack: true, audioBitrate: '160k', crf, chromiumOptions: { gl: PRIMARY_GL },
       ...(Number(process.env.RENDER_CONCURRENCY) > 0 ? { concurrency: Number(process.env.RENDER_CONCURRENCY) } : {}),

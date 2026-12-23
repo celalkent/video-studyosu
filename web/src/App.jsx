@@ -17,6 +17,7 @@ import { StyleStudioPage } from './pages/StyleStudioPage';
 import { ReferencePage } from './pages/ReferencePage';
 import { PixelPage } from './pages/PixelPage';
 import { InkPage } from './pages/InkPage';
+import { BrandPage } from './pages/BrandPage';
 import { VoiceStudioPage } from './pages/VoiceStudioPage';
 import { MediaLibraryPage } from './pages/MediaLibraryPage';
 import { CharactersPage } from './pages/CharactersPage';
@@ -39,6 +40,7 @@ function Page({ route }) {
     case 'reference': return <ReferencePage key={route.id || 'list'} id={route.id} />;
     case 'pixel': return <PixelPage key={route.id || 'list'} id={route.id} />;
     case 'ink': return <InkPage key={route.id || 'list'} id={route.id} />;
+    case 'brand': return <BrandPage key={route.id || 'list'} id={route.id} />;
     case 'styles': return <StyleStudioPage />;
     case 'voices': return <VoiceStudioPage />;
     case 'settings': return <SettingsPage />;

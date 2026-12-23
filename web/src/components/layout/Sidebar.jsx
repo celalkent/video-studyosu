@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Plus, House, FolderKanban, LayoutTemplate, Library, ChartColumn, Palette, AudioLines, Settings, Users, ListVideo,
-  PanelLeftClose, PanelLeftOpen, Clapperboard, LogOut, Loader2, Check, Magnet, Grid3x3, Feather,
+  PanelLeftClose, PanelLeftOpen, Clapperboard, LogOut, Loader2, Check, Magnet, Grid3x3, Feather, Megaphone,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { useProjectsStore } from '../../store/useProjectsStore';
@@ -20,6 +20,7 @@ export const NAV = [
   navItem('reference', Magnet),
   navItem('pixel', Grid3x3),
   navItem('ink', Feather),
+  navItem('brand', Megaphone),
   navItem('templates', LayoutTemplate),
   navItem('assets', Library),
   navItem('characters', Users),

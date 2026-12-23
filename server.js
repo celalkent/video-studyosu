@@ -138,6 +138,8 @@ function createApp(deps = {}) {
   refs.registerReferenceRoutes(app, { interpret: deps.interpretReference, transcribe: deps.transcribe });
   pixel.registerPixelRoutes(app, { chat: deps.pixelChat, render: deps.pixelRender });
   ink.registerInkRoutes(app, { chat: deps.inkChat, render: deps.inkRender });
+  // Marka Stüdyosu (/api/brand/*): bir siteyi gezip tanıtım videosunu üretir
+  require('./src/brandVideo').registerBrandRoutes(app, { chat: deps.brandChat, collect: deps.brandCollect, render: deps.brandRender });
   // Ayarlar > Yapay zekâ modeli (.env'e yazar, hemen geçerli olur)
   registerSettingsRoutes(app, { fetchImpl: deps.settingsFetch, envFile: deps.envFile });
   // Mankenler (/api/characters/*): karakter kütüphanesi (yükleme, kayıt, liste, silme)
