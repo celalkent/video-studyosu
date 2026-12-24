@@ -2,7 +2,7 @@
 //   data/witness/<kullanıcı>/<tt-…>.json, <tt-…>.<dil>-<biçim>.mp4 ve .jpg, <tt-…>/ (resimler ve klipler; bütün diller ortak kullanır)
 // Biten her sahne kaydedilir: durdurulan ya da hata veren iş "Devam et" ile kaldığı yerden sürer.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const GEN = require('./witnessGen'), { SECONDS, LANGS, PLACE_MAX, SUB_MAX, planWitness, pickImages, checkClips, reviseScene, withTexts, framed } = require('./witnessPlan'), { makeSound } = require('./witnessSound'), { serve } = require('./brandVideo'), { makeScenes } = require('./sceneMaker'), LOCK = require('./gpuLock');
+const GEN = require('./witnessGen'), { SECONDS, LANGS, PLACE_MAX, SUB_MAX, planWitness, pickImages, checkClips, reviseScene, withTexts, framed } = require('./witnessPlan'), { makeSound } = require('./witnessSound'), { serve } = require('./brandVideo'), { makeScenes, stepper } = require('./sceneMaker'), LOCK = require('./gpuLock');
 
 const ID_RE = /^tt-[a-f0-9]{16}$/, FORMATS = ['dikey', 'yatay'], MAX_TOPIC = 300, MAX_NOTE = 400;
 const KEEP_LINE = 'Şu anda bir Tarih Tanığı videosu hazırlanıyor. Lütfen bitmesini bekleyin.', AI_NOTE = { tr: 'Görüntüler yapay zekâ ile canlandırılmıştır.', en: 'Visuals are AI-generated reconstructions.' };
@@ -30,13 +30,11 @@ function registerWitnessRoutes(app, deps = {}) {
   const child = (job) => (c) => { job.child = c; if (job.stopped) c.kill(); }, check = (job) => { if (job.stopped) throw new Error('durduruldu'); }, ai = (job, more) => ({ chat: deps.chat, onChild: child(job), ...more });
   const stage = (job, status, progress = 0, more = {}) => { if (!job.stopped) Object.assign(job, { status, progress, kalan: null, sahne: null }, more); };
   const browser = (job) => ({ onBrowser: (b) => child(job)({ kill: () => b.close().catch(() => {}) }) });
-  // Bir adımı sahne sahne yürütür; ölçülen süreden kalan süreyi tahmin eder
-  async function each(job, status, items, total, work) { const t = Date.now(); for (const [k, it] of items.entries()) { check(job); stage(job, status, Math.round((k / items.length) * 100), { sahne: it.i + 1, sahneler: total, kalan: k ? Math.round(((Date.now() - t) / k) * (items.length - k) / 1000) : null }); await work(it); check(job); } }
 
   // Bir biçimin eksik sahnelerini tamamlar. v.sahneler[biçim][i] = { resim, klip, sure, uyari }
   async function scenesOf(job, v, f) {
     const S = v.story.sahneler, st = (v.sahneler[f] ||= S.map(() => ({})));
-    return makeScenes({ scenes: S, st, dir: sceneDir(job.user, v.id), format: f, G, tag: 'tanık', prompt: (i, key) => framed(S[i], key), pick: (rows, images) => pickImages(v.story, rows, ai(job, { images })), inspect: (ids, images) => checkClips(v.story, ids, ai(job, { images })), keep: () => { v.updated_at = new Date().toISOString(); save(job.user, v); }, check: () => check(job), child: child(job), stage: (...a) => stage(job, ...a), each: (...a) => each(job, ...a), browser: browser(job) });
+    return makeScenes({ scenes: S, st, dir: sceneDir(job.user, v.id), format: f, G, tag: 'tanık', prompt: (i, key) => framed(S[i], key), pick: (rows, images) => pickImages(v.story, rows, ai(job, { images })), inspect: (ids, images) => checkClips(v.story, ids, ai(job, { images })), keep: () => { v.updated_at = new Date().toISOString(); save(job.user, v); }, check: () => check(job), child: child(job), stage: (...a) => stage(job, ...a), each: stepper((...a) => stage(job, ...a), () => check(job)), browser: browser(job) });
   }
   // İstenen bütün videolar: önce biçimin sahneleri, sonra her dilin birleştirilmesi
   async function produce(job, v) {

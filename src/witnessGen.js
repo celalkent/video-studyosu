@@ -5,7 +5,8 @@ const ROOT = path.join(__dirname, '..'), EXE = path.join(ROOT, 'tools', 'sd-bin'
 const MODELS = { resim: 'z_image_turbo-Q4_K.gguf', dil: 'Qwen3-4B-Q4_K_M.gguf', vae: 'ae.safetensors', hareket: 'FastWan2.2-TI2V-5B-q6_k.gguf', metin: 'umt5-xxl-encoder-Q4_K_M.gguf', vvae: 'wan2.2_vae.safetensors', tae: 'taew2_2.safetensors' };
 const IMAGE = { dikey: [720, 1280], yatay: [1280, 720] }, CLIP = { dikey: [576, 1024], yatay: [1024, 576] }, FPS = 24, FRAMES = 145, SKIP = 3; // ilk üç karede renk oturur, atılır
 const MIN_FREE = 0.8 * 2 ** 30, IMAGE_MS = 4 * 60_000, CLIP_MS = 10 * 60_000;
-const fail = (m, userMessage) => Object.assign(new Error(m), { userMessage }), ff = () => require('../server/audio/media').ffmpegPath();
+// code BELLEK: yeniden denemek ya da başka sahneye geçmek işe yaramaz, iş durmalı
+const fail = (m, userMessage, code) => Object.assign(new Error(m), { userMessage, ...(code ? { code } : {}) }), ff = () => require('../server/audio/media').ffmpegPath();
 
 function status() { const eksik = [EXE, ...Object.values(MODELS).map(M)].filter((f) => !fs.existsSync(f)).length; return { hazir: process.platform === 'win32' && !eksik, eksik }; }
 
@@ -14,10 +15,10 @@ function run(args, out, ms, onChild) {
   return new Promise((res, rej) => {
     let log = '', why = null; const c = spawn(EXE, [...args, '--params-backend', 'disk', '--attn-type', 'flash', '--disable-image-metadata', '-o', out], { cwd: ROOT, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }), stop = (e) => { why = why || e; c.kill(); }; onChild?.(c);
     for (const s of [c.stdout, c.stderr]) s.on('data', (d) => { log = (log + d).slice(-6000); });
-    const guard = setInterval(() => { if (os.freemem() < MIN_FREE) stop(fail('bellek azaldı', 'Bilgisayarın belleği azaldığı için çizim durduruldu. Büyük programları kapatıp "Devam et" düğmesine basın; hazır sahneler korunur.')); }, 500), timer = setTimeout(() => stop(fail('süre aşıldı', 'Görüntü üretimi çok uzun sürdü. Ekran kartını kullanan başka program varsa kapatıp "Devam et" düğmesine basın.')), ms);
+    const guard = setInterval(() => { if (os.freemem() < MIN_FREE) stop(fail('bellek azaldı', 'Bilgisayarın belleği azaldığı için çizim durduruldu. Büyük programları kapatıp "Devam et" düğmesine basın; hazır sahneler korunur.', 'BELLEK')); }, 500), timer = setTimeout(() => stop(fail('süre aşıldı', 'Görüntü üretimi çok uzun sürdü. Ekran kartını kullanan başka program varsa kapatıp "Devam et" düğmesine basın.')), ms);
     const end = () => { clearInterval(guard); clearTimeout(timer); };
     c.on('error', (e) => { end(); rej(fail(e.message, 'Görüntü üretim programı açılamadı. "npm run resim:setup" komutunu çalıştırın.')); });
-    c.on('close', (code) => { end(); if (why) return rej(why); if (code === 0 && fs.existsSync(out)) return res(); rej(/out of memory|cudaMalloc|alloc/i.test(log) ? fail('ekran kartı belleği yetmedi', 'Ekran kartının belleği yetmedi. Oyun, 3B ya da video programlarını kapatıp "Devam et" düğmesine basın.') : fail(`sd-cli ${code}: ${log.slice(-400)}`, 'Sahne üretilemedi. "Devam et" düğmesiyle kaldığı yerden sürdürebilirsiniz.')); });
+    c.on('close', (code) => { end(); if (why) return rej(why); if (code === 0 && fs.existsSync(out)) return res(); rej(/out of memory|cudaMalloc|alloc/i.test(log) ? fail('ekran kartı belleği yetmedi', 'Ekran kartının belleği yetmedi. Oyun, 3B ya da video programlarını kapatıp "Devam et" düğmesine basın.', 'BELLEK') : fail(`sd-cli ${code}: ${log.slice(-400)}`, 'Sahne üretilemedi. "Devam et" düğmesiyle kaldığı yerden sürdürebilirsiniz.')); });
   });
 }
 const drawImage = ({ prompt, format, seed, out }, { onChild } = {}) => { const [W, H] = IMAGE[format]; return run(['--diffusion-model', M(MODELS.resim), '--llm', M(MODELS.dil), '--vae', M(MODELS.vae), '--cfg-scale', '1.0', '--steps', '8', '-W', `${W}`, '-H', `${H}`, '-s', `${seed}`, '-p', `${prompt} Real photograph, natural textures, historically accurate, no text.`], out, IMAGE_MS, onChild); };

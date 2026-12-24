@@ -41,4 +41,6 @@ async function makeScenes({ scenes: S, st, dir, format: f, G, prompt, pick, insp
   }
   return st;
 }
-module.exports = { makeScenes, CANDIDATES, ROUNDS };
+// Bir adımı sahne sahne yürütür; ölçülen süreden kalan süreyi tahmin eder
+const stepper = (stage, check) => async (status, items, total, work) => { const t = Date.now(); for (const [k, it] of items.entries()) { check(); stage(status, Math.round((k / items.length) * 100), { sahne: it.i + 1, sahneler: total, kalan: k ? Math.round(((Date.now() - t) / k) * (items.length - k) / 1000) : null }); await work(it); check(); } };
+module.exports = { makeScenes, stepper, CANDIDATES, ROUNDS };
