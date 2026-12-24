@@ -8,7 +8,7 @@ const { spawn } = require('child_process');
 for (const f of ['kraken', 'models', 'scenes', 'guide', 'lantern', 'clay', 'duel', 'action', 'kit', 'dream', 'time', 'paint', 'sitcom', 'giant']) require(`../remotion/ink/${f}`);
 const LOOKS = ['murekkep', 'fener', 'kil', 'duello', 'aksiyon', 'ruya', 'zaman', 'tablo', 'esnaf', 'dev']; // fener: ışıklı kafalı kuklalarla şiirsel gece anlatısı (lantern.js); kil: kil karakterle tek plan sohbet (clay.js); duello: iki rakibin anime dövüşü (duel.js); aksiyon: konunun canavarıyla anime aksiyonu, altında başlık kartı (action.js); ruya: masadaki oyuncağın hayal dünyasında gerçek olması (dream.js); zaman: gizli gözlemcinin tarih anları (time.js); tablo: yağlı boyanın içine kesintisiz uçuş (paint.js); esnaf: dükkânda geçen skeç (sitcom.js); dev: telefonla çekilmiş dev kahraman (giant.js)
 const G = globalThis.InkGuide, F = globalThis.InkLantern, K = globalThis.InkClay, D = globalThis.InkDuel, A = globalThis.InkAction, R = globalThis.InkDream, Z = globalThis.InkTime, T = globalThis.InkPaint, E = globalThis.InkSitcom, B = globalThis.InkGiant, KIT = globalThis.InkKit, { CREATURES, PROPS } = globalThis.InkModels, { PART_MAX } = globalThis.InkScenes;
-const { VOICES, voiceOf, sameSource, castOf } = require('./inkVoices');
+const { VOICES, voiceOf, panelVoices, sameSource, castOf } = require('./inkVoices');
 const { getProvider, isCached } = require('./audio');
 const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script');
 
@@ -635,7 +635,7 @@ function registerInkRoutes(app, deps = {}) {
   const jobView = (j) => (j ? { id: j.id, kind: j.kind, status: j.status, progress: j.progress, konu: j.konu, adim: j.adim, adimlar: j.adimlar, error: j.error || null, videoId: j.videoId || null, startedAt: j.startedAt } : null);
   const summary = (v) => ({ id: v.id, konu: v.konu, baslik: v.story.baslik, gorunum: v.story.gorunum || 'murekkep', yaratik: v.story.yaratik || null, mekan: v.story.mekan, sure: v.story.sure, dil: v.story.dil, created_at: v.created_at, updated_at: v.updated_at || v.created_at });
   const newId = () => `mk-${crypto.randomBytes(8).toString('hex')}`;
-  const voices = Object.fromEntries(Object.entries(VOICES).map(([dil, l]) => [dil, l.map(({ id, ad, cins, kaynak }) => ({ id, ad, cins, kaynak }))]));
+  const voices = panelVoices(false);
   const pickVoices = (b, old = {}) => ({ tr: voiceOf('tr', b?.tr || old.tr).id, en: voiceOf('en', b?.en || old.en).id });
   const siblings = (user, v) => list(user).filter((x) => x.id !== v.id && (x.grup || x.id) === (v.grup || v.id));
 

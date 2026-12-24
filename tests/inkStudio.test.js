@@ -85,7 +85,7 @@ test('mürekkep stüdyo: plan temizlenir; uydurma seçenek, yanlış mekân ve b
 
 test('mürekkep stüdyo: her dilde ve her ses kaynağında 2 kadın + 2 erkek ses, örnek kaydı var; yardımcı anlatıcıdan farklı sesle konuşur', () => {
   for (const dil of ['tr', 'en']) {
-    for (const kaynak of ['edge', 'elevenlabs']) assert.deepStrictEqual(VOICES[dil].filter((v) => v.kaynak === kaynak).map((v) => v.cins).sort(), ['erkek', 'erkek', 'kadin', 'kadin']);
+    for (const kaynak of ['edge', 'elevenlabs']) assert.deepStrictEqual(VOICES[dil].filter((v) => v.kaynak === kaynak && !v.marka).map((v) => v.cins).sort(), ['erkek', 'erkek', 'kadin', 'kadin']);
     assert.strictEqual(VOICES[dil][0].kaynak, 'edge'); // seçim yapılmazsa kredi harcanmaz
     for (const v of VOICES[dil]) { assert.ok(fs.statSync(path.join(__dirname, '..', 'web/public/ink/ses', `${dil}-${v.id}.mp3`)).size > 20000); assert.notStrictEqual(palVoiceOf(dil, v.id).cins, v.cins); assert.strictEqual(palVoiceOf(dil, v.id).kaynak, v.kaynak); }
   }

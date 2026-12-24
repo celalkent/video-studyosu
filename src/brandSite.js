@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const dns = require('dns').promises;
 const net = require('net');
+const { domainToUnicode } = require('url');
 
 const DESK = { width: 1440, height: 900 }, PHONE = { width: 390, height: 844 };
 const MAX_H = 8200, MAX_PAGES = 5, SCALE = 1.5, SLIM = 1024, MAX_LOGO = 3_000_000;
@@ -25,6 +26,7 @@ function guard(lookup = (h) => dns.lookup(h, { all: true })) {
     return seen.get(h);
   };
 }
+const showHost = (h) => { const s = String(h).replace(/^www\./, ''); return domainToUnicode(s) || s; }; // xn--… yerine ziyaretçinin gördüğü ad (ç, ğ, ö…)
 function parseUrl(raw) {
   const s = String(raw || '').trim(), bad = fail('adres geçersiz', 'Site adresi geçersiz. Örnek: www.ornek.com');
   if (!s || s.length > 500 || /\s/.test(s)) throw bad;
@@ -118,7 +120,7 @@ async function collect(raw, dir, { lookup, allowPrivate = false, onProgress = ()
       page.on('response', async (r) => { try { if (r.request().resourceType() === 'image' && images.size < 80) { const buf = await r.buffer(); if (buf.length < MAX_LOGO) images.set(r.url(), { buf, type: r.headers()['content-type'] || '' }); } } catch { /* yönlendirme ya da boş yanıt */ } });
       return page;
     };
-    const go = async (page, u) => { let r; try { r = await page.goto(u, { waitUntil: 'networkidle2', timeout: 40_000 }); } catch (e) { if (!/timeout/i.test(e.message)) throw e; } if (r && r.status() >= 400) throw new Error(`HTTP ${r.status()}`); await page.evaluate(tidy); await page.evaluate(scrollAll, MAX_H); await page.evaluate(tidy); await page.evaluate(() => Promise.race([Promise.all([...document.querySelectorAll('video')].slice(0, 12).map((v) => { v.muted = true; v.preload = 'auto'; v.play?.().catch(() => {}); return v.readyState > 1 ? 0 : new Promise((r) => { v.onloadeddata = v.onerror = r; }); })), new Promise((r) => setTimeout(r, 5000))]).then(() => new Promise((r) => setTimeout(r, 900)))); };
+    const go = async (page, u) => { let r; try { r = await page.goto(u, { waitUntil: 'networkidle2', timeout: 40_000 }); } catch (e) { if (!/timeout/i.test(e.message)) throw e; } if (r && r.status() >= 400) throw new Error(`HTTP ${r.status()}`); if (r && !/html/i.test(r.headers()['content-type'] || 'html')) throw new Error('sayfa yerine veri döndü (bot koruması olabilir)'); await page.evaluate(tidy); await page.evaluate(scrollAll, MAX_H); await page.evaluate(tidy); await page.evaluate(() => Promise.race([Promise.all([...document.querySelectorAll('video')].slice(0, 12).map((v) => { v.muted = true; v.preload = 'auto'; v.play?.().catch(() => {}); return v.readyState > 1 ? 0 : new Promise((r) => { v.onloadeddata = v.onerror = r; }); })), new Promise((r) => setTimeout(r, 5000))]).then(() => new Promise((r) => setTimeout(r, 900)))); };
     const shoot = async (page, file, w, h) => page.screenshot({ path: path.join(dir, file), type: 'jpeg', quality: 88, clip: { x: 0, y: 0, width: w, height: h }, captureBeyondViewport: true });
 
     // Dikey videoda okunur olsun diye aynı sayfa dar pencerede de çekilir; bölümler başlıklarıyla eşlenir
@@ -150,7 +152,7 @@ async function collect(raw, dir, { lookup, allowPrivate = false, onProgress = ()
     }
     const phone = await open(PHONE, 2.5, true);
     try { await phone.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'); await go(phone, home.href); const r = await phone.evaluate(readPage, 6000), h = Math.min(6000, Math.max(r.h, PHONE.height)); await shoot(phone, 'mobil.jpg', PHONE.width, h); site.mobil = { w: PHONE.width, h, dosya: 'mobil.jpg', bolumler: r.bolumler }; } catch (e) { console.warn(`[marka] mobil görünüm alınamadı: ${e.message.split('\n')[0]}`); }
-    onProgress(100); return site;
+    onProgress(100); site.host = showHost(site.host); return site;
   } finally { await b.close().catch(() => {}); }
 }
-module.exports = { collect, parseUrl, isPrivate, guard, palette, pickLinks };
+module.exports = { collect, parseUrl, showHost, isPrivate, guard, palette, pickLinks };

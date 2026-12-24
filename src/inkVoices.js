@@ -3,14 +3,17 @@
 // hiz: okuma temposu; perde: kayıttan sonra sesi kalınlaştırır (<1) ya da inceltir (>1). Edge'de yalnız iki Türkçe ses var, diğer ikisi perdeyle ayrışır.
 const free = (id, ad, cins, voice, hiz, perde = 1) => ({ id, ad, cins, voice, hiz, perde, kaynak: 'edge' });
 const paid = (id, ad, cins, voice, hiz) => ({ id, ad, cins, voice, hiz, perde: 1, kaynak: 'elevenlabs' });
+const ad4 = (...a) => ({ ...paid(...a), marka: true }); // yalnız Marka Stüdyosu'nda görünen reklam sesleri
 const VOICES = {
   tr: [
     free('ahmet', 'Ahmet', 'erkek', 'tr-TR-AhmetNeural', 1.12), free('kaya', 'Kaya', 'erkek', 'tr-TR-AhmetNeural', 1.2, 0.9), free('emel', 'Emel', 'kadin', 'tr-TR-EmelNeural', 1.12), free('pelin', 'Pelin', 'kadin', 'tr-TR-EmelNeural', 1.04, 1.09),
     paid('doga', 'Doğa', 'erkek', 'IuRRIAcbQK5AQk1XevPj', 1.12), paid('cem', 'Cem', 'erkek', 'D1xRw7f8ZHedI7xJgfvz', 1.08), paid('derya', 'Derya', 'kadin', 'NNn9dv8zq2kUo7d3JSGG', 1.08), paid('deniz', 'Deniz', 'kadin', '2w5twzryiFg9VNnXphRP', 1.12),
+    ad4('fusun', 'Füsun', 'kadin', 'cbqdgvVi3C6sgxIWpqIh', 1.06), ad4('gulsu', 'Gülsu', 'kadin', 'bGmbiluBMaeupKCFxoOk', 1.06), ad4('atakan', 'Atakan', 'erkek', 'GYYjvYBUewPSDNmt60NS', 1.08), ad4('aras', 'Aras', 'erkek', 'PfUjY8BsgGYwLKokwLKi', 1.04),
   ],
   en: [
     free('brian', 'Brian', 'erkek', 'en-US-BrianMultilingualNeural', 1.1), free('andrew', 'Andrew', 'erkek', 'en-US-AndrewMultilingualNeural', 1.1), free('ava', 'Ava', 'kadin', 'en-US-AvaMultilingualNeural', 1.1), free('emma', 'Emma', 'kadin', 'en-US-EmmaMultilingualNeural', 1.1),
     paid('liam', 'Liam', 'erkek', 'VCgLBmBjldJmfphyB8sZ', 1.08), paid('michael', 'Michael', 'erkek', 'uju3wxzG5OhpWcoi3SMy', 1.1), paid('ember', 'Ember', 'kadin', 'WtA85syCrJwasGeHGH2p', 1.12), paid('caty', 'Caty', 'kadin', '54Cze5LrTSyLgbO6Fhlc', 1.12),
+    ad4('christina', 'Christina', 'kadin', 'BuaKXS4Sv1Mccaw3flfU', 1.06), ad4('kristen', 'Kristen', 'kadin', 'dfeOmy6Uay63tNhyO99j', 1.06), ad4('justin', 'Justin', 'erkek', 'DtQLDxHbTiQTpVVanTy1', 1.08), ad4('christian', 'Christian', 'erkek', 'VcxG3gS9LOeusVhjV6fs', 1.06),
   ],
 };
 const of = (dil) => VOICES[dil === 'en' ? 'en' : 'tr'];
@@ -45,6 +48,8 @@ function castOf(story, i) {
 // Videonun diğer dildeki sesi: seçilmişse o, ama ses kaynağı videonunkiyle aynı kalır (ücretsiz video çevrilirken kredi harcanmasın)
 function sameSource(story, dil) {
   const me = voiceOf(story.dil, story.ses), pick = of(dil).find((v) => v.id === story.sesler?.[dil]);
-  return (pick?.kaynak === me.kaynak ? pick : of(dil).find((v) => v.kaynak === me.kaynak && v.cins === me.cins)).id;
+  return (pick?.kaynak === me.kaynak ? pick : of(dil).find((v) => v.kaynak === me.kaynak && v.cins === me.cins && !!v.marka === !!me.marka)).id;
 }
-module.exports = { VOICES, sameSource, voiceOf, palVoiceOf, castOf, PAL_PITCH };
+// Panelde listelenen sesler. Marka Stüdyosu ElevenLabs'te kendi reklam seslerini gösterir; öteki stüdyolar onları göstermez
+const panelVoices = (brand) => Object.fromEntries(Object.entries(VOICES).map(([dil, l]) => [dil, l.filter((v) => v.kaynak === 'edge' || !!v.marka === !!brand).map(({ id, ad, cins, kaynak }) => ({ id, ad, cins, kaynak }))]));
+module.exports = { VOICES, panelVoices, sameSource, voiceOf, palVoiceOf, castOf, PAL_PITCH };

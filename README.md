@@ -395,6 +395,9 @@ Menüdeki **Marka Stüdyosu** ekranında bir site adresi yazın. Site gezilir; g
 - **Sahneler** (`remotion/brand/BrandVideo.jsx`): kanca, açılış, site ekranı (kaydırma, imleç, yakınlaşma), telefon, özellik kartları, adımlar, sayaç, müşteri yorumu, site turu, kapanış.
 - **Biçim ve dil:** dikey 9:16, yatay 16:9 ya da ikisi; Türkçe, İngilizce ya da ikisi. Eksik biçim ve dil video sayfasından sonradan üretilir. Site bir kez gezilir, ses biçimler arasında ortaktır.
 - **Ses:** Mürekkep Stüdyo ile aynı sesler ve ses kaynağı seçimi; müzik kodla üretilir.
+- **Kayıtlı siteler:** Video ürettiğiniz siteler listeye kendiliğinden eklenir; "Siteyi kaydet" ile elle de eklenir. Tıklayınca adres kutusuna yazılır (`data/brand/<kullanıcı>/siteler.json`).
+- **Sesler:** Ücretsiz seslerin yanında yalnız bu stüdyoda görünen ElevenLabs reklam sesleri: Türkçe Füsun, Gülsu, Atakan, Aras; İngilizce Christina, Kristen, Justin, Christian.
+- **Hareket:** Sahne geçişleri, parçacık patlamaları, hareketli arka plan ve akan marka adı `remotion/brand/motion.jsx` içindedir.
 - **Düzeltme:** Ekran yazıları, anlatım, ses, müzik ve altyazı değiştirilip yeniden çizilir. Yazıda `*sözcük*` marka renginde görünür.
 - Dosyalar: `data/brand/<kullanıcı>/`.
 

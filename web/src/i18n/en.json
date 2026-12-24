@@ -1648,7 +1648,15 @@
       "brian": "Friendly, relaxed",
       "andrew": "Warm, confident",
       "ava": "Lively, fluent",
-      "emma": "Cheerful, clear"
+      "emma": "Cheerful, clear",
+      "fusun": "Corporate, trustworthy",
+      "gulsu": "Energetic, natural",
+      "atakan": "Deep, charismatic",
+      "aras": "Clear, dynamic",
+      "christina": "Energetic, confident",
+      "kristen": "Warm, friendly",
+      "justin": "Friendly, trustworthy",
+      "christian": "Warm, charismatic"
     },
     "idea": {
       "yeti": "What should you do if you meet a yeti?",
@@ -2013,6 +2021,12 @@
       "alinti": "Customer quote",
       "tur": "Site tour",
       "kapanis": "Closing"
-    }
+    },
+    "sites": "Saved sites",
+    "sitesEmpty": "No saved sites yet. Sites you make videos for are added here automatically.",
+    "saveSite": "Save site",
+    "siteSaved": "Site saved.",
+    "siteRemoved": "Site removed from the list.",
+    "removeSite": "Remove {name} from the list"
   }
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Copy, Download, Languages, Megaphone, MonitorSmartphone, Pencil, ShieldCheck, Trash2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Copy, Download, Languages, Megaphone, MonitorSmartphone, Pencil, ShieldCheck, Star, Trash2, Wand2, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { fmtDate } from '../lib/options';
 import { toast, useAppStore } from '../store/useAppStore';
@@ -57,7 +57,7 @@ function Overview() {
     <div>
       <PageHeader title={t('nav.brand')} description={t('brand.description')} />
       {problem && <Callout tone="danger" icon={AlertTriangle} className="mb-6">{problem}</Callout>}
-      <Card className="p-5 sm:p-6">{job ? <Progress job={job} onCancel={cancel} /> : <Creator voices={data?.voices} seconds={data?.seconds || [30, 45, 60, 90]} onStart={(body) => start('/api/brand', body)} />}</Card>
+      <Card className="p-5 sm:p-6">{job ? <Progress job={job} onCancel={cancel} /> : <Creator voices={data?.voices} seconds={data?.seconds || [30, 45, 60, 90]} sites={data?.sites} onSites={(sites) => setData((d) => ({ ...d, sites }))} onStart={(body) => start('/api/brand', body)} />}</Card>
       <section className="mt-10">
         <SectionHeader title={t('brand.library')} />
         {!data ? !loadError && <Skeleton className="h-56 rounded-2xl" /> : !data.videos.length ? <p className="text-sm text-muted">{t('brand.empty')}</p> : (
@@ -87,10 +87,45 @@ function Overview() {
   );
 }
 
-function Creator({ seconds, voices, onStart }) {
+// Kayıtlı siteler: tıklayınca adres kutusuna yazılır
+const pathOf = (u) => { try { return new URL(u).pathname.replace(/\/+$/, ''); } catch { return ''; } };
+const bare = (u) => { try { const x = new URL(/^https?:\/\//i.test(u.trim()) ? u.trim() : `https://${u.trim()}`); return x.hostname.replace(/^www\./, '') + pathOf(x.href); } catch { return u.trim(); } };
+const readable = (s) => { const h = new URL(s.url).hostname; return s.url.replace(h, (h.startsWith('www.') ? 'www.' : '') + s.host); }; // xn--… yerine okunur ad
+function SavedSites({ sites, url, onPick, onSites }) {
+  useT();
+  const [busy, setBusy] = useState(false);
+  const typed = /^\S+\.\S{2,}$/.test(url.trim()), known = sites.some((s) => bare(s.url) === bare(url));
+  const send = async (work, done) => { setBusy(true); try { onSites((await work()).sites); toast(done); } catch (e) { toast(e.message, { kind: 'error' }); } finally { setBusy(false); } };
+  return (
+    <div>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-1.5 text-[13px] font-medium"><Star className="size-4 text-brand-600" aria-hidden />{t('brand.sites')}</p>
+        {typed && !known && <Button type="button" size="sm" variant="secondary" icon={Star} disabled={busy} onClick={() => send(() => api('/api/brand/sites', { method: 'POST', body: { url: url.trim() } }), t('brand.siteSaved'))}>{t('brand.saveSite')}</Button>}
+      </div>
+      {!sites.length ? <p className="text-[12px] text-muted">{t('brand.sitesEmpty')}</p> : (
+        <ul className="flex flex-wrap gap-2">
+          {sites.map((s) => {
+            const on = bare(s.url) === bare(url);
+            return (
+              <li key={s.id} className={cn('flex max-w-full items-center rounded-xl border transition-colors', on ? 'border-brand-500 bg-brand-50' : 'border-line hover:border-line-strong')}>
+                <button type="button" aria-pressed={on} title={s.url} onClick={() => onPick(readable(s))} className="flex min-w-0 items-center gap-2.5 py-2 pl-2.5 text-left">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-600 text-[13px] font-semibold text-white" style={s.renk ? { background: s.renk, textShadow: '0 0 3px rgba(0,0,0,.55)' } : undefined} aria-hidden>{(s.ad || s.host).charAt(0).toUpperCase()}</span>
+                  <span className="min-w-0"><span className="block max-w-52 truncate text-[13px] font-semibold">{s.ad || s.host}</span><span className="block max-w-52 truncate text-[12px] text-muted">{s.host}{pathOf(s.url)}</span></span>
+                </button>
+                <button type="button" disabled={busy} aria-label={t('brand.removeSite', { name: s.ad || s.host })} onClick={() => send(() => api(`/api/brand/sites/${s.id}`, { method: 'DELETE' }), t('brand.siteRemoved'))} className="grid size-9 shrink-0 place-items-center text-muted hover:text-ink"><X className="size-4" aria-hidden /></button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Creator({ seconds, voices, sites, onSites, onStart }) {
   useT();
   const uiLang = useLang((s) => s.lang);
-  const [v, setV] = useState({ url: '', not: '', sure: 45, dil: 'ikisi', format: 'dikey', muzik: true, altyazi: true, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'andrew' }, elevenlabs: { tr: 'doga', en: 'liam' } } });
+  const [v, setV] = useState({ url: '', not: '', sure: 45, dil: 'ikisi', format: 'dikey', muzik: true, altyazi: true, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'andrew' }, elevenlabs: { tr: 'fusun', en: 'christina' } } });
   const set = (patch) => setV((x) => ({ ...x, ...patch }));
   const ok = /^\S+\.\S{2,}$/.test(v.url.trim());
   const langs = v.dil === 'ikisi' ? (uiLang === 'en' ? ['en', 'tr'] : ['tr', 'en']) : [v.dil];
@@ -100,6 +135,7 @@ function Creator({ seconds, voices, onStart }) {
         <Field id="brand-url" label={t('brand.url')} hint={t('brand.urlHint')}><Input id="brand-url" inputMode="url" autoComplete="url" maxLength={500} value={v.url} placeholder="www.ornek.com" onChange={(e) => set({ url: e.target.value })} /></Field>
         <Field id="brand-note" label={t('brand.note')} hint={t('brand.noteHint')}><Input id="brand-note" maxLength={400} value={v.not} placeholder={t('brand.notePlaceholder')} onChange={(e) => set({ not: e.target.value })} /></Field>
       </div>
+      {sites && <SavedSites sites={sites} url={v.url} onPick={(url) => set({ url })} onSites={onSites} />}
       <div className="flex flex-wrap gap-x-8 gap-y-4">
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('ink.duration')}</p><Segmented label={t('ink.duration')} value={v.sure} onChange={(sure) => set({ sure })} options={seconds.map((s) => ({ value: s, label: fmtSec(s) }))} /></div>
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('brand.formatTitle')}</p><Segmented label={t('brand.formatTitle')} value={v.format} onChange={(format) => set({ format })} options={[...FORMATS, 'ikisi'].map((k) => ({ value: k, label: t(`brand.format.${k}`) }))} /></div>

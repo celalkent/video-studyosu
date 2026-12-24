@@ -1648,7 +1648,15 @@
       "brian": "Samimi, rahat",
       "andrew": "Sıcak, güven veren",
       "ava": "Canlı, akıcı",
-      "emma": "Neşeli, açık"
+      "emma": "Neşeli, açık",
+      "fusun": "Kurumsal, güven veren",
+      "gulsu": "Enerjik, doğal",
+      "atakan": "Tok, karizmatik",
+      "aras": "Net, dinamik",
+      "christina": "Enerjik, kendinden emin",
+      "kristen": "Sıcak, samimi",
+      "justin": "Samimi, güven veren",
+      "christian": "Sıcak, karizmatik"
     },
     "idea": {
       "yeti": "Yeti ile karşılaşırsan ne yapmalısın?",
@@ -2013,6 +2021,12 @@
       "alinti": "Müşteri yorumu",
       "tur": "Site turu",
       "kapanis": "Kapanış"
-    }
+    },
+    "sites": "Kayıtlı siteler",
+    "sitesEmpty": "Henüz kayıtlı site yok. Video ürettiğiniz siteler buraya kendiliğinden eklenir.",
+    "saveSite": "Siteyi kaydet",
+    "siteSaved": "Site kaydedildi.",
+    "siteRemoved": "Site listeden çıkarıldı.",
+    "removeSite": "{name} sitesini listeden çıkar"
   }
 }
