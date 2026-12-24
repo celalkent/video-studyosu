@@ -24,7 +24,7 @@ function lookMessages(c) {
 Karar ver:
 - "tamam": ana nesne istenen şeydir, bütün ve gerçekçi görünür, kadrajda rahat okunur.
 - "cevir": nesne iyi ama arkası ya da yanlış yüzü görünüyor; "nesne" ve "derece" (saat yönünün tersine, 45-315) yaz.
-- "degistir": nesnelerden biri kaba, dokusuz, bozuk, yan yatmış, havada ya da ilgisiz; "nesne" alanına numarasını yaz.
+- "degistir": nesnelerden biri kaba, dokusuz, bozuk, yan yatmış, havada, maket gibi ya da ilgisiz; "nesne" alanına numarasını yaz.
 - "vazgec": sahne bu anlatıma uymuyor ya da düzelecek gibi değil.
 Katı ol: oyuncak gibi duran, düz boyalı ya da ne olduğu anlaşılmayan nesneye "tamam" deme. ${DATA_ONLY}
 YALNIZCA JSON: {"karar":"tamam|cevir|degistir|vazgec","nesne":1,"derece":180,"neden":"kısa"}`;

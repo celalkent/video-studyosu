@@ -66,13 +66,13 @@ async function renderScene(uc, out, { format, seconds, onChild, onProgress = () 
 const credits = (used) => [...new Set(used.flatMap((u) => asScene(u).nesneler.map(credit)).filter(Boolean))];
 
 const PLANS = { genis: 'sahnenin tamamı', yakin: 'ana nesne kadrajı doldurur', detay: 'ana nesnenin bir ayrıntısı, çok yakın' }, SPOTS = { merkez: 'ana nesne', sol: 'solunda', sag: 'sağında', arka: 'arkasında', on: 'önünde, bulanık' };
-const one = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max), pick = (set, v, or) => (Object.hasOwn(set, v) ? v : or);
+const BIG = 6, one = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max), pick = (set, v, or) => (Object.hasOwn(set, v) ? v : or);
 // Claude'un sahne tarifini denetler. İlk nesne hep ana nesnedir (merkez).
 function cleanScene(u) {
   if (!u || typeof u !== 'object') return null; const L = u.nesneler; if (!Array.isArray(L) || !L.length || L.length > 4) throw new Error('3B sahnede 1-4 nesne olmalı ("nesneler" listesi)');
   const nesneler = L.map((n) => {
-    const ara = one(n?.ara, 200).normalize('NFKD').replace(/[^\w\s-]/g, '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 60).trim(), boy = Number(n?.boy); if (ara.length < 3) throw new Error('3B nesnenin İngilizce "ara" alanı gerekli'); if (!(boy > 0)) throw new Error('3B nesnenin "boy" alanı metre cinsinden bir sayı olmalı');
-    return { ara, ne: one(n.ne, 120) || ara, boy: Math.min(80, Math.max(0.01, boy)), yer: pick(SPOTS, n.yer, 'sag') };
+    const ara = one(n?.ara, 200).normalize('NFKD').replace(/[^\w\s-]/g, '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 60).trim(), boy = Number(n?.boy); if (ara.length < 3) throw new Error('3B nesnenin İngilizce "ara" alanı gerekli'); if (!(boy > 0)) throw new Error('3B nesnenin "boy" alanı metre cinsinden bir sayı olmalı'); if (boy > BIG) throw new Error(`3B nesne en fazla ${BIG} metre olabilir (daha büyüğü maket gibi durur); bu sahneyi gerçek çekimle anlat`);
+    return { ara, ne: one(n.ne, 120) || ara, boy: Math.max(0.01, boy), yer: pick(SPOTS, n.yer, 'sag') };
   });
   const k = Math.max(0, nesneler.findIndex((n) => n.yer === 'merkez')), [ana] = nesneler.splice(k, 1); for (const n of nesneler) if (n.yer === 'merkez') n.yer = 'sag';
   return { nesneler: [{ ...ana, yer: 'merkez' }, ...nesneler], plan: pick(PLANS, u.plan, 'genis'), hareket: pick(MOVES, u.hareket, 'yorunge'), ortam: pick(PLACES, u.ortam, 'studyo') };

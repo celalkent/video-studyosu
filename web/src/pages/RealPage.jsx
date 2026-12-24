@@ -107,7 +107,7 @@ function Creator({ data, onStart }) {
   const [v, setV] = useState({ konu: '', not: '', sure: 45, dil: 'ikisi', format: 'dikey', muzik: true, anlatim: true, ortam: false, altyazi: true, uc: false, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'andrew' }, elevenlabs: {} } });
   const set = (patch) => setV((x) => ({ ...x, ...patch }));
   const pick = (l) => v.sesler[v.kaynak][l] || (voices && ofSource(voices[l], v.kaynak)[0]?.id);
-  const ok = v.konu.trim().length > 2 && !!data?.hazir, langs = v.dil === 'ikisi' ? (uiLang === 'en' ? ['en', 'tr'] : ['tr', 'en']) : [v.dil], n = data?.ucSinir?.[v.sure] || 2, min = n * 15 * (v.format === 'ikisi' ? 2 : 1);
+  const ok = v.konu.trim().length > 2 && !!data?.hazir, langs = v.dil === 'ikisi' ? (uiLang === 'en' ? ['en', 'tr'] : ['tr', 'en']) : [v.dil], n = data?.ucSinir?.[v.sure] || 2, min = n * 12 * (v.format === 'ikisi' ? 2 : 1);
   return (
     <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ konu: v.konu.trim(), not: v.not.trim(), sure: v.sure, dil: v.dil, format: v.format, muzik: v.muzik, anlatim: v.anlatim, ortam: v.ortam, altyazi: v.altyazi, uc: v.uc, sesler: Object.fromEntries(langs.map((l) => [l, pick(l)])) }); }}>
       <Field id="real-topic" label={t('ink.topic')} hint={t('real.topicHint')}><Input id="real-topic" maxLength={300} value={v.konu} placeholder={t('real.topicPlaceholder')} onChange={(e) => set({ konu: e.target.value })} /></Field>
