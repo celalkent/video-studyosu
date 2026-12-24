@@ -411,6 +411,7 @@ Menüdeki **Tarih Tanığı** ekranında bir konu yazın. Her sahnede tarihin bi
 
 - **Kurulum (bir kez):** `npm run resim:setup` (yaklaşık 18 GB iner, kesilirse kaldığı yerden sürer). Windows ve en az 6 GB belleği olan NVIDIA ekran kartı gerekir. Üretim bu bilgisayarda yapılır; kredi ya da ücret harcanmaz.
 - **Senaryo** (`src/witnessPlan.js`): Claude (abonelik) yerleri, yılları, İngilizce resim ve hareket tariflerini ve sesleri yazar.
+- **Yüzler:** Hareket modeli küçük yüzü bozduğu için her sahne ya **yakın** (yüz büyük ve net) ya da **geniş** (insanlar arkadan ya da uzakta) çekilir; arası kullanılmaz.
 - **Görüntü** (`src/witnessGen.js`): Sahne başına iki resim çizilir (Z-Image Turbo), Claude döneme uymayan ayrıntı arayıp seçer. Seçilen resim 6 saniyelik klibe dönüşür (FastWan 2.2); Claude kareleri denetler, bozulan klip en çok iki kez yeniden üretilir. Yine düzelmezse sahnenin yanında "Kontrol edin" yazar.
 - **Süre:** RTX 4050 ekran kartında resim yaklaşık 26, klip yaklaşık 100 saniye sürer. Biten sahneler kaydedilir; durdurulan ya da yarım kalan video **Devam et** ile sürer. Boş bellek 0,8 GB altına inerse çizim kendini durdurur.
 - **Düzeltme:** Yer adı ve yıl değiştirilir; beğenilmeyen sahne, istenirse bir notla ("gece olsun") yeniden üretilir.

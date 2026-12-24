@@ -2,7 +2,7 @@
 //   data/witness/<kullanıcı>/<tt-…>.json, <tt-…>.<dil>-<biçim>.mp4 ve .jpg, <tt-…>/ (resimler ve klipler; bütün diller ortak kullanır)
 // Biten her sahne kaydedilir: durdurulan ya da hata veren iş "Devam et" ile kaldığı yerden sürer.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const GEN = require('./witnessGen'), { SECONDS, LANGS, PLACE_MAX, SUB_MAX, planWitness, pickImages, checkClips, reviseScene, withTexts } = require('./witnessPlan'), { makeSound } = require('./witnessSound'), { serve } = require('./brandVideo');
+const GEN = require('./witnessGen'), { SECONDS, LANGS, PLACE_MAX, SUB_MAX, planWitness, pickImages, checkClips, reviseScene, withTexts, framed } = require('./witnessPlan'), { makeSound } = require('./witnessSound'), { serve } = require('./brandVideo');
 
 const ID_RE = /^tt-[a-f0-9]{16}$/, FORMATS = ['dikey', 'yatay'], MAX_TOPIC = 300, MAX_NOTE = 400, CANDIDATES = 2, ROUNDS = 3, BATCH = 4;
 const KEEP_LINE = 'Şu anda bir Tarih Tanığı videosu hazırlanıyor. Lütfen bitmesini bekleyin.', AI_NOTE = { tr: 'Görüntüler yapay zekâ ile canlandırılmıştır.', en: 'Visuals are AI-generated reconstructions.' };
@@ -17,7 +17,7 @@ const newSeed = () => crypto.randomInt(1, 2 ** 31 - 1), wanted = (v) => v.istene
 async function drawWitness({ story, dil, format, klipler, dir, wav, tmp }, { onChild, onProgress, onVideo }) {
   const { renderComposition } = require('./render'), { makeCancelSignal } = require('@remotion/renderer'), web = await serve(dir, wav), out = `${tmp}.mp4`, jpg = `${tmp}.jpg`, { cancelSignal, cancel } = makeCancelSignal(); onChild?.({ kill: cancel });
   try {
-    await renderComposition('WitnessVideo', { sahneler: story.sahneler.map((s, i) => ({ yer: s.yer[dil], alt: s.alt[dil], dosya: klipler[i].dosya, sure: klipler[i].sure })), dil, format, base: web.base, ses: `${web.base}/ses.wav` }, out, { cancelSignal, crf: 18, onProgress: (p) => onProgress(Math.round(p * 100)) });
+    await renderComposition('WitnessVideo', { sahneler: story.sahneler.map((s, i) => ({ yer: s.yer[dil], alt: s.alt[dil], dosya: klipler[i].dosya, sure: klipler[i].sure, yaklas: { yakin: 0.1, genis: 0.05 }[s.kadraj] || 0, yakin: s.kadraj === 'yakin' })), dil, format, base: web.base, ses: `${web.base}/ses.wav` }, out, { cancelSignal, crf: 18, onProgress: (p) => onProgress(Math.round(p * 100)) });
     GEN.still(out, jpg, { at: 1.6, height: format === 'dikey' ? 1280 : 720 }); await onVideo(out, jpg);
   } finally { web.close(); rm(out); rm(jpg); }
 }
@@ -40,7 +40,7 @@ function registerWitnessRoutes(app, deps = {}) {
     let todo = S.map((_, i) => i).filter((i) => !(st[i].resim && fs.existsSync(p(st[i].resim))));
     for (let tur = 0; todo.length; tur++) {
       const cand = new Map(todo.map((i) => [i, []])), key = crypto.randomBytes(3).toString('hex');
-      await each(job, 'resim', todo.flatMap((i) => Array.from({ length: CANDIDATES }, (_, k) => ({ i, k }))), S.length, async ({ i, k }) => { const n = `r${i}-${f}-${key}${k}.png`; await G.drawImage({ prompt: S[i].resim, format: f, seed: newSeed(), out: p(n) }, { onChild: child(job) }); cand.get(i).push(n); });
+      await each(job, 'resim', todo.flatMap((i) => Array.from({ length: CANDIDATES }, (_, k) => ({ i, k }))), S.length, async ({ i, k }) => { const n = `r${i}-${f}-${key}${k}.png`; await G.drawImage({ prompt: framed(S[i], 'resim'), format: f, seed: newSeed(), out: p(n) }, { onChild: child(job) }); cand.get(i).push(n); });
       stage(job, 'secim'); const next = [], tmp = [];
       try {
         for (let b = 0; b < todo.length; b += BATCH) {
@@ -53,14 +53,14 @@ function registerWitnessRoutes(app, deps = {}) {
     }
     // 2) hareket: klip bozulmuşsa Claude'un düzelttiği tarifle yeniden; son denemede de düzelmezse sahne işaretlenir
     todo = S.map((_, i) => i).filter((i) => !(st[i].klip && fs.existsSync(p(st[i].klip))) || !st[i].bakildi);
-    for (let tur = 0; todo.length; tur++) {
-      await each(job, 'hareket', todo.filter((i) => !(st[i].klip && fs.existsSync(p(st[i].klip)))).map((i) => ({ i })), S.length, async ({ i }) => { const n = `k${i}-${f}-${crypto.randomBytes(3).toString('hex')}.mp4`, r = await G.animate({ image: p(st[i].resim), prompt: S[i].hareket, format: f, seed: newSeed(), out: p(n) }, { onChild: child(job) }); Object.assign(st[i], { klip: n, sure: r.sure, bakildi: false }); keep(); });
+    while (todo.length) { // deneme sayısı kayıttadır: durdurulup sürdürülen iş baştan saymaz
+      await each(job, 'hareket', todo.filter((i) => !(st[i].klip && fs.existsSync(p(st[i].klip)))).map((i) => ({ i })), S.length, async ({ i }) => { const n = `k${i}-${f}-${crypto.randomBytes(3).toString('hex')}.mp4`, r = await G.animate({ image: p(st[i].resim), prompt: framed(S[i], 'hareket'), format: f, seed: newSeed(), out: p(n) }, { onChild: child(job) }); Object.assign(st[i], { klip: n, sure: r.sure, bakildi: false }); keep(); });
       stage(job, 'kontrol'); const next = [], tmp = [];
       try {
         for (let b = 0; b < todo.length; b += BATCH) {
           const ids = todo.slice(b, b + BATCH), images = []; for (const i of ids) { const first = p(`ilk-${i}.jpg`), pano = p(`pano-${i}.jpg`), L = [G.still(p(st[i].resim), first), ...G.clipStills(p(st[i].klip), st[i].sure, p(`kare-${i}`))]; tmp.push(...L, pano); images.push(await G.board(L, pano, { yatay, ...browser(job) })); check(job); }
           let R; try { R = await checkClips(v.story, ids, ai(job, { images })); } catch (e) { check(job); console.warn(`[tanık] klip denetimi: ${e.message}`); R = ids.map((i) => ({ i, ok: false, neden: 'Klip denetlenemedi', son: true })); } check(job);
-          for (const x of R) { const s = st[x.i]; if (x.ok) s.bakildi = true; else if (!x.son && tur < ROUNDS - 1) { rm(p(s.klip)); delete s.klip; S[x.i].hareket = x.hareket; next.push(x.i); } else { s.bakildi = true; s.uyari = x.neden || 'Hareket sırasında bozulma olabilir'; } }
+          for (const x of R) { const s = st[x.i]; if (x.ok) s.bakildi = true; else if (!x.son && (s.deneme || 0) < ROUNDS - 1) { console.log(`[tanık] ${x.i + 1}. sahnenin klibi yenileniyor: ${x.neden}`); s.deneme = (s.deneme || 0) + 1; rm(p(s.klip)); delete s.klip; S[x.i].hareket = x.hareket; next.push(x.i); } else { s.bakildi = true; s.uyari = x.neden || 'Hareket sırasında bozulma olabilir'; } }
           keep(); job.progress = Math.round(((b + ids.length) / todo.length) * 100);
         }
       } finally { tmp.forEach(rm); } todo = next;

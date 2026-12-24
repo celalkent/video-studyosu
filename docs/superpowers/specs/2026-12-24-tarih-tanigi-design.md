@@ -15,6 +15,7 @@ konu → Claude senaryoyu yazar (yer ve yıl iki dilde, İngilizce resim ve hare
 ## Kararlar
 - 30 / 42 / 60 saniye (5 / 7 / 10 sahne); tr, en ya da ikisi (aynı klipler, farklı yazı); dikey, yatay ya da ikisi (yatayda resimler yeniden çizilir).
 - Hareket modeli ilk kareden sonra renkleri sertleştirir: ilk üç kare atılır, klibin parlaklık ve renk dağılımı sınırlı kazançla ilk resme eşitlenir (öğrenilen renk matrisi resmi soldurduğu için bırakıldı).
+- Yüz: 576x1024 klipte orta boy yüz bozuluyor. Sahne "yakin" (yüz kadrajın dörtte biri) ya da "genis" (yüz görünmez) olur; kadraj cümlesini kod ekler.
 - Çözme yalnız uzayda parçalanır; zamanda parçalanırsa 12 karede bir sıçrama olur.
 - Her ara ürün kaydedilir: durdurulan ya da yarım kalan iş kaldığı yerden sürer.
 - Boş bellek 0,8 GB altına inerse çizim durur ve kullanıcıya söylenir.
