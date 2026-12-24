@@ -1,8 +1,8 @@
-// Gerçekçi Video: konu → senaryo (realPlan.js) → gerçek çekimler (Pexels, realFootage.js) ve istenirse ışın izlemeli 3B sahneler (realThree.js) → ses → Remotion.
+// Gerçekçi Video: konu → senaryo (realPlan.js) → gerçek çekimler (Pexels, realFootage.js) ve istenirse ışın izlemeli 3B sahneler (modeller: realCast.js, çizim: realThree.js) → ses → Remotion.
 //   data/real/<kullanıcı>/<gr-…>.json (senaryo), <gr-…>.<dikey|yatay>.mp4 ve .jpg, klip-<grup>/ (seçimler ve kesilmiş klipler; iki dil ortak kullanır)
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
-const FOOTAGE = require('./realFootage'), THREE = require('./realThree');
-const { SECONDS, LINE_MAX, TEXT_MAX, cleanQuery, planReal, translateReal, pickClips, cleanPlan } = require('./realPlan');
+const FOOTAGE = require('./realFootage'), THREE = require('./realThree'), ARCHIVE = require('./modelArchive');
+const { SECONDS, LINE_MAX, TEXT_MAX, UC_MAX, cleanQuery, planReal, translateReal, pickClips, cleanPlan } = require('./realPlan');
 const { serve, makeSound } = require('./brandVideo'), { VOICES, panelVoices, voiceOf, sameSource } = require('./inkVoices'), { checkVoice } = require('./inkVideo');
 const { updateEnv, maskSecret } = require('./envFile');
 
@@ -29,19 +29,25 @@ async function drawReal({ story, dir, tmp, wav, frames, shots, klipler, format }
 }
 
 function registerRealRoutes(app, deps = {}) {
-  const F = { ...FOOTAGE, ...deps.footage }, T = { ...THREE, ...deps.three }, sound = deps.sound || makeSound, draw = deps.draw || drawReal, voiceCheck = deps.sound ? async () => {} : checkVoice, isAdmin = deps.isAdmin || (() => true), jobs = new Map(); let running = null;
+  const F = { ...FOOTAGE, ...deps.footage }, T = { ...THREE, ...deps.three }, A = { ...ARCHIVE, ...deps.archive }, cast = deps.cast || require('./realCast').castScenes, sound = deps.sound || makeSound, draw = deps.draw || drawReal, voiceCheck = deps.sound ? async () => {} : checkVoice, isAdmin = deps.isAdmin || (() => true), jobs = new Map(); let running = null;
   const err = (res, status, error) => res.status(status).json({ error }), stopped = () => new Error('durduruldu');
   const jobView = (j) => (j ? { id: j.id, kind: j.kind, status: j.status, progress: j.progress, konu: j.konu, adim: j.adim, adimlar: j.adimlar, kalan: j.kalan ?? null, error: j.error || null, videoId: j.videoId || null, startedAt: j.startedAt } : null);
   const summary = (v) => ({ id: v.id, konu: v.konu, baslik: v.story.baslik, sure: v.story.sure, dil: v.story.dil, formatlar: v.formatlar, created_at: v.created_at, updated_at: v.updated_at || v.created_at });
   const voices = panelVoices(), siblings = (user, v) => list(user).filter((x) => x.id !== v.id && x.grup === v.grup), options = (b, old = {}) => ({ muzik: b.muzik === undefined ? old.muzik !== false : b.muzik !== false, altyazi: b.altyazi === undefined ? old.altyazi !== false : b.altyazi !== false, anlatim: b.anlatim === undefined ? old.anlatim !== false : b.anlatim !== false, ortam: b.ortam === undefined ? old.ortam === true : b.ortam === true });
   const child = (job) => (c) => { job.child = c; if (job.stopped) c.kill(); }, ai = (job) => ({ chat: deps.chat, onChild: child(job) }), check = (job) => { if (job.stopped) throw stopped(); }, stage = (job, status, progress = 0, more = {}) => { if (!job.stopped) Object.assign(job, { status, progress, kalan: null }, more); };
 
+  // 3B sahnelerin modelleri seçilir ve deneme kareleri denetlenir. Uygun modeli olmayan sahne gerçek çekime döner; bir hata videoyu durdurmaz.
+  async function castThree(job, v, format) {
+    if (!v.story.cekimler.some((c) => c.uc)) return; stage(job, 'sahne'); const dir = clipDir(job.user, v.grup); fs.mkdirSync(dir, { recursive: true });
+    try { await cast(v.story, dir, { ...ai(job), check: () => check(job), format, find: A.find, pull: A.pull, still: T.renderStill, sheets: F.sheets, onProgress: (p) => { if (!job.stopped) job.progress = p; } }); } catch (e) { check(job); console.warn(`[gerçekçi] 3B model seçimi: ${e.message}`); for (const c of v.story.cekimler) delete c.uc; }
+  }
   // Aday klipler bulunur ve Claude resimlere bakarak seçer. Claude yanıt vermezse en uygun aday kullanılır.
-  async function choose(job, v, formats) {
-    const C = v.story.cekimler, P = (() => { try { return loadShots(job.user, v.grup); } catch { return { sahneler: C.map(() => ({})), kesim: {} }; } })(), dir = clipDir(job.user, v.grup); fs.mkdirSync(dir, { recursive: true }); let n = 0; const total = formats.length * C.length; stage(job, 'klip');
+  // only: yalnız bu sahneye klip seçilir (3B sahnesi çizilemediğinde)
+  async function choose(job, v, formats, only) {
+    const C = v.story.cekimler, P = (() => { try { return loadShots(job.user, v.grup); } catch { return { sahneler: C.map(() => ({})), kesim: {} }; } })(), dir = clipDir(job.user, v.grup); fs.mkdirSync(dir, { recursive: true }); let n = 0; const take = (i, c) => (only === undefined ? !c.uc : i === only), total = formats.length * C.length; stage(job, 'klip');
     for (const f of formats) {
-      const used = new Set(), rows = [], found = new Map(), firsts = new Map(), merge = (a, b) => [...a, ...b.filter((c) => !a.some((m) => m.id === c.id))];
-      for (const [i, c] of C.entries()) { check(job); if (!c.uc) { const L = await F.candidates(c.arama, f, guess(c.metin)); rows.push({ i, list: L.length ? L : await F.candidates(FALLBACK, f, guess(c.metin)) }); } job.progress = Math.round((++n / total) * 60); }
+      const used = new Set(only === undefined ? [] : P.sahneler.map((s) => s[f]?.secili).filter(Boolean)), rows = [], found = new Map(), firsts = new Map(), merge = (a, b) => [...a, ...b.filter((c) => !a.some((m) => m.id === c.id))];
+      for (const [i, c] of C.entries()) { check(job); if (take(i, c)) { const L = await F.candidates(c.arama, f, guess(c.metin)); rows.push({ i, list: L.length ? L : await F.candidates(FALLBACK, f, guess(c.metin)) }); } job.progress = Math.round((++n / total) * 60); }
       // Claude panolara bakar; hiçbirini beğenmediği sahne için verdiği yeni aramanın sonuçlarına da bakar (en çok üç tur)
       for (let tur = 0, ask = rows.filter((r) => r.list.length); tur < 3 && ask.length; tur++) {
         let picks = [], images = []; try { images = await F.sheets(ask, dir, { onBrowser: (b) => child(job)({ kill: () => b.close().catch(() => {}) }) }); check(job); picks = await pickClips(v.story, ask, { ...ai(job), images }); } catch (e) { check(job); console.warn(`[gerçekçi] klip seçimi: ${e.message}`); } finally { images.forEach(rm); }
@@ -58,11 +64,11 @@ function registerRealRoutes(app, deps = {}) {
   }
   // Bir biçimin bütün kliplerini hazırlar; önceden kesilmiş ve yeterince uzun olanlar yeniden indirilmez
   async function gatherClips(job, v, f, shots) {
-    const P = loadShots(job.user, v.grup), dir = clipDir(job.user, v.grup), out = []; stage(job, 'indir', 0, { adim: job.adim });
-    for (const [i, s] of P.sahneler.entries()) {
-      check(job); const uc = v.story.cekimler[i].uc, c = chosen(s, f), need = shots[i].to - shots[i].from + 0.3, three = uc && !c, key = three ? `uc${i}-${f}` : `${c.id}-${f}`, file = `${key}.mp4`, old = P.kesim[key];
+    let P = loadShots(job.user, v.grup); const dir = clipDir(job.user, v.grup), out = [], pickReal = async (i) => { await choose(job, v, [f], i); check(job); P = loadShots(job.user, v.grup); stage(job, 'indir'); }; stage(job, 'indir', 0, { adim: job.adim });
+    for (let i = 0; i < P.sahneler.length; i++) {
+      check(job); const uc = v.story.cekimler[i].uc; if (!uc && !chosen(P.sahneler[i], f)) await pickReal(i); const c = chosen(P.sahneler[i], f), need = shots[i].to - shots[i].from + 0.3, three = uc && !c, key = three ? `uc${i}-${f}` : `${c.id}-${f}`, file = `${key}.mp4`, old = P.kesim[key];
       if (!(old && fs.existsSync(path.join(dir, file)) && (old.sure >= need || old.tam))) {
-        if (three) { stage(job, 'uc', 0); P.kesim[key] = await T.renderScene(uc, path.join(dir, file), { format: f, seconds: need + 0.6, ton: v.story.ton, onChild: child(job), onProgress: (p, kalan) => { if (!job.stopped) Object.assign(job, { progress: p, kalan }); } }); stage(job, 'indir'); }
+        if (three) { stage(job, 'uc', 0); try { P.kesim[key] = await T.renderScene(uc, path.join(dir, file), { format: f, seconds: need + 0.6, ton: v.story.ton, onChild: child(job), onProgress: (p, kalan) => { if (!job.stopped) Object.assign(job, { progress: p, kalan }); } }); } catch (e) { check(job); console.warn(`[gerçekçi] ${i + 1}. sahne 3B çizilemedi, gerçek çekim kullanılıyor: ${e.message}`); await pickReal(i--); continue; } stage(job, 'indir'); }
         else { const raw = path.join(dir, `${key}.ham`), ac = new AbortController(); child(job)({ kill: () => ac.abort() }); try { await F.download(c.dosya, raw, { signal: ac.signal }); check(job); const cut = await F.prepare(raw, path.join(dir, file), f, need + MARGIN, { onChild: child(job) }); P.kesim[key] = { ...cut, tam: cut.sure < need + MARGIN }; } finally { rm(raw); } }
         check(job); saveShots(job.user, v.grup, P);
       }
@@ -93,15 +99,15 @@ function registerRealRoutes(app, deps = {}) {
   }
   const ready = () => !!(require('./realFootage').active().length || deps.footage);
 
-  app.get('/api/real', async (req, res) => res.json({ videos: list(req.session.user).map(summary), voices, seconds: SECONDS, hazir: ready(), yonetici: isAdmin(req.session.user), uc: await T.status() }));
+  app.get('/api/real', async (req, res) => res.json({ videos: list(req.session.user).map(summary), voices, seconds: SECONDS, hazir: ready(), yonetici: isAdmin(req.session.user), uc: await T.status(), ucSinir: UC_MAX, ucArsiv: !!process.env[A.SKETCHFAB.env] }));
   // Ayarlar sayfası: anahtarın kendisi asla gönderilmez, yalnız maskeli ipucu
-  const S = require('./realFootage').SOURCES, { sourceOf, active } = require('./realFootage'), envOpt = deps.envFile ? { file: deps.envFile } : undefined;
+  const S = { ...require('./realFootage').SOURCES, sketchfab: A.SKETCHFAB }, { sourceOf, active } = require('./realFootage'), envOpt = deps.envFile ? { file: deps.envFile } : undefined;
   const keyState = (req) => { const yonetici = isAdmin(req.session.user); return { var: active().length > 0, yonetici, kaynaklar: Object.entries(S).map(([id, k]) => ({ id, ad: k.ad, var: !!process.env[k.env], ipucu: yonetici ? maskSecret(process.env[k.env]) : '' })) }; };
   app.get('/api/real/key', (req, res) => res.json(keyState(req)));
   app.delete('/api/real/key/:kaynak', (req, res) => { if (!isAdmin(req.session.user)) return err(res, 403, 'Bu ayarı yalnızca yönetici değiştirebilir.'); if (!Object.hasOwn(S, req.params.kaynak)) return err(res, 404, 'Kaynak bulunamadı.'); updateEnv({ [S[req.params.kaynak].env]: '' }, envOpt); res.json(keyState(req)); });
   app.post('/api/real/key', async (req, res) => {
-    if (!isAdmin(req.session.user)) return err(res, 403, 'Anahtarı yalnız yönetici girebilir.'); const key = String(req.body?.key || '').trim(), kaynak = sourceOf(key); if (!kaynak) return err(res, 400, 'Anahtar eksik ya da hatalı görünüyor. Pixabay ya da Pexels sayfasından tamamını kopyalayın.');
-    try { await F.search('nature', 'yatay', { key, count: 3 }); } catch (e) { return err(res, 400, e.userMessage || 'Anahtar denenemedi.'); } updateEnv({ [S[kaynak].env]: key }, envOpt); res.json(keyState(req));
+    if (!isAdmin(req.session.user)) return err(res, 403, 'Anahtarı yalnız yönetici girebilir.'); const key = String(req.body?.key || '').trim(), kaynak = A.SKETCHFAB.re.test(key) ? 'sketchfab' : sourceOf(key); if (!kaynak) return err(res, 400, 'Anahtar eksik ya da hatalı görünüyor. Pixabay, Pexels ya da Sketchfab sayfasından tamamını kopyalayın.');
+    try { if (kaynak === 'sketchfab') await A.checkKey(key); else await F.search('nature', 'yatay', { key, count: 3 }); } catch (e) { return err(res, 400, e.userMessage || 'Anahtar denenemedi.'); } updateEnv({ [S[kaynak].env]: key }, envOpt); res.json(keyState(req));
   });
   app.post('/api/real', async (req, res) => {
     const b = req.body || {}, one = (x) => String(x || '').replace(/\s+/g, ' ').trim(), konu = one(b.konu), not = one(b.not), sure = Number(b.sure) || 45, both = b.dil === 'ikisi', dil = b.dil === 'en' ? 'en' : 'tr', formats = b.format === 'ikisi' ? FORMATS : [b.format || 'dikey'];
@@ -112,7 +118,7 @@ function registerRealRoutes(app, deps = {}) {
     res.status(202).json({ job: start(req, 'create', konu, 'plan', formats.length * (both ? 2 : 1), async (job) => {
       try {
         const story = await planReal({ konu, not, sure, dil, uc }, ai(job)); check(job);
-        const v = { id, grup, konu, not, formatlar: [], created_at: new Date().toISOString(), story: { ...story, sesler, ses: sesler[dil], ...options(b) } }; await choose(job, v, formats); await produce(job, v, formats, 1); if (both) { check(job); await translated(job, v, 'en', formats, formats.length + 1); }
+        const v = { id, grup, konu, not, formatlar: [], created_at: new Date().toISOString(), story: { ...story, sesler, ses: sesler[dil], ...options(b) } }; await castThree(job, v, formats[0]); await choose(job, v, formats); await produce(job, v, formats, 1); if (both) { check(job); await translated(job, v, 'en', formats, formats.length + 1); }
       } finally { if (!list(user).some((x) => x.grup === grup)) rm(clipDir(user, grup)); }
     }) });
   });
@@ -143,7 +149,7 @@ function registerRealRoutes(app, deps = {}) {
   app.get('/api/real/:id', (req, res) => {
     const v = own(req, res); if (!v) return; let P; try { P = loadShots(req.session.user, v.grup); } catch { P = { sahneler: v.story.cekimler.map(() => ({})) }; }
     const klip = P.sahneler.map((s) => Object.fromEntries(v.formatlar.map((f) => [f, thumb(chosen(s, f))]))), used = klip.flatMap((k) => Object.values(k)).filter(Boolean), kaynak = [...['Pexels', 'Pixabay'].map((ad) => { const K = [...new Set(used.filter((c) => c.kaynak === ad).map((c) => c.kisi).filter(Boolean))]; return K.length && `${v.story.dil === 'en' ? 'Footage' : 'Görüntüler'}: ${ad} (${K.join(', ')})`; }), ...T.credits(v.story.cekimler.map((c, i) => (c.uc && v.formatlar.some((f) => !klip[i][f]) ? c.uc : null)).filter(Boolean))].filter(Boolean).join('\n');
-    res.json({ ...summary(v), not: v.not, voices: voices[v.story.dil], ses: v.story.ses, muzik: v.story.muzik !== false, altyazi: v.story.altyazi !== false, anlatim: v.story.anlatim !== false, ortam: v.story.ortam === true, aciklama: [v.story.aciklama, kaynak].filter(Boolean).join('\n\n'), sinir: { metin: LINE_MAX, yazi: TEXT_MAX }, diger: siblings(req.session.user, v).map((x) => ({ id: x.id, dil: x.story.dil })), cekimler: v.story.cekimler.map((c, i) => ({ metin: c.metin, yazi: c.yazi || '', tarif: c.tarif, arama: c.arama?.[0] || '', uc: c.uc || null, klip: klip[i], adaylar: Object.fromEntries(v.formatlar.map((f) => [f, (P.sahneler[i][f]?.adaylar || []).slice(0, 12).map(thumb)])) })) });
+    res.json({ ...summary(v), not: v.not, voices: voices[v.story.dil], ses: v.story.ses, muzik: v.story.muzik !== false, altyazi: v.story.altyazi !== false, anlatim: v.story.anlatim !== false, ortam: v.story.ortam === true, aciklama: [v.story.aciklama, kaynak].filter(Boolean).join('\n\n'), sinir: { metin: LINE_MAX, yazi: TEXT_MAX }, diger: siblings(req.session.user, v).map((x) => ({ id: x.id, dil: x.story.dil })), cekimler: v.story.cekimler.map((c, i) => ({ metin: c.metin, yazi: c.yazi || '', tarif: c.tarif, arama: c.arama?.[0] || '', uc: c.uc ? { ad: T.asScene(c.uc).nesneler.map((n) => n.ad).join(', ') } : null, klip: klip[i], adaylar: Object.fromEntries(v.formatlar.map((f) => [f, (P.sahneler[i][f]?.adaylar || []).slice(0, 12).map(thumb)])) })) });
   });
   const file = (ext, type) => (req, res) => {
     const v = own(req, res); if (!v) return; const f = v.formatlar.includes(req.query.f) ? req.query.f : v.formatlar[0], p = fileOf(req.session.user, v.id, `${f}.${ext}`); if (!fs.existsSync(p)) return err(res, 404, 'Dosya bulunamadı.');
