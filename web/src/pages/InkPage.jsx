@@ -100,8 +100,8 @@ function Overview({ style }) {
       {problem && <Callout tone="danger" icon={AlertTriangle} className="mb-6">{problem}</Callout>}
       <Card className="p-5 sm:p-6">{job ? <Progress job={job} onCancel={cancel} /> : <Creator style={style} voices={data?.voices} seconds={data?.seconds || [30, 45, 60]} onStart={(body) => start('/api/ink', body)} />}</Card>
       <section className="mt-10">
-        <SectionHeader title={t('ink.library')} />
-        {!data ? !loadError && <Skeleton className="h-56 rounded-2xl" /> : !videos.length ? <p className="text-sm text-muted">{t('ink.empty')}</p> : (
+        <SectionHeader title={t('ink.library', { name: t(`nav.${style.page}`) })} />
+        {!data ? !loadError && <Skeleton className="h-56 rounded-2xl" /> : !videos.length ? <p className="text-sm text-muted">{t('ink.empty', { name: t(`nav.${style.page}`) })}</p> : (
           <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {videos.map((v) => (
               <li key={v.id}>

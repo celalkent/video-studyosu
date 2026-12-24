@@ -15,7 +15,7 @@ const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require
 const ID_RE = /^mk-[a-f0-9]{16}$/;
 const MAX_TOPIC = 300;
 const RENDER_TIMEOUT_MS = 25 * 60_000;
-const KEEP_LINE = 'Şu anda bir mürekkep video hazırlanıyor. Lütfen bitmesini bekleyin.';
+const KEEP_LINE = 'Şu anda başka bir video hazırlanıyor. Lütfen bitmesini bekleyin.';
 const LANG_NAME = { tr: 'Türkçe', en: 'İngilizce' };
 
 const root = () => path.join(path.resolve(process.env.DATA_DIR || path.join(__dirname, '..', 'data')), 'ink');
@@ -706,7 +706,7 @@ function registerInkRoutes(app, deps = {}) {
   app.get('/api/ink/job', (req, res) => res.json({ job: jobView(jobs.get(req.session.user)) }));
   app.post('/api/ink/job/cancel', (req, res) => {
     const j = jobs.get(req.session.user);
-    if (!j || j !== running) return err(res, 409, 'Çalışan bir mürekkep video işi yok.');
+    if (!j || j !== running) return err(res, 409, 'Çalışan bir video işi yok.');
     j.stopped = true; j.status = 'cancelled'; j.child?.kill();
     res.json({ ok: true });
   });
