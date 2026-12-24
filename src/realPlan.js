@@ -1,36 +1,38 @@
 // Gerçekçi Video senaryosu: konu → Claude'un yazdığı sahneler (anlatım, ekran yazısı, stok video araması) → denetim.
-const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script'), { MOVES, PLACE_INFO, cleanScene } = require('./realThree');
+const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script'), { MOVES, PLACE_INFO, PLANS, SPOTS, cleanScene } = require('./realThree'), { SKETCHFAB } = require('./modelArchive');
 
 const SECONDS = [30, 45, 60, 90];
 const LIMIT = { 30: [6, 9], 45: [9, 13], 60: [12, 17], 90: [18, 25] };
 const WORDS = { tr: { 30: [42, 52], 45: [66, 78], 60: [90, 104], 90: [138, 158] }, en: { 30: [58, 70], 45: [92, 106], 60: [122, 142], 90: [186, 212] } };
 const LANG_NAME = { tr: 'Türkçe', en: 'İngilizce' }, TONES = { sakin: 'dingin, düşündüren', umut: 'sıcak, ilham veren', gerilim: 'karanlık, gizemli, gergin' };
-const UC_MAX = { 30: 1, 45: 2, 60: 2, 90: 3 }, LINE_MAX = 130, TEXT_MAX = 40, QUERY_MAX = 60;
+const UC_MAX = { 30: 2, 45: 3, 60: 4, 90: 5 }, LINE_MAX = 130, TEXT_MAX = 40, QUERY_MAX = 60;
 
 const cut = (v, max, what) => { const s = String(v ?? '').replace(/\p{Extended_Pictographic}/gu, '').replace(/[—–]/g, '-').replace(/\s+/g, ' ').trim(); if (s.length > max * 1.15) throw new Error(`${what} en fazla ${max} harf olmalı: "${s.slice(0, 60)}"`); return s; };
 const words = (s) => s.split(/\s+/).filter(Boolean).length;
 const cleanQuery = (q) => String(q ?? '').normalize('NFKD').replace(/[^\w\s-]/g, '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, QUERY_MAX).trim();
 
+// uc: true ise sahnelerdeki 3B tarifler denetlenir, false ise atılır, verilmezse (düzenleme, çeviri) olduğu gibi kalır.
 // strict: Claude'dan gelen plan. Kullanıcının kendi düzenlemesinde kelime sayısı denetlenmez.
-function cleanPlan(o, { sure, dil, modeller }, { strict = true } = {}) {
+function cleanPlan(o, { sure, dil, uc: three }, { strict = true } = {}) {
   if (!o || !Array.isArray(o.cekimler)) throw new Error('"cekimler" listesi yok');
   const [mn, mx] = LIMIT[sure]; if (o.cekimler.length < mn || o.cekimler.length > mx) throw new Error(`sahne sayısı ${mn}-${mx} olmalı, ${o.cekimler.length} geldi`);
   const cekimler = o.cekimler.map((c, i) => {
     const at = `${i + 1}. sahne`, metin = cut(c?.metin, LINE_MAX, `${at} metin`), yazi = cut(c?.yazi, TEXT_MAX, `${at} yazi`), arama = [...new Set((Array.isArray(c?.arama) ? c.arama : []).map(cleanQuery).filter((q) => q.length > 2))].slice(0, 3);
     if (metin.length < 3) throw new Error(`${at} için "metin" gerekli`); if (!arama.length) throw new Error(`${at} için İngilizce "arama" gerekli`);
-    const uc = modeller ? cleanScene(c.uc, modeller) : c.uc || null;
+    let uc = c.uc || null; if (three !== undefined) try { uc = three ? cleanScene(uc) : null; } catch (e) { throw new Error(`${at}: ${e.message}`); }
     return { metin, ...(yazi ? { yazi } : {}), ...(uc ? { uc } : {}), arama, tarif: String(c.tarif || '').replace(/\s+/g, ' ').trim().slice(0, 220) };
   });
   if (strict) {
-    if (cekimler.filter((c) => c.uc).length > UC_MAX[sure]) throw new Error(`en fazla ${UC_MAX[sure]} sahne "uc" olabilir`);
+    const S = three ? cekimler.filter((c) => c.uc) : []; if (S.length > UC_MAX[sure]) throw new Error(`en fazla ${UC_MAX[sure]} sahne "uc" olabilir`); if (new Set(S.map((c) => c.uc.ortam)).size > 2) throw new Error('3B sahnelerde bütün filmde en fazla iki farklı "ortam" olabilir');
     if (!cekimler[0].yazi) throw new Error('ilk sahnenin "yazi" alanı videonun ekrandaki başlığıdır, boş olamaz'); const say = cekimler.filter((c) => c.yazi).length; if (say > Math.ceil(cekimler.length / 2)) throw new Error('ekran yazısı sahnelerin en çok yarısında olmalı');
     const n = cekimler.reduce((k, c) => k + words(c.metin), 0), [a, b] = WORDS[dil][sure]; if (n > b * 1.1 || n < a * 0.8) throw new Error(`anlatım toplam ${n} kelime, ${a}-${b} olmalı`);
   }
   return { gorunum: 'gercek', dil, sure, ton: Object.hasOwn(TONES, o.ton) ? o.ton : 'umut', baslik: cut(o.baslik, 90, 'başlık') || cekimler[0].yazi || cekimler[0].metin.slice(0, 80), aciklama: String(o.aciklama || '').trim().slice(0, 900), cekimler };
 }
 
-function planMessages({ konu, not = '', sure, dil, modeller }) {
+function planMessages({ konu, not = '', sure, dil, uc = false }) {
   const [mn, mx] = LIMIT[sure], [a, b] = WORDS[dil][sure];
+  const list = (o) => Object.entries(o).map(([k, v]) => `${k} (${v})`).join(', '), dar = !process.env[SKETCHFAB.env];
   const system = `Ödüllü kısa belgeseller yazan yönetmensin. Gerçek kamera görüntüleri (stok videolar), anlatıcı sesi ve müzikten oluşan sinematik bir video planlıyorsun. Konu sınırı yok: bilim, tarih, yemek, spor, şehir, sağlık, para, duygu, günlük hayat...
 
 ANLATIM
@@ -47,11 +49,13 @@ GÖRÜNTÜ
 
 EKRAN YAZISI
 9. İlk sahnenin "yazi"sı videonun başlığıdır: 2-5 sözcük. Sonraki sahnelerde yalnız vurgulanacak rakam, ad ya da kavram için kullan, çoğunda boş bırak. En fazla ${TEXT_MAX} harf. Anlatımı tekrar etme.
-${modeller ? `
+${uc ? `
 3B SAHNELER
-10. Aşağıdaki listede konunun tam aradığı bir nesne varsa en fazla ${UC_MAX[sure]} sahneyi 3B ürün çekimi yapabilirsin: o sahneye "uc":{"model":"<kimlik>","hareket":"${Object.keys(MOVES).join('|')}","ortam":"${Object.keys(PLACE_INFO).join('|')}"} ekle ("arama" yine dolu olsun). Nesne tek başına, kımıldamadan durur; insan, eylem ya da birden çok nesne gösteremez. Listede uygun nesne yoksa hiç kullanma; zorlama nesne videoyu bozar.
-Hareketler: ${Object.entries(MOVES).map(([k, v]) => `${k} (${v})`).join(', ')}. Ortamlar: ${Object.entries(PLACE_INFO).map(([k, v]) => `${k} (${v})`).join(', ')}.
-Modeller: ${modeller.map((m) => `${m.id} (${m.ad})`).join(', ')}
+10. Senaryoyu önce bitir; sonra hikâyenin bir nesneye dayandığı en fazla ${UC_MAX[sure]} sahneyi film karesi gibi kurulmuş 3B sahne yap. O sahneye şunu ekle ("arama" yine dolu olsun, çünkü uygun model bulunamazsa gerçek çekim kullanılır):
+"uc":{"nesneler":[{"ara":"brass pocket watch","ne":"kapağı açık, eski pirinç cep saati","boy":0.06,"yer":"merkez"}],"plan":"yakin","hareket":"yaklas","ortam":"ev"}
+11. "nesneler": 1-4 nesne. İlki sahnenin konusudur ve "yer"i merkezdir; ötekiler onu tamamlayan, aynı çağa ve mekâna ait eşyalardır. "ara": 3B arşivde aranacak 1-4 sözcüklük İngilizce ad; nesnenin adı en sonda olsun. "ne": nasıl görünmeli. "boy": gerçekteki en uzun kenarı, metre. "yer": ${list(SPOTS)}. Boyları birbirinden çok farklı nesneleri (saat ile gemi gibi) aynı sahneye koyma.
+12. Yalnız cansız nesneler: insan, hayvan, el, yüz, eylem, yazı, bayrak, marka, film ya da oyun karakteri 3B sahne olamaz. Yaygın ve tanınan nesneler seç${dar ? '. Arşiv küçük: eski eşya, mobilya, lamba, mutfak eşyası, alet, kap, müzik aleti, meyve ve yemek, yelkenli gemi, sandık, pusula, büst, araba gibi şeyler bulunur' : ''}. Konuda böyle bir nesne yoksa hiç 3B sahne kullanma; zorlama nesne videoyu bozar.
+13. "plan": ${list(PLANS)}. "hareket": ${list(MOVES)}. "ortam": ${list(PLACE_INFO)}. Film tek elden çıkmış görünsün: bütün 3B sahnelerde aynı "ortam"ı kullan, hikâye gerçekten başka yere geçiyorsa en fazla iki. 3B sahneler art arda gelmesin, planları birbirinden farklı olsun.
 ` : ''}
 "ton": ${Object.entries(TONES).map(([k, v]) => `${k} (${v})`).join(', ')}. Müzik ve renk buna göre seçilir.
 Emoji ve uzun tire kullanma. "metin", "yazi", "baslik", "aciklama" ${LANG_NAME[dil]} olacak; "arama" her zaman İngilizce.
@@ -100,4 +104,4 @@ function soundOf(story) {
   const C = story.cekimler, n = C.length, seed = [...story.baslik].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
   return { LINES: { [story.dil]: C.map((c) => c.metin) }, CUES: C.map((c, i) => (i && c.yazi ? [[0.05, 'ufle', 0.16, 0, 1]] : [])), sound: { style: 'sinema', ton: story.ton, seed, beats: [], hush: [], bed: () => 'yok', major: () => story.ton !== 'gerilim', calm: (k) => k < Math.max(1, Math.round(n * 0.2)) || k >= n - 1, post: C.map((c, i) => (i === n - 1 ? 2.4 : c.yazi ? 0.55 : 0.34)) } };
 }
-module.exports = { SECONDS, LIMIT, WORDS, LINE_MAX, TEXT_MAX, cleanQuery, planMessages, cleanPlan, planReal, translateReal, applyTexts, pickMessages, cleanPicks, pickClips, soundOf };
+module.exports = { SECONDS, LIMIT, WORDS, UC_MAX, LINE_MAX, TEXT_MAX, cleanQuery, planMessages, cleanPlan, planReal, translateReal, applyTexts, pickMessages, cleanPicks, pickClips, soundOf };

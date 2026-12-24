@@ -9,7 +9,6 @@ const { cleanPlan, planMessages, translateReal, pickClips, soundOf } = require('
 const talk = 'Sabahın ilk yudumu beynimizde bir kapıyı aralar', req = { sure: 45, dil: 'tr' };
 const plan = (o = {}) => ({ ton: 'umut', baslik: 'Kahve', aciklama: 'Kısa.', cekimler: Array.from({ length: 10 }, (_, i) => ({ metin: talk, yazi: i ? '' : 'Kahvenin sırrı', tarif: 'fincan', arama: ['Coffee cup, close-up!', 'steam'] })), ...o });
 const swap = (i, patch) => { const p = plan(); p.cekimler[i] = { ...p.cekimler[i], ...patch }; return p; };
-const models = [{ id: 'araba', ad: 'car' }, { id: 'chess_set', ad: 'Chess Set' }];
 const pexels = (id, o = {}) => ({ id, url: `https://www.pexels.com/video/coffee-being-poured-${id}/`, duration: 12, image: `https://images.pexels.com/videos/${id}/a.jpg`, user: { name: `Kişi ${id}` }, video_files: [{ file_type: 'video/mp4', width: 1080, height: 1920, fps: 25, link: `https://videos.pexels.com/${id}.mp4` }], ...o });
 const reply = (body, o = {}) => new Response(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body), o);
 
@@ -18,9 +17,7 @@ test('gerçekçi: plan temizlenir; araması olmayan, uzun ya da başlıksız pla
   const bad = (p, re, r = req) => assert.throws(() => cleanPlan(p, r), re);
   bad({}, /cekimler/); bad(swap(2, { arama: [] }), /arama/); bad(swap(0, { yazi: '' }), /ilk sahnenin/); bad(swap(3, { metin: 'uzun '.repeat(40) }), /en fazla/); bad(plan({ cekimler: plan().cekimler.slice(0, 4) }), /sahne sayısı/); bad(plan({ cekimler: plan().cekimler.map((c) => ({ ...c, metin: 'kısa söz' })) }), /kelime/); bad(plan({ cekimler: plan().cekimler.map((c) => ({ ...c, yazi: 'x' })) }), /yarısında/);
   assert.doesNotThrow(() => cleanPlan(swap(1, { metin: 'Kısa.' }), s, { strict: false }));
-  const uc = { model: 'chess_set', hareket: 'zıpla', ortam: 'ev' }, w = cleanPlan(swap(4, { uc }), { ...req, modeller: models }); assert.deepStrictEqual(w.cekimler[4].uc, { model: 'chess_set', ad: 'Chess Set', hareket: 'yorunge', ortam: 'ev' });
-  bad(swap(4, { uc: { model: '../x' } }), /3B model yok/, { ...req, modeller: models }); bad(plan({ cekimler: plan().cekimler.map((c) => ({ ...c, uc })) }), /en fazla 2 sahne/, { ...req, modeller: models });
-  assert.doesNotMatch(planMessages({ konu: 'kahve', ...req })[0].content, /3B SAHNELER/); assert.match(planMessages({ konu: 'kahve', ...req, modeller: models })[0].content, /chess_set \(Chess Set\)/); assert.deepStrictEqual(T.credits([{ model: 'chess_set' }]), []); assert.match(T.credits([{ model: 'araba' }])[0], /Khronos/);
+  assert.deepStrictEqual(T.credits([{ model: 'chess_set' }]), []); assert.match(T.credits([{ model: 'araba' }])[0], /Khronos/); assert.deepStrictEqual(T.credits([{ nesneler: [{ ad: 'Saat', kisi: 'Ada', lisans: 'CC BY 4.0', sayfa: 'https://sketchfab.com/x' }, { ad: 'Kitap', lisans: 'CC0' }] }, { model: 'araba' }, { model: 'araba' }]).length, 2);
 });
 
 test('gerçekçi: çeviri görüntüleri ve aramaları korur; ses planı karışıma uyar', async () => {
@@ -78,8 +75,8 @@ test('gerçekçi uçları: iki dil ve iki biçim, klip değiştirme, 3B sahne, a
     download: async (url, file) => { downloads.push(url.match(/(\d+)\.mp4/)[1]); fs.writeFileSync(file, 'ham'); }, prepare: async (src, out, f, need) => { assert.ok(fs.existsSync(src)); fs.writeFileSync(out, 'kesik'); return { sure: need, lum: 0.4, sat: 0.3 }; },
   };
   const app = createApp({ real: {
-    footage, three: { status: async () => ({ hazir: true }), catalog: async () => models, renderScene: async (uc, out, o) => { three.push([uc.model, o.format]); o.onProgress(50, 90); fs.writeFileSync(out, 'uc'); return { sure: o.seconds, lum: 0.4, sat: 0.3, tam: true }; } },
-    chat: async (m) => { const s = m[0].content; if (/kurgucususun/.test(s)) return JSON.stringify({ secimler: [...m[1].content.matchAll(/Sahne (\d+):/g)].map((x) => (x[1] === '3' && !m[1].content.includes('klip 70') ? { sahne: 3, secim: -1, arama: 'yeni arama' } : { sahne: Number(x[1]), secim: 0 })) }); if (/uyarlarsın/.test(s)) { const o = JSON.parse(m[1].content); o.cekimler.forEach((c) => { c.metin = 'The first morning sip quietly opens a door in our brain'; }); return JSON.stringify(o); } return JSON.stringify({ uygunluk: 'tam', ...(/3B SAHNELER/.test(s) ? swap(4, { uc: { model: 'araba', hareket: 'yaklas', ortam: 'gece' } }) : plan()) }); },
+    footage, three: { status: async () => ({ hazir: true }), renderScene: async (uc, out, o) => { three.push([uc.nesneler[0].model, o.format]); o.onProgress(50, 90); fs.writeFileSync(out, 'uc'); return { sure: o.seconds, lum: 0.4, sat: 0.3, tam: true }; } },
+    chat: async (m) => { const s = m[0].content; if (/kurgucususun/.test(s)) return JSON.stringify({ secimler: [...m[1].content.matchAll(/Sahne (\d+):/g)].map((x) => (x[1] === '3' && !m[1].content.includes('klip 70') ? { sahne: 3, secim: -1, arama: 'yeni arama' } : { sahne: Number(x[1]), secim: 0 })) }); if (/uyarlarsın/.test(s)) { const o = JSON.parse(m[1].content); o.cekimler.forEach((c) => { c.metin = 'The first morning sip quietly opens a door in our brain'; }); return JSON.stringify(o); } return JSON.stringify({ uygunluk: 'tam', ...(/3B SAHNELER/.test(s) ? swap(4, { uc: { nesneler: [{ ara: 'sports car', boy: 4 }], plan: 'genis', hareket: 'yaklas', ortam: 'gece' } }) : plan()) }); },
     sound: async (story, out) => { words++; fs.writeFileSync(out, 'ses'); return { frames: 300, shots: story.cekimler.map((_, i) => ({ from: i * 3, to: i * 3 + 3, words: [] })) }; },
     draw: async ({ story, tmp: t, format, klipler, dir }, { onVideo }) => { if (hold) await hold; for (const k of klipler) assert.ok(fs.existsSync(path.join(dir, k.dosya))); drawn.push([story.dil, format, story.ses, klipler.map((k) => k.dosya)]); fs.writeFileSync(`${t}.mp4`, `mp4-${format}`); fs.writeFileSync(`${t}.jpg`, 'jpg'); try { await onVideo(format, `${t}.mp4`, `${t}.jpg`); } finally { for (const x of ['mp4', 'jpg']) fs.rmSync(`${t}.${x}`, { force: true }); } },
   } });

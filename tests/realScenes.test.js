@@ -33,3 +33,23 @@ test('arşiv: CC BY atfı tam yazılır, CC0 atıf istemez; anahtar kaydedilmede
   assert.strictEqual(A.credit({ ad: 'x', lisans: 'CC0' }), null); assert.strictEqual(A.credit({ ad: 'Old Watch', kisi: 'Ada', lisans: 'CC BY 4.0', sayfa: 'https://sketchfab.com/3d-models/none-1' }), '3D: "Old Watch", Ada, CC BY 4.0, https://sketchfab.com/3d-models/none-1'); assert.match(A.credit({ model: 'araba', ad: 'car' }), /Khronos.*CC BY 4\.0/);
   assert.ok(A.SKETCHFAB.re.test(KEY)); const f = net({ '/v3/me': () => reply({ uid: 'x' }) }); await A.checkKey(KEY, { fetchImpl: f }); assert.strictEqual(f.seen[0][1], `Token ${KEY}`); await assert.rejects(() => A.checkKey(KEY, { fetchImpl: net({ '/v3/me': () => reply('', { status: 401 }) }) }), (e) => /geçersiz/.test(e.userMessage) && !e.message.includes(KEY));
 });
+
+// --- sahne tarifi ---
+const { cleanPlan, planMessages, UC_MAX, planReal } = require('../src/realPlan'), { cleanScene, asScene } = require('../src/realThree');
+const talk = 'Sabahın ilk yudumu beynimizde bir kapıyı aralar', nes = (o = {}) => ({ ara: 'brass pocket watch', ne: 'cep saati', boy: 0.06, yer: 'merkez', ...o }), uc = (o = {}) => ({ nesneler: [nes()], plan: 'yakin', hareket: 'yaklas', ortam: 'ev', ...o });
+const film = (uclar = {}, o = {}) => ({ ton: 'umut', baslik: 'Saat', aciklama: 'Kısa.', cekimler: Array.from({ length: 10 }, (_, i) => ({ metin: talk, yazi: i ? '' : 'Zamanın sırrı', tarif: 'saat', arama: ['old clock'], ...(uclar[i] ? { uc: uclar[i] } : {}) })), ...o }), REQ = { sure: 45, dil: 'tr', uc: true };
+
+test('sahne tarifi: nesneler temizlenir; fazlası, araması ya da boyu olmayan, çok ortamlı film geri çevrilir', () => {
+  assert.strictEqual(cleanScene(null), null); const s = cleanScene(uc({ nesneler: [nes({ yer: 'sol', ara: ' Old  Book! ' }), nes(), nes({ yer: 'merkez', boy: 500 }), nes({ yer: 'uzay' })], plan: 'x', hareket: 'zıpla', ortam: 'ay', model: '../x' }));
+  assert.deepStrictEqual([s.nesneler.map((n) => [n.ara, n.yer]), s.nesneler[2].boy, s.plan, s.hareket, s.ortam, s.model], [[['brass pocket watch', 'merkez'], ['old book', 'sol'], ['brass pocket watch', 'sag'], ['brass pocket watch', 'sag']], 80, 'genis', 'yorunge', 'studyo', undefined]);
+  for (const [n, re] of [[[], /1-4 nesne/], [Array(5).fill(nes()), /1-4 nesne/], [[nes({ ara: '' })], /"ara"/], [[nes({ boy: 'büyük' })], /"boy"/], ['x', /1-4 nesne/]]) assert.throws(() => cleanScene(uc({ nesneler: n })), re); assert.throws(() => cleanScene({ plan: 'genis' }), /1-4 nesne/);
+  const p = cleanPlan(film({ 2: uc(), 5: uc({ ortam: 'gece' }) }), REQ); assert.strictEqual(p.cekimler.filter((c) => c.uc).length, 2); assert.throws(() => cleanPlan(film({ 1: uc(), 3: uc({ ortam: 'gece' }), 5: uc({ ortam: 'orman' }) }), REQ), /ortam/); assert.throws(() => cleanPlan(film(Object.fromEntries(Array.from({ length: UC_MAX[45] + 1 }, (_, i) => [i + 1, uc()]))), REQ), /en fazla/);
+  assert.ok(cleanPlan(film({ 2: uc() }), { ...REQ, uc: false }).cekimler.every((c) => !c.uc), 'istenmeden gelen 3B sahne alınmaz'); assert.deepStrictEqual(cleanPlan(p, p, { strict: false }).cekimler[2].uc, p.cekimler[2].uc, 'düzenlemede sahne korunur');
+});
+test('sahne tarifi: eski tek nesneli kayıt yeni biçime çevrilir', () => {
+  assert.deepStrictEqual(asScene({ model: 'araba', ad: 'car', hareket: 'yaklas', ortam: 'gece' }), { nesneler: [{ ara: 'car', ne: 'car', boy: 1, yer: 'merkez', model: 'araba', ad: 'car' }], plan: 'genis', hareket: 'yaklas', ortam: 'gece' }); const s = cleanScene(uc()); assert.strictEqual(asScene(s), s);
+});
+test('sahne tarifi: 3B kuralları isteme yalnız seçenek açıkken yazılır', async () => {
+  const text = (o) => planMessages({ konu: 'saat', sure: 45, dil: 'tr', ...o })[0].content, t = text({ uc: true }); assert.doesNotMatch(text({}), /3B SAHNELER|"uc"/); for (const re of [/3B SAHNELER/, /"ara"/, /"boy"/, /"plan"/, /insan, hayvan/, new RegExp(`en fazla ${UC_MAX[45]} sahne`)]) assert.match(t, re);
+  const s = await planReal({ konu: 'saat', ...REQ }, { chat: async () => JSON.stringify({ uygunluk: 'tam', ...film({ 2: uc() }) }) }); assert.strictEqual(s.cekimler[2].uc.nesneler[0].ara, 'brass pocket watch');
+});

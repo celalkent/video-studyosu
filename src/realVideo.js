@@ -111,7 +111,7 @@ function registerRealRoutes(app, deps = {}) {
     const id = newId(), grup = id.slice(3), user = req.session.user, sesler = { tr: voiceOf('tr', b.sesler?.tr).id, en: voiceOf('en', b.sesler?.en).id };
     res.status(202).json({ job: start(req, 'create', konu, 'plan', formats.length * (both ? 2 : 1), async (job) => {
       try {
-        const modeller = uc ? await T.catalog() : null, story = await planReal({ konu, not, sure, dil, modeller }, ai(job)); check(job);
+        const story = await planReal({ konu, not, sure, dil, uc }, ai(job)); check(job);
         const v = { id, grup, konu, not, formatlar: [], created_at: new Date().toISOString(), story: { ...story, sesler, ses: sesler[dil], ...options(b) } }; await choose(job, v, formats); await produce(job, v, formats, 1); if (both) { check(job); await translated(job, v, 'en', formats, formats.length + 1); }
       } finally { if (!list(user).some((x) => x.grup === grup)) rm(clipDir(user, grup)); }
     }) });
