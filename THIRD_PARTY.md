@@ -81,6 +81,8 @@ dosyasının kaynağını ve lisansını (ör. CC0, MIT ya da açık kullanım i
 | OIDN ağırlıkları (`remotion/real3d/rt_hdr_alb_nrm.tza`) | Apache-2.0 | Intel Open Image Denoise; [oidn-weights](https://github.com/RenderKit/oidn-weights) |
 | Poly Haven model, ortam ışığı ve dokuları | CC0 1.0 | Depoda yok; ilk kullanımda `data/3b-varlik` klasörüne iner |
 | Khronos "CarConcept" modeli | CC BY 4.0 | Depoda yok; kullanılan videonun açıklamasına atıf eklenir. Logolar çizimde kaldırılır |
+| Sketchfab modelleri | Yalnız CC0 1.0 ve CC BY 4.0 olanlar aranır | Depoda yok; anahtar girilmişse ilk kullanımda `data/3b-varlik` klasörüne iner. CC BY modelin adı, yapanı, lisansı ve adresi videonun açıklamasına eklenir |
+| Draco çözücü (`three` paketinin içinde) | Apache-2.0 | Sıkıştırılmış modelleri açar |
 | Ses efektleri (`assets/sfx/`) | Pixabay Content License | Depoda **yok**; her kullanıcı kendisi indirir. Dosyaların tek başına yeniden dağıtılmasına izin verilmez |
 
 ## Hizmetler (yazılım değil, kullanım koşulları)
@@ -88,6 +90,7 @@ dosyasının kaynağını ve lisansını (ör. CC0, MIT ya da açık kullanım i
 | Hizmet | Durum |
 |---|---|
 | Pixabay | Ücretsiz API (Pixabay Content License); ticari kullanım serbest, tek başına yeniden dağıtılamaz. Aramalar 24 saat saklanır, kaynak gösterilir |
+| Sketchfab | Ücretsiz hesap anahtarıyla arama ve indirme; her modelin kendi lisansı geçerlidir. Anahtar yalnız sunucuda durur |
 | Pexels | Ücretsiz API; ticari kullanım serbest, tek başına yeniden satılamaz. Çekenlerin adı açıklamaya eklenir |
 | Microsoft Edge "sesli oku" (edge-tts) | Resmî API değildir; Microsoft'un hizmet koşulları geçerli olabilir. Ticari yayın için Azure AI Speech önerilir |
 | ElevenLabs | Ücretli. Ücretsiz planda ticari kullanım yok; yayında başlıkta "elevenlabs.io" veya "11.ai" atfı gerekir |

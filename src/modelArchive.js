@@ -6,7 +6,7 @@ const store = () => path.join(path.resolve(process.env.DATA_DIR || path.join(__d
 const API = 'https://api.polyhaven.com', SF = 'https://api.sketchfab.com/v3', MAX_FACES = 400_000, MAX_BYTES = 120 * MB, MIN_TEXTURE = 1024;
 const HOSTS = /^(api\.polyhaven\.com|dl\.polyhaven\.org|raw\.githubusercontent\.com|api\.sketchfab\.com|sketchfab-prod-media\.s3(\.[a-z0-9-]+)?\.amazonaws\.com)$/;
 const SKETCHFAB = { ad: 'Sketchfab', env: 'SKETCHFAB_API_TOKEN', re: /^[a-f0-9]{32}$/ }, LICENSES = { 'CC Attribution': 'CC BY 4.0', 'CC0 Public Domain': 'CC0' };
-const CAR_DIR = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept', CAR = { model: 'araba', ad: 'Car Concept', kapak: `${CAR_DIR}/screenshot/screenshot.jpg`, kaynak: 'Khronos', kisi: 'Khronos Group', lisans: 'CC BY 4.0', sayfa: 'https://github.com/KhronosGroup/glTF-Sample-Assets', yuz: 0 }, CAR_TAGS = 'red concept sports car automobile vehicle supercar modern';
+const CAR_DIR = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept', CAR = { model: 'araba', ad: 'Car Concept', kapak: `${CAR_DIR}/screenshot/screenshot.jpg`, kaynak: 'Khronos', kisi: 'Khronos Group', lisans: 'CC BY 4.0', sayfa: 'https://github.com/KhronosGroup/glTF-Sample-Assets', yuz: 213_347 }, CAR_TAGS = 'red concept sports car automobile vehicle supercar modern';
 const rm = (p) => { try { fs.rmSync(p, { force: true }); } catch { /* kullanımda olabilir */ } }, fail = (m, userMessage) => Object.assign(new Error(m), userMessage ? { userMessage } : {});
 const redact = (e, key) => fail(key ? String(e.message).replaceAll(key, '***') : e.message, e.userMessage);
 

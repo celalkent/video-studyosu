@@ -425,7 +425,10 @@ Menüdeki **Gerçekçi Video** ekranında herhangi bir konu yazın. Gerçek kame
 - **Anahtar:** Görüntüler Pixabay ya da Pexels'ten gelir; birinin ücretsiz anahtarı yeter. Pixabay anahtarı [pixabay.com/api/docs](https://pixabay.com/api/docs/) sayfasında, giriş yapınca görünür (Pexels, Aralık 2026'da yeni anahtar vermiyordu). Anahtarı **Ayarlar** sayfasına yapıştırın ya da `.env` dosyasına `PIXABAY_API_KEY=` / `PEXELS_API_KEY=` olarak ekleyin. Aramalar 24 saat `data/stok-arama` klasöründe saklanır.
 - **Senaryo** (`src/realPlan.js`): Claude (abonelik) sahneleri, anlatımı ve her sahnenin İngilizce arama sözcüklerini yazar.
 - **Görüntüler** (`src/realFootage.js`): Her sahne için adaylar bulunur; Claude küçük resimlere bakıp en uygununu seçer. Video sayfasında sahnenin resmine tıklayıp başka görüntü seçebilir ya da arayabilirsiniz.
-- **3B sahneler** (`src/realThree.js`, `remotion/real3d/`): İsteğe bağlı, varsayılan kapalıdır. Listede konuya uyan nesne varsa Three.js ile ışın izlenerek çizilir. WebGPU destekli ekran kartı ister; 5 saniyelik sahne yaklaşık 15 dakika sürer. Modeller ilk kullanımda `data/3b-varlik` klasörüne iner.
+- **3B sahneler** (`src/realThree.js`, `remotion/real3d/`): İsteğe bağlı, varsayılan kapalıdır. WebGPU destekli ekran kartı ister; Three.js ile ışın izlenerek çizilir, 5 saniyelik sahne yaklaşık 12 dakika sürer (RTX 4050).
+  - **Nesneler senaryodan çıkar:** Claude sahnede duracak 1-4 nesneyi, gerçek boylarını, planı (geniş, yakın, detay) ve ortamı yazar. Modeller Poly Haven'da (CC0) ve anahtar girilmişse Sketchfab'de (yalnız CC0 ve CC BY) aranır (`src/modelArchive.js`).
+  - **Kalite denetimi** (`src/realCast.js`): Claude adayların küçük resimlerine bakıp seçer, sonra sahnenin deneme karesini denetler. Kaba, bozuk ya da ilgisiz nesne değiştirilir; uygun model yoksa ya da sahne çizilemezse o sahnede gerçek çekim kullanılır.
+  - **Sketchfab anahtarı** isteğe bağlıdır ve ücretsizdir: **Ayarlar** sayfasına ya da `.env` dosyasına `SKETCHFAB_API_TOKEN=` olarak eklenir. Modeller ilk kullanımda `data/3b-varlik` klasörüne iner.
 - **Biçim ve dil:** dikey, yatay ya da ikisi; Türkçe, İngilizce ya da ikisi. Aynı görüntüler iki dilde de kullanılır.
 - **Atıf:** Çekenlerin adı ve gereken lisans atıfları yayın açıklamasına kendiliğinden eklenir.
 - Dosyalar: `data/real/<kullanıcı>/`.
