@@ -26,6 +26,7 @@
     "studio-ui-check": "node scripts/studio-ui-check.js",
     "blender:hwtest": "node scripts/blender-hwtest.js",
     "blender:demo": "node scripts/blender-demo.js",
+    "resim:setup": "node scripts/setup-resim.js",
     "sfx:library": "node scripts/sfx-library.js"
   },
   "engines": {

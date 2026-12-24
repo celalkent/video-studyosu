@@ -25,6 +25,7 @@ web/dist/
 # Piper (npm run piper:setup indirir): program ve ses modelleri büyük dosyalardır
 tools/piper-bin/
 tools/whisper-bin/
+tools/sd-bin/
 models/
 # Local secrets written by `elevenlabs onboard`
 /.env

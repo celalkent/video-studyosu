@@ -140,6 +140,8 @@ function createApp(deps = {}) {
   ink.registerInkRoutes(app, { chat: deps.inkChat, render: deps.inkRender });
   // Marka Stüdyosu (/api/brand/*): bir siteyi gezip tanıtım videosunu üretir
   require('./src/brandVideo').registerBrandRoutes(app, { chat: deps.brandChat, collect: deps.brandCollect, render: deps.brandRender });
+  // Tarih Tanığı (/api/witness/*): ekran kartında üretilen resim ve hareketle konuşmasız tarih sahneleri
+  require('./src/witnessVideo').registerWitnessRoutes(app, deps.witness);
   // Gerçekçi Video (/api/real/*): gerçek çekimler ve 3B sahnelerle her konuda video
   require('./src/realVideo').registerRealRoutes(app, { ...deps.real, isAdmin: require('./src/settingsRoutes').isAdmin, envFile: deps.envFile });
   // Ayarlar > Yapay zekâ modeli (.env'e yazar, hemen geçerli olur)

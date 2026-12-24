@@ -75,6 +75,7 @@ dosyasının kaynağını ve lisansını (ör. CC0, MIT ya da açık kullanım i
 | Öğe | Lisans | Not |
 |---|---|---|
 | Rubik yazı tipi (`remotion/public/fonts/Rubik.ttf`) | SIL Open Font License 1.1 | Metni `remotion/public/fonts/OFL.txt` |
+| DejaVu Sans Bold yazı tipi (`remotion/public/fonts/DejaVuSans-Bold.ttf`) | Bitstream Vera / DejaVu lisansı (serbest kullanım ve dağıtım) | Metni `remotion/public/fonts/DejaVu-LICENSE.txt` |
 | Türkiye bayrağı (`web/public/flags/tr.svg`) | Kamu malı (public domain) | Ölçüler 2994 sayılı Türk Bayrağı Kanunu ve tüzüğüne göre çizildi; Wikimedia Commons'taki "Flag of Turkey.svg" ile aynı geometri. Resmî devlet simgesi olduğu için telif koruması yoktur |
 | Birleşik Krallık bayrağı (`web/public/flags/gb.svg`) | Kamu malı (public domain) | Union Flag'in standart geometrisi; Wikimedia Commons'taki "Flag of the United Kingdom.svg" ile aynı. Telif koruması yoktur. Arayüzde yalnızca dil seçici simgesi olarak kullanılır |
 | OIDN ağırlıkları (`remotion/real3d/rt_hdr_alb_nrm.tza`) | Apache-2.0 | Intel Open Image Denoise; [oidn-weights](https://github.com/RenderKit/oidn-weights) |
@@ -92,5 +93,8 @@ dosyasının kaynağını ve lisansını (ör. CC0, MIT ya da açık kullanım i
 | ElevenLabs | Ücretli. Ücretsiz planda ticari kullanım yok; yayında başlıkta "elevenlabs.io" veya "11.ai" atfı gerekir |
 | Azure AI Speech, Google Cloud TTS | Ücretli (aylık ücretsiz kotaları var) |
 | whisper.cpp ve Whisper large-v3-turbo modeli | MIT. `npm run whisper:setup` indirir; depoda dağıtılmaz |
+| stable-diffusion.cpp | MIT. `npm run resim:setup` indirir; depoda dağıtılmaz. NVIDIA CUDA çalışma dosyaları NVIDIA'nın kendi koşullarıyla gelir |
+| Z-Image Turbo, Qwen3-4B, FastWan 2.2 TI2V 5B, Wan 2.2 VAE, umt5-xxl modelleri | Apache-2.0. `npm run resim:setup` indirir; depoda dağıtılmaz |
+| TAEW2.2 (taehv) modeli | MIT. `npm run resim:setup` indirir; depoda dağıtılmaz |
 | Piper Türkçe ses modelleri | Program açık kaynak; **Türkçe modellerin çoğu yalnızca ticari olmayan kullanım** içindir. Modelin `MODEL_CARD` dosyasını okuyun |
 | NVIDIA build.nvidia.com | Senaryo modeli; NVIDIA'nın API kullanım koşulları geçerlidir |

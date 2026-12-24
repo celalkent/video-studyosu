@@ -4,6 +4,7 @@ import { EduVideo } from './EduVideo';
 import { Blender3DScene, blenderDuration } from './Blender3DScene';
 import { BrandVideo } from './brand/BrandVideo';
 import { RealVideo } from './real/RealVideo';
+import { WitnessVideo, WITNESS_FPS, witnessFrames } from './witness/WitnessVideo';
 import { FORMATS } from './layout';
 
 export const FPS = 30;
@@ -56,5 +57,9 @@ export const Root = () => (
     <Composition id="RealVideo" component={RealVideo} width={1080} height={1920} fps={FPS} durationInFrames={FPS * 5}
       defaultProps={{ cekimler: [{ metin: '', yazi: 'Örnek' }], klipler: [], shots: [{ from: 0, to: 5, words: [] }], ton: 'umut', base: '', ses: null, format: 'dikey', frames: FPS * 5 }}
       calculateMetadata={({ props }) => ({ durationInFrames: props.frames, width: FORMATS[props.format].width, height: FORMATS[props.format].height })} />
+    {/* Tarih Tanığı: ekran kartında üretilen tarih sahneleri (src/witnessVideo.js) */}
+    <Composition id="WitnessVideo" component={WitnessVideo} width={1080} height={1920} fps={WITNESS_FPS} durationInFrames={WITNESS_FPS * 6}
+      defaultProps={{ sahneler: [{ yer: 'Göbeklitepe', alt: 'MÖ 9500 civarı', dosya: '', sure: 6 }], dil: 'tr', format: 'dikey', base: '', ses: null }}
+      calculateMetadata={({ props }) => ({ durationInFrames: witnessFrames(props.sahneler), width: FORMATS[props.format].width, height: FORMATS[props.format].height })} />
   </>
 );
