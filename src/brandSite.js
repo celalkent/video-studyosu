@@ -105,7 +105,9 @@ function pickLinks(links, home, n) {
 }
 
 const clearImage = (f) => { if (/\.(svg|webp)$/.test(f)) return true; const b = fs.readFileSync(f); return f.endsWith('.png') && [4, 6].includes(b[25]); }; // saydam zeminli logo kart gerektirmez
-async function collect(raw, dir, { lookup, allowPrivate = false, onProgress = () => {}, onBrowser } = {}) {
+const KEY_HEADER = 'x-studyo-anahtar'; // site sahibinin panelde ürettiği anahtar; kendi bot kalkanı stüdyoyu bununla tanır
+async function collect(raw, dir, { lookup, allowPrivate = false, anahtar = null, onProgress = () => {}, onBrowser } = {}) {
+  const plain = (h) => h.replace(/^www\./, ''), forKey = (u) => anahtar && plain(u.hostname) === plain(url.hostname) && (u.protocol === 'https:' || allowPrivate); // anahtar yalnız sitenin kendisine, şifreli bağlantıyla gider
   const url = parseUrl(raw), check = guard(lookup), ok = allowPrivate ? async () => true : check;
   if (!(await ok(url.hostname))) throw fail('adres kapalı', 'Bu siteye ulaşılamıyor. Adresi kontrol edin; yerel ağdaki adresler açılmaz.');
   fs.mkdirSync(dir, { recursive: true });
@@ -116,7 +118,7 @@ async function collect(raw, dir, { lookup, allowPrivate = false, onProgress = ()
     const open = async (view, scale, mobile) => {
       const page = await ctx.newPage(); await page.setViewport({ ...view, deviceScaleFactor: scale, isMobile: !!mobile, hasTouch: !!mobile }); await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
       await page.setUserAgent((await b.userAgent()).replace('HeadlessChrome', 'Chrome')); page.on('dialog', (d) => d.dismiss().catch(() => {})); await page.setRequestInterception(true);
-      page.on('request', async (r) => { try { const u = new URL(r.url()); if (['data:', 'blob:', 'about:'].includes(u.protocol)) return await r.continue(); if (!['http:', 'https:'].includes(u.protocol) || !(await ok(u.hostname))) return await r.abort(); await r.continue(); } catch { r.abort().catch(() => {}); } });
+      page.on('request', async (r) => { try { const u = new URL(r.url()); if (['data:', 'blob:', 'about:'].includes(u.protocol)) return await r.continue(); if (!['http:', 'https:'].includes(u.protocol) || !(await ok(u.hostname))) return await r.abort(); await r.continue(forKey(u) ? { headers: { ...r.headers(), [KEY_HEADER]: anahtar } } : {}); } catch { r.abort().catch(() => {}); } });
       page.on('response', async (r) => { try { if (r.request().resourceType() === 'image' && images.size < 80) { const buf = await r.buffer(); if (buf.length < MAX_LOGO) images.set(r.url(), { buf, type: r.headers()['content-type'] || '' }); } } catch { /* yönlendirme ya da boş yanıt */ } });
       return page;
     };
@@ -137,7 +139,7 @@ async function collect(raw, dir, { lookup, allowPrivate = false, onProgress = ()
     const main = await page.evaluate(readPage, MAX_H), home = new URL(page.url()); if (main.metin.length < 80) throw fail('sayfa boş', 'Sitede okunabilir metin bulunamadı. Site otomatik ziyaretleri engelliyor olabilir.');
     const H = Math.min(MAX_H, Math.max(main.h, DESK.height)); await shoot(page, 'ana.jpg', DESK.width, H); onProgress(35);
     const blank = await ctx.newPage(), ground = await blank.evaluate(dominant, await page.screenshot({ type: 'jpeg', quality: 80, encoding: 'base64' })).catch(() => main.zemin); await blank.close();
-    const site = { url: home.href, host: home.hostname.replace(/^www\./, ''), baslik: main.baslik, aciklama: main.aciklama, dil: main.dil, renk: palette(main.renkler, main.tema, ground), logo: null, metin: main.metin, sayfalar: [{ id: 'ana', ad: 'Ana sayfa', yol: home.pathname.replace(/\/$/, ''), url: home.href, w: DESK.width, h: H, dosya: 'ana.jpg', bolumler: main.bolumler }], mobil: null };
+    const site = { url: home.href, host: home.hostname.replace(/^www\./, ''), baslik: main.baslik, aciklama: main.aciklama, dil: main.dil, renk: palette(main.renkler, main.tema, ground), logo: null, metin: main.metin, sayfalar: [{ id: 'ana', ad: 'Ana sayfa', yol: home.pathname.replace(/\/$/, ''), url: home.href, w: DESK.width, h: H, dosya: 'ana.jpg', bolumler: main.bolumler }], mobil: null, atlanan: [] };
     site.ad = main.site || main.logo?.alt || main.baslik.split(/\s[|–—-]\s|: /).map((s) => s.trim()).filter(Boolean).sort((a, c) => a.length - c.length)[0] || site.host;
 
     // Logo: satır içi svg, sonra yüklenen resim, sonra sayfadaki görüntüsü, en son site simgesi
@@ -147,7 +149,7 @@ async function collect(raw, dir, { lookup, allowPrivate = false, onProgress = ()
 
     site.sayfalar[0].dar = await narrow(page, 'ana', main.bolumler, MAX_H);
     for (const [i, l] of pickLinks(main.links, home, MAX_PAGES - 1).entries()) { // diğer sayfalar; açılmayan atlanır
-      try { await go(page, l.url); const r = await page.evaluate(readPage, 5000), h = Math.min(5000, Math.max(r.h, DESK.height)); if (r.metin.length > 80 && new URL(page.url()).hostname.replace(/^www\./, '') === site.host) { const id = `s${i + 1}`; await shoot(page, `${id}.jpg`, DESK.width, h); site.sayfalar.push({ id, ad: l.ad, yol: new URL(page.url()).pathname.replace(/\/$/, ''), url: page.url(), w: DESK.width, h, dosya: `${id}.jpg`, bolumler: r.bolumler, dar: await narrow(page, id, r.bolumler, 5000) }); site.metin += `\n\n## ${l.ad}\n${r.metin.slice(0, 4500)}`; } } catch (e) { console.warn(`[marka] ${l.url} atlandı: ${e.message.split('\n')[0]}`); }
+      try { await go(page, l.url); const r = await page.evaluate(readPage, 5000), h = Math.min(5000, Math.max(r.h, DESK.height)); if (r.metin.length > 80 && new URL(page.url()).hostname.replace(/^www\./, '') === site.host) { const id = `s${i + 1}`; await shoot(page, `${id}.jpg`, DESK.width, h); site.sayfalar.push({ id, ad: l.ad, yol: new URL(page.url()).pathname.replace(/\/$/, ''), url: page.url(), w: DESK.width, h, dosya: `${id}.jpg`, bolumler: r.bolumler, dar: await narrow(page, id, r.bolumler, 5000) }); site.metin += `\n\n## ${l.ad}\n${r.metin.slice(0, 4500)}`; } } catch (e) { console.warn(`[marka] ${l.url} atlandı: ${e.message.split('\n')[0]}`); site.atlanan.push(l.ad); }
       onProgress(35 + (i + 1) * 12);
     }
     const phone = await open(PHONE, 2.5, true);
@@ -155,4 +157,4 @@ async function collect(raw, dir, { lookup, allowPrivate = false, onProgress = ()
     onProgress(100); site.host = showHost(site.host); return site;
   } finally { await b.close().catch(() => {}); }
 }
-module.exports = { collect, parseUrl, showHost, isPrivate, guard, palette, pickLinks };
+module.exports = { KEY_HEADER, collect, parseUrl, showHost, isPrivate, guard, palette, pickLinks };

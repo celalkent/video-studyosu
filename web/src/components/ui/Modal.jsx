@@ -68,7 +68,7 @@ export function Modal({ open, onClose, title, description, children, footer, sid
               <IconButton icon={X} label={t('common.close')} onClick={onClose} data-close />
             </div>
             <div className="scrollbar-thin flex-1 overflow-y-auto px-6 py-5">{children}</div>
-            {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-2/60 px-6 py-4">{footer}</div>}
+            {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-2/60 px-6 py-4 sm:rounded-b-2xl">{footer}</div>}
           </motion.div>
         </div>
       )}

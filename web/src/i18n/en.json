@@ -2027,6 +2027,19 @@
     "saveSite": "Save site",
     "siteSaved": "Site saved.",
     "siteRemoved": "Site removed from the list.",
-    "removeSite": "Remove {name} from the list"
+    "removeSite": "Remove {name} from the list",
+    "key": {
+      "title": "Visit key",
+      "open": "Visit key for {name}",
+      "about": "Use this key if your site’s bot protection blocks the studio. The studio sends it only to this site and only over https; your site opens its pages when it sees the key, and other bots stay blocked.",
+      "create": "Create key",
+      "steps": "Add the key to your server’s secret settings (.env) and put the code at the very start of your bot protection.",
+      "language": "Your site’s language",
+      "secret": "Do not share the key. If it leaks, renew it; the old key stops working and you need to update your site too.",
+      "renew": "Renew key",
+      "remove": "Remove key",
+      "shieldHere": "bot protection runs here",
+      "skipped": "These pages did not open, so they are not in the video: {pages}. If your site blocks the studio, create a visit key under saved sites."
+    }
   }
 }

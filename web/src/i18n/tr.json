@@ -2027,6 +2027,19 @@
     "saveSite": "Siteyi kaydet",
     "siteSaved": "Site kaydedildi.",
     "siteRemoved": "Site listeden çıkarıldı.",
-    "removeSite": "{name} sitesini listeden çıkar"
+    "removeSite": "{name} sitesini listeden çıkar",
+    "key": {
+      "title": "Ziyaret anahtarı",
+      "open": "{name} için ziyaret anahtarı",
+      "about": "Sitenizin bot koruması stüdyoyu engelliyorsa bu anahtarı kullanın. Stüdyo anahtarı yalnızca bu siteye ve yalnızca https ile gönderir; siteniz anahtarı görünce sayfaları açar, diğer botlar engelli kalır.",
+      "create": "Anahtar oluştur",
+      "steps": "Anahtarı sunucunuzun gizli ayarlarına (.env), kodu da bot korumasının en başına ekleyin.",
+      "language": "Sitenizin dili",
+      "secret": "Anahtarı kimseyle paylaşmayın. Sızarsa yenileyin; eski anahtar geçmez olur, yenisini sitenize de yazmanız gerekir.",
+      "renew": "Anahtarı yenile",
+      "remove": "Anahtarı kaldır",
+      "shieldHere": "bot koruması burada çalışır",
+      "skipped": "Şu sayfalar açılmadığı için videoya girmedi: {pages}. Siteniz stüdyoyu engelliyorsa kayıtlı sitelerden ziyaret anahtarı oluşturun."
+    }
   }
 }

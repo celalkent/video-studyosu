@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Copy, Download, Languages, Megaphone, MonitorSmartphone, Pencil, ShieldCheck, Star, Trash2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Copy, Download, KeyRound, Languages, Megaphone, MonitorSmartphone, Pencil, ShieldCheck, Star, Trash2, Wand2, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { fmtDate } from '../lib/options';
 import { toast, useAppStore } from '../store/useAppStore';
@@ -7,7 +7,7 @@ import { Button } from '../components/ui/Button';
 import { Badge, Callout, Card, CardHeader, Skeleton } from '../components/ui/Card';
 import { Field, Input, Segmented, Switch } from '../components/ui/Form';
 import { ProgressBar } from '../components/ui/Feedback';
-import { ConfirmDialog } from '../components/ui/Modal';
+import { ConfirmDialog, Modal } from '../components/ui/Modal';
 import { PageHeader, SectionHeader } from '../components/layout/PageHeader';
 import { cn } from '../lib/cn';
 import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
@@ -91,9 +91,38 @@ function Overview() {
 const pathOf = (u) => { try { return new URL(u).pathname.replace(/\/+$/, ''); } catch { return ''; } };
 const bare = (u) => { try { const x = new URL(/^https?:\/\//i.test(u.trim()) ? u.trim() : `https://${u.trim()}`); return x.hostname.replace(/^www\./, '') + pathOf(x.href); } catch { return u.trim(); } };
 const readable = (s) => { const h = new URL(s.url).hostname; return s.url.replace(h, (h.startsWith('www.') ? 'www.' : '') + s.host); }; // xn--… yerine okunur ad
+// Site sahibinin kendi bot kalkanına ekleyeceği kod: istek doğru anahtarı taşıyorsa kalkan atlanır
+const SNIPPETS = {
+  node: (h, k) => `const crypto = require('crypto');\n// .env: STUDYO_ANAHTAR=${k}\nfunction isStudio(req) {\n  const a = Buffer.from(String(req.headers['${h}'] || ''));\n  const b = Buffer.from(process.env.STUDYO_ANAHTAR || '');\n  return b.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);\n}\n\nif (isStudio(req)) return next();`,
+  php: (h, k) => `// .env: STUDYO_ANAHTAR=${k}\n$beklenen = getenv('STUDYO_ANAHTAR') ?: '';\n$gelen = $_SERVER['HTTP_${h.toUpperCase().replace(/-/g, '_')}'] ?? '';\n$studyo = $beklenen !== '' && hash_equals($beklenen, $gelen);\n\nif (!$studyo) {\n  // ${t('brand.key.shieldHere')}\n}`,
+};
+function KeyDialog({ site, onClose, onSites }) {
+  useT();
+  const [k, setK] = useState(null), [kind, setKind] = useState('node'), [busy, setBusy] = useState(false);
+  const call = async (method) => { setBusy(true); try { const r = await api(`/api/brand/sites/${site.id}/key`, { method }); setK(r); onSites(r.sites); } catch (e) { toast(e.message, { kind: 'error' }); } finally { setBusy(false); } };
+  useEffect(() => { api(`/api/brand/sites/${site.id}/key`).then(setK).catch((e) => toast(e.message, { kind: 'error' })); }, [site.id]);
+  const copy = async (text) => { try { await navigator.clipboard.writeText(text); toast(t('ink.copied')); } catch (e) { toast(e.message, { kind: 'error' }); } };
+  const code = k?.anahtar ? SNIPPETS[kind](k.baslik, k.anahtar) : '';
+  return (
+    <Modal open onClose={onClose} title={t('brand.key.title')} description={site.host} className="sm:max-w-2xl" footer={k?.anahtar && <><Button variant="ghost" disabled={busy} onClick={() => call('DELETE')}>{t('brand.key.remove')}</Button><Button variant="secondary" disabled={busy} onClick={() => call('POST')}>{t('brand.key.renew')}</Button></>}>
+      <div className="space-y-4 text-[13px]">
+        <p className="text-muted">{t('brand.key.about')}</p>
+        {k && !k.anahtar && <Button icon={KeyRound} disabled={busy} onClick={() => call('POST')}>{t('brand.key.create')}</Button>}
+        {code && (
+          <>
+            <p>{t('brand.key.steps')}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2"><Segmented label={t('brand.key.language')} value={kind} onChange={setKind} options={[{ value: 'node', label: 'Node.js' }, { value: 'php', label: 'PHP' }]} /><Button size="sm" variant="secondary" icon={Copy} onClick={() => copy(code)}>{t('ink.copy')}</Button></div>
+            <pre className="scrollbar-thin overflow-x-auto rounded-xl bg-forest-950 p-4 text-[12px] leading-relaxed text-white">{code}</pre>
+            <p className="flex items-start gap-2 text-[12px] text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />{t('brand.key.secret')}</p>
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}
 function SavedSites({ sites, url, onPick, onSites }) {
   useT();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false), [keySite, setKeySite] = useState(null), closeKey = useCallback(() => setKeySite(null), []);
   const typed = /^\S+\.\S{2,}$/.test(url.trim()), known = sites.some((s) => bare(s.url) === bare(url));
   const send = async (work, done) => { setBusy(true); try { onSites((await work()).sites); toast(done); } catch (e) { toast(e.message, { kind: 'error' }); } finally { setBusy(false); } };
   return (
@@ -112,12 +141,14 @@ function SavedSites({ sites, url, onPick, onSites }) {
                   <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-600 text-[13px] font-semibold text-white" style={s.renk ? { background: s.renk, textShadow: '0 0 3px rgba(0,0,0,.55)' } : undefined} aria-hidden>{(s.ad || s.host).charAt(0).toUpperCase()}</span>
                   <span className="min-w-0"><span className="block max-w-52 truncate text-[13px] font-semibold">{s.ad || s.host}</span><span className="block max-w-52 truncate text-[12px] text-muted">{s.host}{pathOf(s.url)}</span></span>
                 </button>
+                <button type="button" title={t('brand.key.title')} aria-label={t('brand.key.open', { name: s.ad || s.host })} onClick={() => setKeySite(s)} className={cn('ml-1 grid size-9 shrink-0 place-items-center hover:text-ink', s.anahtarli ? 'text-brand-600' : 'text-muted')}><KeyRound className="size-4" aria-hidden /></button>
                 <button type="button" disabled={busy} aria-label={t('brand.removeSite', { name: s.ad || s.host })} onClick={() => send(() => api(`/api/brand/sites/${s.id}`, { method: 'DELETE' }), t('brand.siteRemoved'))} className="grid size-9 shrink-0 place-items-center text-muted hover:text-ink"><X className="size-4" aria-hidden /></button>
               </li>
             );
           })}
         </ul>
       )}
+      {keySite && <KeyDialog site={keySite} onClose={closeKey} onSites={onSites} />}
     </div>
   );
 }
@@ -184,6 +215,7 @@ function Detail({ id }) {
       <PageHeader title={v.baslik} description={v.host} action={back} />
       {error && <Callout tone="danger" icon={AlertTriangle} className="mb-4">{error}</Callout>}
       <Callout tone="warn" icon={AlertTriangle} className="mb-6">{t('brand.factCheck')}</Callout>
+      {v.atlanan.length > 0 && <Callout tone="warn" icon={KeyRound} className="mb-6">{t('brand.key.skipped', { pages: v.atlanan.join(', ') })}</Callout>}
       <div className={cn('grid items-start gap-6', format === 'yatay' ? 'xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]' : 'lg:grid-cols-[320px_minmax(0,1fr)]')}>
         <div className="space-y-4 lg:sticky lg:top-4">
           {v.formatlar.length > 1 && <Segmented label={t('brand.formatTitle')} value={format} onChange={setFormat} options={v.formatlar.map((k) => ({ value: k, label: t(`brand.format.${k}`) }))} />}
