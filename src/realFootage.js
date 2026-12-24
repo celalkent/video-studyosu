@@ -98,7 +98,7 @@ async function sheets(rows, dir, { fetchImpl = fetch, perSheet = 4, onBrowser } 
   const b = await pp.launch({ executablePath: exe, headless: 'shell' }), out = []; onBrowser?.(b);
   try {
     const page = await b.newPage(); for (let s = 0; s < rows.length; s += perSheet) {
-      const part = rows.slice(s, s + perSheet), html = (await Promise.all(part.map(async ({ i, list }) => `<section><h2>Sahne ${i + 1}</h2>${(await Promise.all(list.map((c) => get(c.kapak)))).map((d, k) => `<figure>${d ? `<img src="${d}">` : ''}<b>${k}</b></figure>`).join('')}</section>`))).join('');
+      const part = rows.slice(s, s + perSheet), html = (await Promise.all(part.map(async ({ i, list, ad }) => `<section><h2>${ad || `Sahne ${i + 1}`}</h2>${(await Promise.all(list.map((c) => get(c.kapak)))).map((d, k) => `<figure>${d ? `<img src="${d}">` : ''}<b>${k}</b></figure>`).join('')}</section>`))).join('');
       await page.setViewport({ width: 1320, height: 300 }); await page.setContent(`<style>*{margin:0;box-sizing:border-box}body{background:#111;font:700 20px sans-serif;color:#fff;padding:8px}section{display:flex;gap:8px;align-items:center;margin-bottom:8px}h2{width:92px;font-size:18px}figure{position:relative;width:196px;height:200px;background:#333}img{width:100%;height:100%;object-fit:cover}b{position:absolute;left:0;top:0;background:#000;padding:3px 10px}</style>${html}`, { waitUntil: 'load' });
       const f = path.join(dir, `pano-${s}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 80, fullPage: true }); out.push(f);
     }

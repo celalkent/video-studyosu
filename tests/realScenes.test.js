@@ -53,3 +53,46 @@ test('sahne tarifi: 3B kuralları isteme yalnız seçenek açıkken yazılır', 
   const text = (o) => planMessages({ konu: 'saat', sure: 45, dil: 'tr', ...o })[0].content, t = text({ uc: true }); assert.doesNotMatch(text({}), /3B SAHNELER|"uc"/); for (const re of [/3B SAHNELER/, /"ara"/, /"boy"/, /"plan"/, /insan, hayvan/, new RegExp(`en fazla ${UC_MAX[45]} sahne`)]) assert.match(t, re);
   const s = await planReal({ konu: 'saat', ...REQ }, { chat: async () => JSON.stringify({ uygunluk: 'tam', ...film({ 2: uc() }) }) }); assert.strictEqual(s.cekimler[2].uc.nesneler[0].ara, 'brass pocket watch');
 });
+
+// --- dizilim ---
+test('dizilim: nesneler gerçek boylarına göre durur, birbirine girmez, istenen yere gelir', () => {
+  const { place } = require('../remotion/real3d/layout'), n = (yer, boy, boyut = [1, 1, 1]) => ({ yer, boy, boyut }), hit = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 1e-6 && Math.abs(a.z - b.z) < (a.d + b.d) / 2 - 1e-6;
+  for (const dikey of [false, true]) for (const L of [[n('merkez', 1), n('sol', 0.5), n('sag', 0.8, [2, 1, 3]), n('arka', 2)], [n('merkez', 1, [1, 8, 1]), n('sag', 1), n('sag', 1), n('sag', 1)], [n('merkez', 1), n('on', 1), n('on', 1), n('arka', 9)]]) { const { ogeler } = place(L, { dikey }); assert.ok(Math.abs(Math.max(ogeler[0].w, ogeler[0].h, ogeler[0].d) - 1) < 1e-9); assert.deepStrictEqual([ogeler[0].x, ogeler[0].z], [0, 0]); ogeler.forEach((a, i) => ogeler.slice(i + 1).forEach((b) => assert.ok(!hit(a, b), JSON.stringify([a, b])))); }
+  const { ogeler: [, sol, arka, on], hedef } = place([n('merkez', 1), n('sol', 0.5), n('arka', 1), n('on', 0.3)]); assert.ok(sol.x < 0 && arka.z < 0 && on.z > 0); assert.ok(Math.abs(sol.w - 0.5) < 1e-9); assert.ok(hedef.w >= 1 && hedef.h >= 1);
+  const big = (o) => Math.max(o.w, o.h, o.d); assert.ok(Math.abs(big(place([n('merkez', 0.05), n('arka', 30)]).ogeler[1]) - 2.5) < 1e-9); assert.ok(Math.abs(big(place([n('merkez', 30), n('sol', 0.05)]).ogeler[1]) - 0.12) < 1e-9);
+  assert.ok(place([n('merkez', 1), n('sag', 9)]).hedef.w <= 2.4, 'dev yan nesne kamerayı uzaklaştırmaz'); assert.throws(() => place([n('merkez', 1, [0, 0, 0])]), /boş model/);
+});
+
+// --- model seçimi ---
+const { castScenes } = require('../src/realCast');
+const aday = (id, o = {}) => ({ model: id, ad: `Ad ${id}`, kapak: 'https://media.sketchfab.com/a.jpeg', kaynak: 'Sketchfab', kisi: 'Ada', lisans: 'CC BY 4.0', sayfa: 'https://sketchfab.com/x', yuz: 1000, ...o });
+// pick(tur, sahne satırları) → secimler; look(kaçıncı kare) → { karar, nesne }
+async function cast(uclar, { pick, look = () => ({ karar: 'tamam' }), found = { default: ['a', 'b', 'c', 'd'] }, ...deps } = {}) {
+  const story = { cekimler: uclar.map((u, i) => ({ metin: `söz ${i}`, tarif: 't', arama: ['x'], ...(u ? { uc: cleanScene(u) } : {}) })) }, log = { ara: [], pull: [], still: [], sheets: 0 }; let tur = 0, kare = 0; const dir = fs.mkdtempSync(path.join(tmp, 'cast-'));
+  await castScenes(story, dir, { format: 'dikey', check: () => {}, find: async (q) => { log.ara.push(q); return (found[q] || found.default).map((x) => (typeof x === 'string' ? aday(x) : x)); }, pull: async (m) => { log.pull.push(m); return m; }, still: async (u, f) => { log.still.push(u.nesneler.map((n) => n.model)); fs.writeFileSync(f, 'kare'); }, sheets: async (rows) => { log.sheets++; return []; },
+    chat: async (m) => { const s = m[0].content; if (/deneme karesi/i.test(s)) return JSON.stringify({ aciklama: 'x', ...look(kare++) }); const ids = [...m[1].content.matchAll(/^Satır (\d+)/gm)].map((x) => Number(x[1])); return JSON.stringify({ secimler: ids.map((satir) => ({ satir, secim: 0, arama: '', ...(pick ? pick(tur, satir) : {}) })).concat((tur++, [])) }); }, ...deps });
+  assert.deepStrictEqual(fs.readdirSync(dir), [], 'geçici resimler silinir'); return { S: story.cekimler.map((c) => c.uc && c.uc.nesneler.map((n) => n.model)), log, story };
+}
+
+test('model seçimi: beğenilmeyen aday için yeniden aranır; ana nesne yoksa sahne, yan nesne yoksa yalnız o çıkar', async () => {
+  let r = await cast([null, uc(), uc({ nesneler: [nes({ ara: 'old book' })] })]); assert.deepStrictEqual(r.S, [undefined, ['a'], ['a']]); assert.deepStrictEqual([r.story.cekimler[1].uc.nesneler[0].lisans, r.story.cekimler[1].uc.nesneler[0].ne], ['CC BY 4.0', 'cep saati']);
+  r = await cast([uc()], { pick: (t) => (t ? {} : { secim: -1, arama: 'Gold Watch!' }), found: { default: ['a', 'b'], 'gold watch': ['z'] } }); assert.deepStrictEqual([r.S, r.log.ara], [[['z']], ['brass pocket watch', 'gold watch']]);
+  r = await cast([uc()], { pick: () => ({ secim: -1, arama: 'gold watch' }) }); assert.deepStrictEqual(r.S, [undefined]); assert.ok(r.log.ara.length <= 3); assert.strictEqual((await cast([uc()], { found: { default: [] } })).S[0], undefined);
+  const iki = uc({ nesneler: [nes(), nes({ ara: 'old book', yer: 'sol' })] }); assert.deepStrictEqual((await cast([iki], { found: { default: ['a'], 'old book': [] } })).S, [['a']]); assert.deepStrictEqual((await cast([iki], { found: { default: [], 'old book': ['k'] } })).S, [undefined]);
+  r = await cast([uc({ nesneler: [nes(), nes({ yer: 'sol' }), nes({ yer: 'arka' })] })], { found: { default: [aday('a', { yuz: 390_000 })] } }); assert.deepStrictEqual(r.S, [['a', 'a']], 'toplam yüzey sınırını aşan yan nesne çıkar');
+});
+test('model seçimi: deneme karesi beğenilmezse sıradaki aday denenir, sonunda sahneden vazgeçilir', async () => {
+  let r = await cast([uc()], { look: (n) => (n ? { karar: 'tamam' } : { karar: 'degistir', nesne: 1 }) }); assert.deepStrictEqual([r.S, r.log.still], [[['b']], [['a'], ['b']]]);
+  r = await cast([uc()], { look: () => ({ karar: 'degistir', nesne: 1 }) }); assert.deepStrictEqual([r.S, r.log.still.length], [[undefined], 3]); r = await cast([uc(), uc()], { look: (n) => ({ karar: n ? 'tamam' : 'vazgec' }) }); assert.deepStrictEqual(r.S, [undefined, ['a']]);
+  r = await cast([uc()], { pull: async (m) => { if (m === 'a') throw new Error('silinmiş'); } }); assert.deepStrictEqual(r.S, [['b']]); r = await cast([uc()], { still: async () => { throw new Error('ekran kartı'); } }); assert.deepStrictEqual(r.S, [undefined]);
+  r = await cast([uc({ nesneler: [nes(), nes({ yer: 'sol' })] })], { found: { default: ['a'] }, look: (n) => (n ? { karar: 'tamam' } : { karar: 'degistir', nesne: 2 }) }); assert.deepStrictEqual(r.S, [['a']], 'yedeği olmayan yan nesne sahneden çıkar');
+});
+test('model seçimi: Claude yanıt vermezse denetlenmemiş model kullanılmaz; durdurma hatası dışarı çıkar', async () => {
+  assert.deepStrictEqual((await cast([uc()], { chat: async () => { throw new Error('sınır doldu'); } })).S, [undefined]); assert.deepStrictEqual((await cast([uc()], { find: async () => { throw new Error('ağ'); } })).S, [undefined]);
+  for (const at of [1, 4, 6]) { let n = 0; await assert.rejects(() => cast([uc(), uc()], { check: () => { if (++n >= at) throw new Error('durduruldu'); } }), /durduruldu/, String(at)); }
+  let stop = false; await assert.rejects(() => cast([uc()], { check: () => { if (stop) throw new Error('durduruldu'); }, still: async () => { stop = true; throw new Error('sayfa kapandı'); } }), /durduruldu/);
+});
+test('model seçimi: ters duran nesne çevrilir, Claude\'un verdiği yedek sırası kullanılır', async () => {
+  let r = await cast([uc()], { look: (n) => (n ? { karar: 'tamam' } : { karar: 'cevir', nesne: 1, derece: 180 }) }); assert.deepStrictEqual([r.S, r.story.cekimler[0].uc.nesneler[0].don], [[['a']], 180]);
+  r = await cast([uc()], { pick: () => ({ secim: 1, yedek: [3, 9, 1] }), look: (n) => (n ? { karar: 'tamam' } : { karar: 'degistir', nesne: 1 }) }); assert.deepStrictEqual(r.log.still, [['b'], ['d']]);
+});
