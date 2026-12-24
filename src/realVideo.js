@@ -5,7 +5,7 @@ const FOOTAGE = require('./realFootage'), THREE = require('./realThree'), ARCHIV
 const { SECONDS, LINE_MAX, TEXT_MAX, UC_MAX, URET_MAX, GORUNTU, LIMIT, cleanQuery, planReal, translateReal, pickClips, cleanPlan } = require('./realPlan');
 const { serve, makeSound } = require('./brandVideo'), { VOICES, panelVoices, voiceOf, sameSource } = require('./inkVoices'), { checkVoice } = require('./inkVideo');
 const { updateEnv, maskSecret } = require('./envFile');
-const GEN = require('./witnessGen'), OWN = require('./realGen'), { makeScenes, stepper } = require('./sceneMaker'), LOCK = require('./gpuLock');
+const GEN = require('./witnessGen'), OWN = require('./realGen'), { makeScenes, stepper } = require('./sceneMaker'), LOCK = require('./gpuLock'), { placeMarks } = require('./realMarks'), { rateOf } = require('../remotion/real/look');
 
 const ID_RE = /^gr-[a-f0-9]{16}$/, FORMATS = ['dikey', 'yatay'], MAX_TOPIC = 300, MAX_NOTE = 400, MARGIN = 1.5, FALLBACK = ['nature landscape', 'sky clouds', 'light bokeh'];
 const LANG_NAME = { tr: 'Türkçe', en: 'İngilizce' }, KEEP_LINE = 'Şu anda bir gerçekçi video hazırlanıyor. Lütfen bitmesini bekleyin.';
@@ -30,11 +30,11 @@ const OWN_SECONDS = 210, AI_NOTE = { tr: 'Bazı görüntüler yapay zekâ ile ü
 const gpuNeeded = (story) => story.cekimler.some((c) => c.uc || c.uret);
 
 // Ses hazır, klipler hazır → çizim. onVideo(biçim, mp4, jpg) biten her video için çağrılır.
-async function drawReal({ story, dir, tmp, wav, frames, shots, klipler, format }, { onChild, onProgress, onVideo }) {
+async function drawReal({ story, dir, tmp, wav, frames, shots, klipler, isaretler = [], format }, { onChild, onProgress, onVideo }) {
   const { renderComposition } = require('./render'), { makeCancelSignal } = require('@remotion/renderer'), { ffmpegPath } = require('../server/audio/media');
   const web = await serve(dir, wav), out = `${tmp}.${format}.mp4`, jpg = `${tmp}.${format}.jpg`, { cancelSignal, cancel } = makeCancelSignal(); onChild?.({ kill: cancel });
   try {
-    await renderComposition('RealVideo', { cekimler: story.cekimler.map(({ metin, yazi }) => ({ metin, yazi: yazi || '' })), klipler, shots, ton: story.ton, base: web.base, ses: `${web.base}/ses.wav`, altyazi: story.altyazi !== false, ortam: story.ortam !== true ? 0 : story.anlatim === false ? 0.075 : 0.022, format, frames }, out, { cancelSignal, crf: 24, onProgress: (p) => onProgress(Math.round(p * 100)) });
+    await renderComposition('RealVideo', { cekimler: story.cekimler.map(({ metin, yazi, oynama }, i) => ({ metin, yazi: yazi || '', oynama: oynama || null, isaret: isaretler[i] || null })), dil: story.dil, klipler, shots, ton: story.ton, base: web.base, ses: `${web.base}/ses.wav`, altyazi: story.altyazi !== false, ortam: story.ortam !== true ? 0 : story.anlatim === false ? 0.075 : 0.022, format, frames }, out, { cancelSignal, crf: 24, onProgress: (p) => onProgress(Math.round(p * 100)) });
     const t = shots[0].from + Math.min(2, (shots[0].to - shots[0].from) * 0.7); execFileSync(ffmpegPath(), ['-v', 'error', '-y', '-ss', t.toFixed(2), '-i', out, '-frames:v', '1', '-c:v', 'mjpeg', '-q:v', '3', '-f', 'image2pipe', jpg], { windowsHide: true }); await onVideo(format, out, jpg);
   } finally { web.close(); rm(out); rm(jpg); }
 }
@@ -104,13 +104,22 @@ function registerRealRoutes(app, deps = {}) {
     }
     return out;
   }
+  // İşaretlerin yeri klibe göre bir kez bulunur ve saklanır. Ölçü çizgisi yer istemez.
+  async function marksOf(job, v, f, klipler, shots) {
+    const C = v.story.cekimler, dir = clipDir(job.user, v.grup), P = loadShots(job.user, v.grup), keyOf = (i) => `${klipler[i].dosya}|${C[i].isaret.tur}|${C[i].isaret.ne}`, spots = (P.isaret ||= {}), need = C.map((_, i) => i).filter((i) => C[i].isaret && C[i].isaret.tur !== 'olcu'), todo = need.filter((i) => spots[keyOf(i)] === undefined), tmp = [];
+    if (todo.length) try {
+      const images = []; for (const i of todo) { const T0 = shots[i].to - shots[i].from, son = T0 * rateOf(klipler[i].sure, T0, C[i].oynama?.hiz), L = [0.05, son / 2, Math.max(0.1, son - 0.1)].map((at, k) => W.still(path.join(dir, klipler[i].dosya), path.join(dir, `isaret-${i}-${k}.jpg`), { at })), pano = path.join(dir, `isaret-${i}.jpg`); tmp.push(...L, pano); images.push(await W.board(L, pano, { yatay: f === 'yatay', onBrowser: (b) => child(job)({ kill: () => b.close().catch(() => {}) }) })); check(job); }
+      for (const { i, yer, hata } of await placeMarks(v.story, todo, { ...ai(job), images })) if (!hata) spots[keyOf(i)] = yer; check(job); saveShots(job.user, v.grup, P);
+    } catch (e) { check(job); console.warn(`[gerçekçi] işaretler: ${e.message}`); } finally { tmp.forEach(rm); }
+    return C.map((c, i) => (!c.isaret ? null : c.isaret.tur === 'olcu' ? c.isaret : spots[keyOf(i)] ? { tur: c.isaret.tur, ...spots[keyOf(i)] } : null));
+  }
   async function produce(job, v, formats, first) {
     await voiceCheck(v.story); check(job); fs.mkdirSync(dirOf(job.user), { recursive: true }); const tmp = path.join(dirOf(job.user), `${v.id}.yeni`), wav = `${tmp}.wav`; stage(job, 'voice', 0, { adim: first });
     try {
       const { frames, shots } = await sound(v.story, wav, { onChild: child(job), onProgress: (p) => { if (!job.stopped) job.progress = p; } }); check(job);
       for (const [i, format] of formats.entries()) {
-        job.adim = first + i; const klipler = await gatherClips(job, v, format, shots); check(job); stage(job, 'render');
-        await draw({ story: v.story, dir: clipDir(job.user, v.grup), tmp, wav, frames, shots, klipler, format }, { onChild: child(job), onProgress: (p) => { if (!job.stopped) job.progress = p; }, onVideo: (f, mp4, jpg) => {
+        job.adim = first + i; const klipler = await gatherClips(job, v, format, shots); check(job); const isaretler = await marksOf(job, v, format, klipler, shots); check(job); stage(job, 'render');
+        await draw({ story: v.story, dir: clipDir(job.user, v.grup), tmp, wav, frames, shots, klipler, isaretler, format }, { onChild: child(job), onProgress: (p) => { if (!job.stopped) job.progress = p; }, onVideo: (f, mp4, jpg) => {
           check(job); fs.renameSync(mp4, fileOf(job.user, v.id, `${f}.mp4`)); fs.renameSync(jpg, fileOf(job.user, v.id, `${f}.jpg`)); v.formatlar = FORMATS.filter((x) => x === f || v.formatlar.includes(x)); v.updated_at = new Date().toISOString(); save(job.user, v); job.videoId = job.videoId || v.id;
         } }).catch((e) => { throw Object.assign(e, { userMessage: e.userMessage || 'Video çizilirken bir hata oluştu. Lütfen tekrar deneyin.' }); });
       }
@@ -194,7 +203,7 @@ function registerRealRoutes(app, deps = {}) {
   app.get('/api/real/:id', (req, res) => {
     const v = own(req, res); if (!v) return; let P; try { P = loadShots(req.session.user, v.grup); } catch { P = { sahneler: v.story.cekimler.map(() => ({})) }; }
     const made = loadOwn(req.session.user, v.grup), klip = P.sahneler.map((s) => Object.fromEntries(v.formatlar.map((f) => [f, thumb(chosen(s, f))]))), used = klip.flatMap((k) => Object.values(k)).filter(Boolean), kaynak = [...['Pexels', 'Pixabay'].map((ad) => { const K = [...new Set(used.filter((c) => c.kaynak === ad).map((c) => c.kisi).filter(Boolean))]; return K.length && `${v.story.dil === 'en' ? 'Footage' : 'Görüntüler'}: ${ad} (${K.join(', ')})`; }), ...T.credits(v.story.cekimler.map((c, i) => (c.uc && v.formatlar.some((f) => !klip[i][f]) ? c.uc : null)).filter(Boolean))].filter(Boolean).join('\n');
-    res.json({ ...summary(v), not: v.not, voices: voices[v.story.dil], ses: v.story.ses, muzik: v.story.muzik !== false, altyazi: v.story.altyazi !== false, anlatim: v.story.anlatim !== false, ortam: v.story.ortam === true, aciklama: [v.story.aciklama, v.story.cekimler.some((c, i) => c.uret && v.formatlar.some((f) => !klip[i][f] && made[f]?.[i]?.klip)) ? AI_NOTE[v.story.dil] : '', kaynak].filter(Boolean).join('\n\n'), sinir: { metin: LINE_MAX, yazi: TEXT_MAX }, diger: siblings(req.session.user, v).map((x) => ({ id: x.id, dil: x.story.dil })), cekimler: v.story.cekimler.map((c, i) => ({ metin: c.metin, yazi: c.yazi || '', tarif: c.tarif, arama: c.arama?.[0] || '', uc: c.uc ? { ad: T.asScene(c.uc).nesneler.map((n) => n.ad).join(', ') } : null, uret: c.uret ? Object.fromEntries(v.formatlar.map((f) => [f, { var: !!made[f]?.[i]?.klip, uyari: made[f]?.[i]?.uyari || '' }])) : null, isaret: c.isaret || null, oynama: c.oynama || null, klip: klip[i], adaylar: Object.fromEntries(v.formatlar.map((f) => [f, (P.sahneler[i][f]?.adaylar || []).slice(0, 12).map(thumb)])) })) });
+    res.json({ ...summary(v), not: v.not, uretim: W.status().hazir, voices: voices[v.story.dil], ses: v.story.ses, muzik: v.story.muzik !== false, altyazi: v.story.altyazi !== false, anlatim: v.story.anlatim !== false, ortam: v.story.ortam === true, aciklama: [v.story.aciklama, v.story.cekimler.some((c, i) => c.uret && v.formatlar.some((f) => !klip[i][f] && made[f]?.[i]?.klip)) ? AI_NOTE[v.story.dil] : '', kaynak].filter(Boolean).join('\n\n'), sinir: { metin: LINE_MAX, yazi: TEXT_MAX }, diger: siblings(req.session.user, v).map((x) => ({ id: x.id, dil: x.story.dil })), cekimler: v.story.cekimler.map((c, i) => ({ metin: c.metin, yazi: c.yazi || '', tarif: c.tarif, arama: c.arama?.[0] || '', uc: c.uc ? { ad: T.asScene(c.uc).nesneler.map((n) => n.ad).join(', ') } : null, uret: c.uret ? Object.fromEntries(v.formatlar.map((f) => [f, { var: !!made[f]?.[i]?.klip, uyari: made[f]?.[i]?.uyari || '' }])) : null, isaret: c.isaret || null, oynama: c.oynama || null, klip: klip[i], adaylar: Object.fromEntries(v.formatlar.map((f) => [f, (P.sahneler[i][f]?.adaylar || []).slice(0, 12).map(thumb)])) })) });
   });
   app.get('/api/real/:id/scene/:n', (req, res) => { const v = own(req, res); if (!v) return; const s = loadOwn(req.session.user, v.grup)[req.query.f === 'yatay' ? 'yatay' : 'dikey']?.[Number(req.params.n)], p = s?.resim && path.join(clipDir(req.session.user, v.grup), path.basename(s.resim)); if (!p || !fs.existsSync(p)) return err(res, 404, 'Resim bulunamadı.'); res.type('image/png').sendFile(p, { headers: { 'Cache-Control': 'private, no-cache' } }); });
   const file = (ext, type) => (req, res) => {
