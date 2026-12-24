@@ -2039,7 +2039,9 @@
       "renew": "Anahtarı yenile",
       "remove": "Anahtarı kaldır",
       "shieldHere": "bot koruması burada çalışır",
-      "skipped": "Şu sayfalar açılmadığı için videoya girmedi: {pages}. Siteniz stüdyoyu engelliyorsa kayıtlı sitelerden ziyaret anahtarı oluşturun."
+      "skipped": "Şu sayfalar açılmadığı için videoya girmedi: {pages}. Siteniz stüdyoyu engelliyorsa kayıtlı sitelerden ziyaret anahtarı oluşturun.",
+      "nextNote": "Next.js 16 ve sonrasında proxy.ts",
+      "rest": "giriş kontrolü gibi diğer işler aynen devam eder"
     }
   }
 }

@@ -2039,7 +2039,9 @@
       "renew": "Renew key",
       "remove": "Remove key",
       "shieldHere": "bot protection runs here",
-      "skipped": "These pages did not open, so they are not in the video: {pages}. If your site blocks the studio, create a visit key under saved sites."
+      "skipped": "These pages did not open, so they are not in the video: {pages}. If your site blocks the studio, create a visit key under saved sites.",
+      "nextNote": "proxy.ts in Next.js 16 and later",
+      "rest": "other checks such as sign-in continue as before"
     }
   }
 }

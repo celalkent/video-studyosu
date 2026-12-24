@@ -93,12 +93,13 @@ const bare = (u) => { try { const x = new URL(/^https?:\/\//i.test(u.trim()) ? u
 const readable = (s) => { const h = new URL(s.url).hostname; return s.url.replace(h, (h.startsWith('www.') ? 'www.' : '') + s.host); }; // xn--… yerine okunur ad
 // Site sahibinin kendi bot kalkanına ekleyeceği kod: istek doğru anahtarı taşıyorsa kalkan atlanır
 const SNIPPETS = {
+  next: (h, k) => `// .env: STUDYO_ANAHTAR=${k}\n// middleware.ts (${t('brand.key.nextNote')})\nfunction isStudio(req: NextRequest) {\n  const a = req.headers.get('${h}') ?? '';\n  const b = process.env.STUDYO_ANAHTAR ?? '';\n  if (!b || a.length !== b.length) return false;\n  let d = 0;\n  for (let i = 0; i < b.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);\n  return d === 0;\n}\n\nexport function middleware(req: NextRequest) {\n  const studio = isStudio(req);\n  if (!studio) {\n    // ${t('brand.key.shieldHere')}\n  }\n  // ${t('brand.key.rest')}\n}`,
   node: (h, k) => `const crypto = require('crypto');\n// .env: STUDYO_ANAHTAR=${k}\nfunction isStudio(req) {\n  const a = Buffer.from(String(req.headers['${h}'] || ''));\n  const b = Buffer.from(process.env.STUDYO_ANAHTAR || '');\n  return b.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);\n}\n\nif (isStudio(req)) return next();`,
   php: (h, k) => `// .env: STUDYO_ANAHTAR=${k}\n$beklenen = getenv('STUDYO_ANAHTAR') ?: '';\n$gelen = $_SERVER['HTTP_${h.toUpperCase().replace(/-/g, '_')}'] ?? '';\n$studyo = $beklenen !== '' && hash_equals($beklenen, $gelen);\n\nif (!$studyo) {\n  // ${t('brand.key.shieldHere')}\n}`,
 };
 function KeyDialog({ site, onClose, onSites }) {
   useT();
-  const [k, setK] = useState(null), [kind, setKind] = useState('node'), [busy, setBusy] = useState(false);
+  const [k, setK] = useState(null), [kind, setKind] = useState('next'), [busy, setBusy] = useState(false);
   const call = async (method) => { setBusy(true); try { const r = await api(`/api/brand/sites/${site.id}/key`, { method }); setK(r); onSites(r.sites); } catch (e) { toast(e.message, { kind: 'error' }); } finally { setBusy(false); } };
   useEffect(() => { api(`/api/brand/sites/${site.id}/key`).then(setK).catch((e) => toast(e.message, { kind: 'error' })); }, [site.id]);
   const copy = async (text) => { try { await navigator.clipboard.writeText(text); toast(t('ink.copied')); } catch (e) { toast(e.message, { kind: 'error' }); } };
@@ -111,7 +112,7 @@ function KeyDialog({ site, onClose, onSites }) {
         {code && (
           <>
             <p>{t('brand.key.steps')}</p>
-            <div className="flex flex-wrap items-center justify-between gap-2"><Segmented label={t('brand.key.language')} value={kind} onChange={setKind} options={[{ value: 'node', label: 'Node.js' }, { value: 'php', label: 'PHP' }]} /><Button size="sm" variant="secondary" icon={Copy} onClick={() => copy(code)}>{t('ink.copy')}</Button></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><Segmented label={t('brand.key.language')} value={kind} onChange={setKind} options={[{ value: 'next', label: 'Next.js' }, { value: 'node', label: 'Node.js' }, { value: 'php', label: 'PHP' }]} /><Button size="sm" variant="secondary" icon={Copy} onClick={() => copy(code)}>{t('ink.copy')}</Button></div>
             <pre className="scrollbar-thin overflow-x-auto rounded-xl bg-forest-950 p-4 text-[12px] leading-relaxed text-white">{code}</pre>
             <p className="flex items-start gap-2 text-[12px] text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />{t('brand.key.secret')}</p>
           </>
