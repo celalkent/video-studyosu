@@ -305,3 +305,56 @@ test('oyuncak rüya: plan temizlenir, çevrilir, sesi vardır; bozuk plan anlaş
   promptHas('ruya', [Y.SHOTS, Y.WORLDS, Y.TOYS, Y.WHERE, KIT.HAIRS, Y.CREATURES, PROPS]); speaks(s);
   assert.strictEqual((await planStory({ konu: 'Yarış', sure: 45, dil: 'tr', gorunum: 'ruya' }, { chat: async () => JSON.stringify({ ...dream(), gorunum: undefined }) })).story.gorunum, 'ruya');
 });
+
+const Q = globalThis.InkTime;
+const human = (o = {}) => ({ ad: 'Ada', yuz: 'uzun', sac: 'kisa', kiyafet: 'kaftan', renk: '#224466', ...o });
+const TZ = Object.keys(Q.SHOTS);
+const age = (over = {}) => ({ gorunum: 'zaman', uygunluk: 'tam', baslik: 'Deneme', aciklama: 'x', kisiler: { a: human(), b: human({ kiyafet: 'zirh' }), c: human({ kiyafet: 'elbise' }) }, nesneler: { kule_x: TOWER }, cekimler: TZ.slice(0, 8).map((tip, i) => ({ tip, yer: Object.keys(Q.PLACES)[i], isik: 'gunduz', saklan: 'kaya', olay: 'yok', kisi: ['a', 'b', 'c'], nesne: 'kitap', olcek: 'el', etiket: 'İlk kitap', tarih: '1450', metin: 'Kapı aralık. İlk sayfa basılıyor' })), ...over });
+
+test('zaman yolcusu: her çekim, yer, ışık, saklanma, olay ve ölçek sınırlar içinde geçerli çizim verisi verir', () => {
+  const K = Object.keys, P = K(Q.PLACES), L = K(Q.LIGHTS), H = K(Q.HIDES), E = K(Q.EVENTS), Z = K(Q.SCALES), hats = K(KIT.HATS), wear = K(KIT.CLOTHES), hair = K(KIT.HAIRS), beard = K(KIT.BEARDS), face = K(KIT.FACES); let n = 0;
+  const base = G.cleanStory(age(), { dil: 'tr', sure: 45 });
+  for (const tip of TZ) for (const yer of P) { n++; const kisiler = Object.fromEntries(['a', 'b', 'c'].map((id, i) => [id, KIT.people(human({ yuz: face[(n + i) % face.length], sac: hair[(n * 3 + i) % hair.length], sakal: beard[(n + i) % 4], baslik: hats[(n + i * 5) % hats.length], kiyafet: wear[(n + i * 3) % wear.length] }), id)])), s = { ...base, nesneler: { kule_x: base.nesneler.kule_x || G.cleanStory(age({ cekimler: age().cekimler.map((c) => ({ ...c, nesne: 'kule_x' })) }), { dil: 'tr', sure: 45 }).nesneler.kule_x }, kisiler, cekimler: [{ tip, yer, isik: L[n % L.length], saklan: H[n % H.length], olay: E[n % E.length], kisi: tip === 'sahne' ? [] : ['a', 'b', 'c'], nesne: n % 2 ? 'kule_x' : 'kitap', olcek: Z[(n >> 1) % 4], fark: n % 3 === 0, etiket: 'x', tarih: 'y', metin: 'x' }] }, k = G.make(s); for (const t of [0.02, 2.4, 3.1, 5.7]) stageOk(k.stage(0, { T: t, t, D: 6 }), `${tip}/${yer}/${s.cekimler[0].olay}@${t}`); }
+});
+
+test('zaman yolcusu: plan temizlenir, çevrilir, sesi vardır; bozuk plan anlaşılır hatayla döner', async () => {
+  const s = G.cleanStory(age(), { dil: 'tr', sure: 45 }), one = (over) => ({ cekimler: age().cekimler.map((c, i) => (i ? c : { ...c, ...over })) }), bad = (over, re) => assert.throws(() => G.cleanStory(age(over), { dil: 'tr', sure: 45 }), re);
+  assert.ok(!s.nesneler.kule_x); bad(one({ yer: 'mars' }), /yer/); bad(one({ kisi: ['z'] }), /kisiler içinde yok/); bad(one({ tip: 'tartis', kisi: ['a'] }), /en az 2/); bad(one({ nesne: 'yok' }), /nesne ister/); bad(one({ tarih: '' }), /tarih/); bad({ cekimler: [] }, /çekim sayısı/);
+  const en = G.translateStory(s, { baslik: 'T', aciklama: 'x', cekimler: s.cekimler.map(() => ({ etiket: 'First book', tarih: '1450 AD', metin: 'The door is open' })) }, 'en'); assert.strictEqual(en.cekimler[0].etiket, 'First book'); assert.deepStrictEqual(en.kisiler, s.kisiler); assert.throws(() => G.translateStory(s, { cekimler: [] }, 'en'), /öğe/);
+  promptHas('zaman', [Q.SHOTS, Q.PLACES, Q.LIGHTS, Q.HIDES, Q.EVENTS, Q.SCALES, KIT.FACES, KIT.HAIRS, KIT.HATS, KIT.CLOTHES, KIT.BEARDS, PROPS]); speaks(s);
+  assert.strictEqual((await planStory({ konu: 'Kitap', sure: 45, dil: 'tr', gorunum: 'zaman' }, { chat: async () => JSON.stringify({ ...age(), gorunum: undefined }) })).story.gorunum, 'zaman');
+});
+
+const W = globalThis.InkPaint;
+const canvasOf = (n = 2, over = {}) => ({ gorunum: 'tablo', uygunluk: 'tam', baslik: 'Deneme', aciklama: 'x', nesneler: { kule_x: TOWER }, tablolar: Array.from({ length: n }, (_, i) => ({ yer: Object.keys(W.PLACES)[i], isik: 'altin', veren: human({ durus: 'ucan', kiyafet: 'toga' }), alan: human({ durus: 'uzanan' }), nesne: 'kitap' })), cekimler: Array.from({ length: n * W.NSHOT }, (_, i) => ({ tip: Object.keys(W.SHOTS)[i % W.NSHOT], metin: 'Biri veriyor, biri bekliyor' })), ...over });
+
+test('tablonun içine: her yer, ışık ve duruşta uçuş kesintisizdir ve çizim verisi geçerlidir', () => {
+  const K = Object.keys, wear = K(KIT.CLOTHES), hair = K(KIT.HAIRS), face = K(KIT.FACES), shots = Array.from({ length: W.NSHOT }, (_, i) => ({ from: i * 4, to: i * 4 + 4 })); let n = 0;
+  for (const yer of K(W.PLACES)) for (const durus of K(W.GIVE)) for (const alan of K(W.TAKE)) { n++; const s = { gorunum: 'tablo', dil: 'tr', baslik: 'x', nesneler: G.cleanStory(canvasOf(1, { tablolar: [{ ...canvasOf(1).tablolar[0], nesne: 'kule_x' }] }), { dil: 'tr', sure: 30 }).nesneler, cekimler: canvasOf(1).cekimler, tablolar: [{ yer, isik: K(W.LIGHTS)[n % 4], veren: { ...KIT.people(human({ kiyafet: wear[n % wear.length], sac: hair[n % hair.length] }), 'v'), durus }, alan: { ...KIT.people(human({ yuz: face[n % face.length], kiyafet: wear[(n * 5) % wear.length] }), 'a'), durus: alan }, nesne: n % 2 ? 'kule_x' : 'kitap' }] }, k = G.make(s); let last = null;
+    for (let t = 0; t < 19.9; t += n % 9 ? 1.9 : 0.1) { const i = Math.min(4, Math.floor(t / 4)), q = k.stage(i, { T: t, t: t - i * 4, D: 4, shots }); stageOk(q, `${yer}/${durus}/${alan}@${t.toFixed(1)}`); if (last && n % 9 === 0) assert.ok(Math.hypot(...q.cam.pos.map((v, j) => v - last[j])) < 0.75, `${yer} kamera sıçradı @${t.toFixed(1)}`); last = q.cam.pos; } }
+});
+
+test('tablonun içine: tablo ve çekim düzeni denetlenir, çevrilir, sesi vardır', async () => {
+  const s = G.cleanStory(canvasOf(), { dil: 'tr', sure: 45 }), bad = (over, re) => assert.throws(() => G.cleanStory(canvasOf(2, over), { dil: 'tr', sure: 45 }), re);
+  assert.ok(!s.nesneler.kule_x); assert.strictEqual(s.tablolar[0].veren.durus, 'ucan'); bad({ tablolar: [] }, /tam 2 tablo/); bad({ cekimler: canvasOf().cekimler.slice(1) }, /tam 10/); bad({ cekimler: canvasOf().cekimler.map((c, i) => (i ? c : { ...c, tip: 'goz' })) }, /olmalı/); bad({ tablolar: canvasOf().tablolar.map((q) => ({ ...q, yer: 'mars' })) }, /yer/);
+  const en = G.translateStory(s, { baslik: 'T', aciklama: 'x', cekimler: s.cekimler.map(() => ({ metin: 'One gives' })) }, 'en'); assert.deepStrictEqual(en.tablolar, s.tablolar); assert.throws(() => G.translateStory(s, { cekimler: [] }, 'en'), /öğe/);
+  promptHas('tablo', [W.PLACES, W.LIGHTS, W.GIVE, W.TAKE, W.SHOTS, KIT.FACES, KIT.HAIRS, KIT.CLOTHES, PROPS]); speaks(s);
+  assert.strictEqual((await planStory({ konu: 'Ateş', sure: 45, dil: 'tr', gorunum: 'tablo' }, { chat: async () => JSON.stringify({ ...canvasOf(), gorunum: undefined }) })).story.gorunum, 'tablo');
+});
+
+const ESN = globalThis.InkSitcom;
+const skit = (over = {}) => ({ gorunum: 'esnaf', uygunluk: 'tam', baslik: 'Deneme', aciklama: 'x', dukkan: { tur: 'tamirhane', tabela: 'Usta İşi', alt: 'Tamir' }, musteri: human({ ses: 'kadin', yapi: 'ince', kiyafet: 'elbise' }), nesneler: { kule_x: TOWER }, cekimler: Array.from({ length: 12 }, (_, i) => ({ tip: Object.keys(ESN.SHOTS)[i % 9], kisi: ESN.WHO[i % 3], kime: ESN.WHO[(i + 1) % 3], duygu: 'mutlu', jest: 'anlat', nesne: 'kitap', vurgu: ['Usta', 'olmayan'], metin: 'Usta, bu nasıl iş?' })), ...over });
+
+test('esnaf komedisi: her dükkân, çekim, konuşan, duygu ve jest sınırlar içinde geçerli çizim verisi verir', () => {
+  const K = Object.keys, wear = K(KIT.CLOTHES), hair = K(KIT.HAIRS), face = K(KIT.FACES), hats = K(KIT.HATS), S0 = G.cleanStory(skit({ cekimler: skit().cekimler.map((c) => ({ ...c, nesne: 'kule_x' })) }), { dil: 'tr', sure: 45 }); let n = 0;
+  for (const tur of K(ESN.SHOPS)) for (const tip of K(ESN.SHOTS)) for (const kisi of ESN.WHO) { n++; const kime = ESN.WHO.filter((w) => w !== kisi)[n % 2], who = Object.fromEntries(ESN.WHO.map((w, i) => [w, { ...KIT.people(human({ yuz: face[(n + i) % face.length], sac: hair[(n + i * 2) % hair.length], sakal: K(KIT.BEARDS)[(n + i) % 4], baslik: hats[(n + i * 5) % hats.length], kiyafet: wear[(n + i * 4) % wear.length] }), w), yapi: K(ESN.BUILD)[(n + i) % 4], ses: 'erkek' }])), k = G.make({ ...S0, ...who, dukkan: { ...S0.dukkan, tur }, cekimler: [{ tip, kisi, kime, duygu: K(ESN.MOOD)[n % 8], jest: K(ESN.GEST)[n % 6], nesne: n % 2 ? 'kule_x' : 'kitap', vurgu: [], metin: 'x' }] }); for (const t of [0.03, 1.4, 2.9]) stageOk(k.stage(0, { T: t + n, t, D: 3 }), `${tur}/${tip}/${kisi}@${t}`); }
+});
+
+test('esnaf komedisi: plan temizlenir, vurgu metinden seçilir, üç rol ayrı seslenir', async () => {
+  const s = G.cleanStory(skit(), { dil: 'tr', sure: 45 }), bad = (over, re) => assert.throws(() => G.cleanStory(skit(over), { dil: 'tr', sure: 45 }), re), first = (over) => ({ cekimler: skit().cekimler.map((c, i) => (i ? c : { ...c, ...over })) });
+  assert.deepStrictEqual(s.cekimler[0].vurgu, ['usta']); assert.strictEqual(s.usta.yapi, 'tombul'); assert.ok(!s.nesneler.kule_x); bad({ dukkan: { tur: 'uzay', tabela: 'x' } }, /dukkan.tur/); bad(first({ kisi: 'patron' }), /kisi/); bad(first({ tip: 'yakin' }), /ilk çekim/); bad({ cekimler: skit().cekimler.map((c, i) => ({ ...c, tip: i % 2 ? 'omuz' : 'genis', kisi: 'usta' })) }, /iki kişi/);
+  const { castOf } = require('../src/inkVoices'), v = [0, 1, 2].map((i) => castOf({ ...s, ses: 'ahmet' }, i)); assert.strictEqual(new Set(v.map((q) => `${q.voice}/${q.pitch}`)).size, 3); assert.match(v[ESN.WHO.indexOf('musteri')].voice, /Emel/); assert.ok(v.every((q) => q.kaynak === 'edge'));
+  const en = G.translateStory(s, { baslik: 'T', aciklama: 'x', tabela: 'Fix It', alt: 'Repairs', cekimler: s.cekimler.map(() => ({ metin: 'Boss, what is this?', vurgu: ['Boss'] })) }, 'en'); assert.strictEqual(en.dukkan.tabela, 'Fix It'); assert.deepStrictEqual(en.cekimler[0].vurgu, ['boss']); assert.throws(() => G.translateStory(s, { cekimler: [] }, 'en'), /öğe/);
+  promptHas('esnaf', [ESN.SHOPS, ESN.BUILD, ESN.VOICE, ESN.MOOD, ESN.GEST, ESN.SHOTS, KIT.FACES, KIT.HAIRS, KIT.CLOTHES, PROPS]); speaks(s);
+  assert.strictEqual((await planStory({ konu: 'Yapay zekâ', sure: 45, dil: 'tr', gorunum: 'esnaf' }, { chat: async () => JSON.stringify({ ...skit(), gorunum: undefined }) })).story.gorunum, 'esnaf');
+});

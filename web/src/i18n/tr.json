@@ -360,7 +360,10 @@
     "characters": "Mankenler",
     "batches": "Toplu üretim",
     "aksiyon": "Aksiyon Kartı",
-    "ruya": "Oyuncak Rüya"
+    "ruya": "Oyuncak Rüya",
+    "zaman": "Zaman Yolcusu",
+    "tablo": "Tablonun İçinde",
+    "esnaf": "Esnaf Komedisi"
   },
   "stepNav": {
     "topic": "Konu",
@@ -1682,7 +1685,25 @@
       "korsan": "Küvetteki geminin fırtınalı seferi",
       "itfaiye": "İtfaiyeci olmak isteyen çocuk",
       "dedetren": "Dedemin oyuncak treni",
-      "pilot": "İlk uçaklar nasıl havada kaldı?"
+      "pilot": "İlk uçaklar nasıl havada kaldı?",
+      "tarihanlari": "Tarihin gizlice izlenen büyük anları",
+      "kitaptarihi": "Kitabın beş bin yıllık yolculuğu",
+      "ucmak": "İnsan uçmayı nasıl öğrendi?",
+      "istanbultarihi": "İstanbul'un iki bin yılı",
+      "dinozorson": "Dinozorların son günü",
+      "ateskesfi": "Ateşten ampule ışığın tarihi",
+      "atesarmagani": "Ateş insanlığa nasıl geçti?",
+      "bilgininyolu": "Bilgi elden ele nasıl taşındı?",
+      "denizinhediyesi": "Denizin insana verdikleri",
+      "anneeli": "Bir annenin elinden bir çocuğa",
+      "yildiztozu": "Hepimiz yıldız tozuyuz",
+      "muziginruhu": "Müzik neden içimize işler?",
+      "yapayzekatamir": "Yapay zekâ tamire gelirse",
+      "karadeliktamir": "Kara delik ustaya sorulursa",
+      "dolarmanav": "Enflasyonu manav anlatıyor",
+      "uykueczane": "Uykusuzluğa eczanede çare aramak",
+      "tarihkirtasiye": "Kırtasiyede kayıp tarih ödevi",
+      "kedibozuk": "Kedim neden beni dinlemiyor?"
     },
     "creatures": {
       "kraken": "Kraken",
@@ -1778,7 +1799,10 @@
       "kil": "Kil arkadaş",
       "duello": "Anime düello",
       "aksiyon": "Aksiyon kartı",
-      "ruya": "Oyuncak rüya"
+      "ruya": "Oyuncak rüya",
+      "zaman": "Zaman yolcusu",
+      "tablo": "Tablonun içine uçuş",
+      "esnaf": "Esnaf komedisi"
     },
     "lookDesc": {
       "murekkep": "İstediğiniz konuyu yazın; senaryosunu yazalım, konunun nesnelerini tasarlayalım ve minik bir kahramanın anlattığı, mürekkep çizgili dikey bir video hazırlayalım.",
@@ -1786,7 +1810,10 @@
       "kil": "Kilden bir karakterle tek plan sohbet: canlı yüz, iki ses, içten diyalog.",
       "duello": "Konunuz iki rakibe dönüşür, fırtınalı bir ovada destansı bir dövüş başlar; sonunda her şeyin aslında ne olduğu ortaya çıkar.",
       "aksiyon": "Konunuz dev bir canavara dönüşür: üstte anime aksiyon sahnesi, altta sosyal medya kartı gibi büyük başlık ve sarı çağrı satırı.",
-      "ruya": "Bir çocuk masasında oyuncağıyla oynar; her itişte görüntü aynı kadrajla hayal dünyasına geçer ve oyuncak gerçek olur. Yağlı boya dokulu, sinema ışıklı."
+      "ruya": "Bir çocuk masasında oyuncağıyla oynar; her itişte görüntü aynı kadrajla hayal dünyasına geçer ve oyuncak gerçek olur. Yağlı boya dokulu, sinema ışıklı.",
+      "zaman": "Tarihin büyük anlarını kapı aralığından, kaya arkasından gizlice izleyin: elde sallanan kamera, ani yakınlaşma, ekranda ad ve yıl.",
+      "tablo": "Altın ışıklı bir yağlı boya tabloya girin: kamera kesmeden omuzdan kola, parmak ucundan göz bebeğine uçar; gözün içinden yeni bir tablo açılır, video sonsuz döner.",
+      "esnaf": "Her konu bir dükkâna gelir: göbekli usta, sıska çırak ve şaşkın müşteri karşılıklı konuşur; üç ayrı ses, omuz üstü çekimler, sarı vurgulu altyazı, sonda ters köşe."
     },
     "kilShot": {
       "uzak": "Uzaktan yaklaşma",
@@ -1870,6 +1897,38 @@
       "genis": "Uçsuz bucaksız",
       "duman": "Duman",
       "gulumse": "Gülümseme"
+    },
+    "zamanShot": {
+      "calis": "Masa başında",
+      "resim": "Şövale önünde",
+      "konus": "Kalabalığa konuşma",
+      "yuru": "Yürüyüş",
+      "bul": "Buluş",
+      "dus": "Düşen nesne",
+      "kaldir": "Zafer anı",
+      "tartis": "Karşı karşıya",
+      "izle": "Uzağa bakış",
+      "adim": "İlk adım",
+      "kosu": "Kaçış",
+      "sahne": "İnsansız sahne"
+    },
+    "tabloShot": {
+      "genis": "Tablonun tamamı",
+      "omuz": "Omuzdan dönüş",
+      "kol": "Kol boyunca",
+      "yuz": "Yüze varış",
+      "goz": "Göz bebeğine giriş"
+    },
+    "esnafShot": {
+      "genis": "Dükkânın içi",
+      "ikili": "Usta ile çırak",
+      "omuz": "Omuz üstünden",
+      "yakin": "Yüze yakın",
+      "tepki": "Donup kalan yüz",
+      "incele": "İşe eğilme",
+      "getir": "Nesne geliyor",
+      "dis": "Dükkânın önü",
+      "ugurla": "Uğurlama"
     }
   },
   "brand": {

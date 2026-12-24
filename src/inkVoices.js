@@ -28,6 +28,12 @@ function castOf(story, i) {
   if (story.gorunum === 'duello') { const real = ['gercek', 'gercek_yakin', 'son'].includes(c.tip); return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * (real ? 1 : 0.88), pitch: v.perde * (real ? 1.04 : 0.9), emotion: real ? 'neseli' : 'gizem' }; } // fragman sesi; gerçek ortaya çıkınca gündelik
   if (story.gorunum === 'aksiyon') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.96, pitch: v.perde * 0.93, emotion: ['dagilma', 'bitis'].includes(c.tip) ? 'sakin' : ['koridor', 'sirt', 'goz'].includes(c.tip) ? 'gizem' : 'heyecan' }; // gerilimden heyecana
   if (story.gorunum === 'ruya') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.95, pitch: v.perde * (c.yer === 'oda' ? 1.03 : 0.96), emotion: c.yer === 'oda' ? 'neseli' : 'heyecan' }; // çocuk odası neşeli, hayal dünyası heyecanlı
+  if (story.gorunum === 'esnaf') { // üç ses: müşteri seçilen sesle; usta kalın ve ağır, çırak ince ve tez. Karşı cins rolü aynı kaynağın öteki sesi okur
+    const female = v.cins === 'kadin', p = (story[c.kisi].ses === 'kadin') === female ? v : palVoiceOf(dil, story.ses), others = of(dil).filter((q) => q.kaynak === p.kaynak && q.cins === p.cins), who = c.kisi === 'cirak' && others.length > 1 ? others.find((q) => q.id !== p.id) : p, [pitch, rate] = { usta: [0.86, 1.1], cirak: [1.13, 0.94], musteri: [1, 1] }[c.kisi];
+    return { text: c.metin, voice: who.voice, kaynak: who.kaynak, rate: who.hiz * rate, pitch: (who.kaynak === 'edge' ? 1 : who.perde) * pitch, emotion: { mutlu: 'neseli', saskin: 'heyecan', kizgin: 'heyecan' }[c.duygu] || 'merak' };
+  }
+  if (story.gorunum === 'tablo') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.94, pitch: v.perde * 0.95, emotion: 'gizem' }; // sakin, şiirli anlatıcı
+  if (story.gorunum === 'zaman') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.97, pitch: v.perde * 0.97, emotion: c.olay === 'goktasi' || c.tip === 'kosu' ? 'heyecan' : 'gizem' }; // saklanan gözlemci: alçak, meraklı
   if (story.gorunum === 'fener') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.9, pitch: v.perde, emotion: 'sakin' }; // şiirsel, ağır okuma
   if (story.gorunum === 'kil') { // iki ses konuşur: ziyaretçi seçilen sesle, kil karakter aynı kaynağın karşı cins sesiyle
     if (c.konusan !== 'karakter') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.86, pitch: v.perde, emotion: 'sakin' };

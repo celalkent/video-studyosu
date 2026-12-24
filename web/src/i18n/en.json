@@ -360,7 +360,10 @@
     "characters": "Characters",
     "batches": "Batch production",
     "aksiyon": "Action Card",
-    "ruya": "Toy Dream"
+    "ruya": "Toy Dream",
+    "zaman": "Time Traveler",
+    "tablo": "Into the Painting",
+    "esnaf": "Shop Comedy"
   },
   "stepNav": {
     "topic": "Topic",
@@ -1682,7 +1685,25 @@
       "korsan": "A bathtub ship in a storm",
       "itfaiye": "The child who wants to be a firefighter",
       "dedetren": "My grandfather's toy train",
-      "pilot": "How did the first airplanes stay in the air?"
+      "pilot": "How did the first airplanes stay in the air?",
+      "tarihanlari": "Great moments of history, watched in secret",
+      "kitaptarihi": "The five-thousand-year journey of the book",
+      "ucmak": "How did humans learn to fly?",
+      "istanbultarihi": "Two thousand years of Istanbul",
+      "dinozorson": "The last day of the dinosaurs",
+      "ateskesfi": "From fire to light bulb: a history of light",
+      "atesarmagani": "How did fire pass to humankind?",
+      "bilgininyolu": "How knowledge travelled from hand to hand",
+      "denizinhediyesi": "What the sea gave us",
+      "anneeli": "From a mother's hand to a child",
+      "yildiztozu": "We are all stardust",
+      "muziginruhu": "Why does music move us?",
+      "yapayzekatamir": "When AI comes in for repair",
+      "karadeliktamir": "Asking a mechanic about black holes",
+      "dolarmanav": "The greengrocer explains inflation",
+      "uykueczane": "Looking for sleep at the pharmacy",
+      "tarihkirtasiye": "The lost history homework",
+      "kedibozuk": "Why won't my cat listen to me?"
     },
     "creatures": {
       "kraken": "Kraken",
@@ -1778,7 +1799,10 @@
       "kil": "Clay friend",
       "duello": "Anime duel",
       "aksiyon": "Action card",
-      "ruya": "Toy dream"
+      "ruya": "Toy dream",
+      "zaman": "Time traveler",
+      "tablo": "Flight into a painting",
+      "esnaf": "Shop comedy"
     },
     "lookDesc": {
       "murekkep": "Type any topic. We write the script, design the objects it needs and make an ink-lined vertical video told by a tiny hero.",
@@ -1786,7 +1810,10 @@
       "kil": "A one-take talk with a clay character: a living face, two voices, warm dialogue.",
       "duello": "Your topic becomes two rivals and an epic battle on a stormy plain; the ending reveals what it really was.",
       "aksiyon": "Your topic becomes a giant monster: an anime action scene on top, a bold social post title and a yellow call line below.",
-      "ruya": "A child plays with a toy at a desk; every push cuts to the same framing in a dream world where the toy is real. Painterly texture, cinematic light."
+      "ruya": "A child plays with a toy at a desk; every push cuts to the same framing in a dream world where the toy is real. Painterly texture, cinematic light.",
+      "zaman": "Watch the great moments of history in secret, from behind a door or a rock: hand-held camera, sudden zooms, the name and the year on screen.",
+      "tablo": "Enter an oil painting of golden light: the camera flies without a cut from shoulder to arm, from fingertip to pupil; a new painting opens inside the eye, and the video loops forever.",
+      "esnaf": "Any topic walks into a shop: a stout boss, a skinny helper and a puzzled customer talk it over; three voices, over-the-shoulder shots, subtitles with yellow words and a twist at the end."
     },
     "kilShot": {
       "uzak": "Walking up",
@@ -1870,6 +1897,38 @@
       "genis": "Endless world",
       "duman": "Smoke",
       "gulumse": "The smile"
+    },
+    "zamanShot": {
+      "calis": "At the desk",
+      "resim": "At the easel",
+      "konus": "Speech to a crowd",
+      "yuru": "The walk",
+      "bul": "The find",
+      "dus": "Falling object",
+      "kaldir": "Moment of triumph",
+      "tartis": "Face to face",
+      "izle": "Looking far",
+      "adim": "First step",
+      "kosu": "Running away",
+      "sahne": "No people"
+    },
+    "tabloShot": {
+      "genis": "The whole painting",
+      "omuz": "Round the shoulder",
+      "kol": "Along the arm",
+      "yuz": "Reaching the face",
+      "goz": "Into the pupil"
+    },
+    "esnafShot": {
+      "genis": "Inside the shop",
+      "ikili": "Boss and helper",
+      "omuz": "Over the shoulder",
+      "yakin": "Close-up",
+      "tepki": "Frozen face",
+      "incele": "Bent over the job",
+      "getir": "Here comes the thing",
+      "dis": "In front of the shop",
+      "ugurla": "Goodbye"
     }
   },
   "brand": {

@@ -1,0 +1,85 @@
+// "Into the painting" look: one unbroken flight through a golden oil painting. Wide view → round the giver's shoulder → along the arm →
+// past the touching fingers → the other face → the eye, and through the pupil into the next painting; the last pupil opens on the first, so the video loops.
+// story: { gorunum: 'tablo', dil, sure, baslik, aciklama, tablolar: [{ yer, isik, veren: person+durus, alan: person+durus, nesne }], nesneler, cekimler: [{ tip, metin }] } (five shots per painting, always in order)
+(function (root) {
+  const H = root.InkStory.helpers, M3 = root.InkModels, D = root.InkDuel, K = root.InkKit, { cl, mix, ez, es, hash, noise, add, sub, mul, nrm, len, camera } = H, { euler, qrot } = M3, { clean, oneOf } = root.InkLantern.tools, { rgb, shade } = D, { MATS } = K;
+  const PI = Math.PI, NSHOT = 5, MARB = [0.74, 0.7, 0.62], ROCK = [0.34, 0.28, 0.2];
+  const PLACES = { dag: 'kayalık dağ başı ve vadi', bulut: 'bulutların üstü', bahce: 'ağaçlı bahçe', deniz: 'kayalık deniz kıyısı', teras: 'mermer sütunlu teras', col: 'çöl tepeleri', orman: 'orman açıklığı', gok: 'yıldızlı gece tepesi' };
+  const LIGHTS = { altin: 'altın ışık, büyük bulutlar', gunbatimi: 'gün batımı', firtina: 'fırtınalı, dramatik', gece: 'ay ışığı' };
+  const GIVE = { ucan: 'uçarak, pelerini dalgalanarak uzanır', ayakta: 'ayakta elini uzatır', egilen: 'öne eğilip elini uzatır' }, TAKE = { uzanan: 'kayaya yaslanmış, elini kaldırır', ayakta: 'ayakta elini uzatır', oturan: 'oturur, elini uzatır' };
+  const SHOTS = { genis: { d: 'tablonun tamamı: iki kişi birbirine uzanıyor, aralarında nesne parlıyor' }, omuz: { d: 'uzatan kişinin (veren) çevresinden dolanıp omzunun arkasına geçiş' }, kol: { d: 'uzanan kol boyunca parmak uçlarına uçuş' }, yuz: { d: 'parmakların arasından geçip karşıdaki kişinin (alan) yüzüne varış' }, goz: { d: 'göze, göz bebeğine giriş; içinden sıradaki tablo açılır' } };
+  const ORDER = Object.keys(SHOTS), LIMIT = { 30: [5, 5], 45: [10, 10], 60: [15, 15] }, LINE_MAX = 120, MEET = [0, 1.26, 0.2];
+
+  function world(P) {
+    const L = (o) => K.look(P.isik, { ...{ altin: { clouds: 0.72, sun: [0.42, 0.5, 0.76], sunC: [2.0, 1.55, 1.05], ambC: [0.5, 0.46, 0.44], skyHi: [0.12, 0.27, 0.55], gK: 1 }, gunbatimi: { sun: [0.45, 0.38, 0.75], clouds: 0.75, ambC: [0.48, 0.4, 0.44] }, firtina: { sun: [0.42, 0.55, 0.72], sunC: [1.5, 1.35, 1.1], ambC: [0.34, 0.38, 0.44] }, gece: { sun: [0.42, 0.5, 0.74], sunC: [1.3, 1.45, 1.8], ambC: [0.24, 0.29, 0.44], clouds: 0.55 } }[P.isik], ...o });
+    return { dag: () => L({ ground: 7, hillsH: 1.5, gC: [0.5, 0.4, 0.27], gD: [0.24, 0.19, 0.13], fogD: 0.007 }), bulut: () => L({ ground: 0, clouds: 0.95, fogD: 0.004 }), bahce: () => L({ ground: 1, hillsH: 0.9, gC: [0.24, 0.32, 0.08], gD: [0.08, 0.14, 0.04], veg: [2, 6.5, 5.5, 0.5], fogD: 0.007 }), deniz: () => L({ ground: 4, hillsH: 1.0, gC: [0.08, 0.28, 0.3], gD: [0.02, 0.1, 0.14], fogD: 0.007 }), teras: () => L({ ground: 6, gC: MARB, gD: [0.42, 0.24, 0.16], fogD: 0.005 }), col: () => L({ ground: 3, hillsH: 1.3, gC: [0.78, 0.54, 0.3], gD: [0.5, 0.31, 0.16], fogD: 0.007 }), orman: () => L({ ground: 1, hillsH: 0.5, gC: [0.16, 0.24, 0.07], gD: [0.06, 0.1, 0.03], veg: [2, 5.2, 8.5, 0.85], fogD: 0.014 }), gok: () => L({ ground: 7, hillsH: 1.2, gC: [0.4, 0.36, 0.32], gD: [0.18, 0.16, 0.16], stars: 1, clouds: 0.35, fogD: 0.007 }) }[P.yer]();
+  }
+  const HOLD = { // local pose, seat height; the reaching hand is the one on the camera's side
+    ucan: (T) => ({ P: K.pose({ hip: [0, 0.95 + 0.02 * Math.sin(T * 1.1), 0], lean: 0.95, fL: [0.1, 0.78 + 0.03 * Math.sin(T * 1.3), -0.74], fR: [-0.12, 0.6 + 0.03 * Math.sin(T * 1.1 + 1), -0.62], hL: [0.14, 1.28, 0.98], hR: [-0.34, 1.02, 0.12], look: [0, 0.32] }), y: 0.0 }),
+    ayakta: (T) => ({ P: K.pose({ hip: [0, 0.92, 0], lean: 0.12, fL: [0.13, 0, 0.16], fR: [-0.13, 0, -0.16], hL: [0.16, 1.24, 0.62], hR: [-0.27, 0.9, 0.06 + 0.01 * Math.sin(T)] }), y: 0 }),
+    egilen: (T) => ({ P: K.pose({ hip: [0, 0.88, -0.05], lean: 0.55, fL: [0.14, 0, 0.24], fR: [-0.14, 0, -0.26], hL: [0.15, 1.2, 0.82], hR: [-0.24, 0.72, 0.24 + 0.01 * Math.sin(T)], look: [0, 0.2] }), y: 0 }),
+    uzanan: (T) => ({ P: K.pose({ hip: [0, 0.14, 0], lean: -0.42 + 0.01 * Math.sin(T), fL: [0.14, 0.02, 0.8], fR: [-0.14, 0.05, 0.58], hR: [-0.15, 0.72, 0.42], hL: [0.34, 0.16, -0.32], look: [0, -0.05] }), y: 0.52 }),
+    oturan: (T) => ({ P: K.pose({ hip: [0, 0.48, 0], lean: 0.06, fL: [0.14, 0, 0.42], fR: [-0.14, 0, 0.36], hR: [-0.15, 0.9, 0.52], hL: [0.17, 0.58, 0.3 + 0.01 * Math.sin(T)] }), y: 0.34 }),
+  };
+  HOLD.ayakta2 = (T) => { const q = HOLD.ayakta(T).P; return { P: { ...q, hR: [-0.16, 1.24, 0.6], hL: [0.27, 0.9, 0.06] }, y: 0 }; };
+  // Both people are placed so that their fingertips meet at MEET
+  function actor(M, F, T, giver, face) {
+    const h = HOLD[!giver && F.durus === 'ayakta' ? 'ayakta2' : F.durus](T), yaw = giver ? -PI / 2 : PI / 2, side = giver ? 1 : -1, o = { T, yaw, hands: giver ? ['uzat', 'acik'] : ['gevsek', 'uzat'], palm: { [side]: [[0, giver ? -0.08 : 0.02, 1], [side * 0.45, 0.9, 0.1]] }, face, collared: 1 };
+    const kid = F.yuz === 'cocuk', boy = kid ? 0.8 : 1, A = K.human(new M3.Scene(), { ...F, boy }, h.P, { ...o, at: [0, 0, 0] }), w = A.hand[giver ? 'L' : 'R'], tip = [w[0] + (giver ? -0.18 : 0.18) * boy, w[1], w[2]], at = [MEET[0] - tip[0] + (giver ? 0.012 : -0.012), giver && F.durus !== 'ucan' ? 0 : h.y, MEET[2] - tip[2]]; if (F.durus === 'ucan' || !giver) at[1] = Math.max(giver ? -0.2 : 0, MEET[1] - tip[1]);
+    const R = K.human(M, { goz: '#8a5a28', ...F, boy }, h.P, { ...o, at }); return { ...R, at, fwd: qrot(R.headQ, [0, 0, 1]), side: giver ? 'L' : 'R' };
+  }
+  function cape(M, F, g, T) { // the great shell of cloth round the flying one
+    const c = rgb(F.renk2), X = g.at[0], Y = g.at[1] + 0.95; M.add((m) => { m.ball([0.35, 0.05, -0.42], [0.95, 0.72, 0.2], shade(c, 0.8), MATS.CLOTH, 0, euler(0.1, 0, 0.25)); for (let i = 0; i < 9; i++) { const u = i / 8, w = Math.sin(T * 1.7 + i * 0.8) * 0.09, a = [-0.45 + 0.5 * u, 0.62 - 1.05 * u * u, -0.32], b = [0.75 + 0.35 * u, 0.62 - 1.1 * u + w, -0.36 + 0.14 * Math.sin(i * 2)], d = [1.7 + 0.4 * Math.sin(i), 0.75 - 1.15 * u + 2 * w, -0.32 + 0.24 * Math.sin(i * 1.7)]; m.cone(a, b, 0.09, 0.13, shade(c, 0.85 + 0.25 * (i % 2)), MATS.CLOTH, 0.1); m.cone(b, d, 0.13, 0.03, shade(c, 0.85 + 0.25 * (i % 2)), MATS.CLOTH, 0.08); } }, { at: [X, Y, g.at[2]] });
+  }
+  function scenery(M, P, g, r, s, T) {
+    const seat = P.alan.durus === 'ayakta' ? 0 : r.at[1] + (P.alan.durus === 'oturan' ? 0.36 : 0.0), rock = P.yer === 'teras' ? MARB : P.yer === 'gok' ? [0.26, 0.24, 0.25] : ROCK, mt = P.yer === 'teras' ? MATS.MARBLE : MATS.STONE;
+    if (P.yer === 'bulut') { const puff = (x, y, z, R0, a, i) => s.puffs.push([[x, y, z], R0, a, i * 3.7, 0.75, i % 3 ? [1.12, 0.98, 0.84] : [0.95, 0.85, 0.85]]); for (let i = 0; i < 16; i++) puff(r.at[0] - 1.6 + i * 0.3, seat - 0.42 - 0.18 * hash(i), -0.15 + 0.35 * Math.sin(i * 2.2), 0.62, 0.95, i); for (let i = 0; i < 22; i++) puff(-9 + i * 0.86, -1.7 - 0.8 * hash(i * 3), -3 - 5 * hash(i), 2.1, 0.9, i); if (P.veren.durus !== 'ucan') for (let i = 0; i < 9; i++) puff(g.at[0] - 0.7 + i * 0.2, -0.38, 0.3 * Math.sin(i * 2), 0.5, 0.95, i); }
+    else M.add((m) => { if (seat > 0.05) { m.ball([-0.15, seat - 0.62, -0.15], [1.05, 0.62, 0.85], rock, mt, 0.05); m.ball([0.55, seat - 0.75, 0.2], [0.72, 0.6, 0.6], shade(rock, 0.88), mt, 0.12); m.ball([-0.95, seat - 0.45, -0.35], [0.62, 0.8, 0.6], shade(rock, 1.08), mt, 0.12); if (P.alan.durus === 'uzanan') m.ball([-0.62, seat + 0.12, -0.35], [0.4, 0.5, 0.42], rock, mt, 0.15); } }, { at: [r.at[0], 0, r.at[2]] });
+    if (P.yer === 'deniz') M.add((m) => { for (let i = 0; i < 7; i++) m.ball([-2.6 + i * 0.85, -0.32 + 0.1 * hash(i), 0.2 + 0.8 * Math.sin(i * 2)], [0.95, 0.42, 1.0], shade(ROCK, 0.7 + 0.4 * hash(i * 3)), MATS.STONE, 0.12); });
+    if (P.yer === 'teras') for (const x of [-3.0, 3.0, -1.4, 1.5]) M.add((m) => { m.frustum([0, 2.6, 0], 0.32, 0.27, 2.6, false, MARB, MATS.MARBLE); m.box([0, 5.3, 0], [0.46, 0.14, 0.46], MARB, MATS.MARBLE, { round: 0.03 }); m.ring([0, 0.12, 0], 0.36, 0.1, MARB, MATS.MARBLE); }, { at: [x, 0, Math.abs(x) > 2 ? -2.2 : -4.2] });
+    if (P.veren.durus === 'ucan') cape(M, P.veren, g, T);
+  }
+
+  // --- flight -------------------------------------------------------------------------------------------------------------------
+  const lerp = (a, b, u) => a.map((v, i) => mix(v, b[i], u));
+  function spline(keys, t) { // non-uniform Catmull-Rom over [time, vector]
+    let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const [t1, p1] = keys[i], [t2, p2] = keys[i + 1], h = t2 - t1, u = cl((t - t1) / h), [t0, p0] = keys[i - 1] || [t1 - h, p1.map((v, q) => v - 0.35 * (p2[q] - v))], [t3, p3] = keys[i + 2] || [t2 + h, p2], u2 = u * u, u3 = u2 * u;
+    return p1.map((v, q) => { const m1 = ((p2[q] - p0[q]) / (t2 - t0)) * h, m2 = ((p3[q] - v) / (t3 - t1)) * h; return (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * m1 + (3 * u2 - 2 * u3) * p2[q] + (u3 - u2) * m2; });
+  }
+  const timesOf = (shots, n, a, k) => Array.from({ length: NSHOT + 1 }, (_, i) => (shots?.[n * NSHOT + i] ? shots[n * NSHOT + i].from : shots?.length ? shots.at(-1).to : a.T - a.t + (i - (k % NSHOT)) * a.D));
+  function picture(S, n, T, C) { // painting n at time T; C: times of its five shots and the end
+    const P = S.tablolar[n], M = new M3.Scene(), s = { look: world(P), M, T, lights: [], puffs: [], paint: 1, dof: 5, post: { sat: 1.12 } }, near = es(T, C[3] - 0.3, C[4]), g = actor(M, P.veren, T, true, { ...K.FEEL.sakin, low: 0.15 }), r = actor(M, P.alan, T, false, { smile: 0.12, brow: 0.12, low: 0, lid: -0.04 * near, still: T > C[3] ? 1 : 0 });
+    scenery(M, P, g, r, s, T); const eye = r.eyes[1], out = r.fwd, gone = es(T, mix(C[1], C[2], 0.35), C[2]), ob = [0, MEET[1] + 0.36 + 0.03 * Math.sin(T * 1.6) + 1.5 * gone, MEET[2] - 0.35 * gone];
+    K.object(M, S, P.nesne, ob, 0.34, { mid: true, yaw: T * 0.5, T }); if (gone < 1) s.lights.push([add(ob, [0, 0.0, 0.3]), 0.42 * (1 - gone), [1, 0.8, 0.45], -1]); s.lights.push([[-1.6, 2.6, 2.6], (P.isik === 'gece' ? 5.5 : 1.8) * (P.yer === 'orman' ? 2.2 : 1), P.isik === 'gece' ? [0.65, 0.78, 1] : [1, 0.86, 0.66], -1]);
+    if (T > C[2]) s.lights.push([add(add(r.head, mul(out, 1.0)), [0.1, 0.45, 0.55]), (P.yer === 'orman' || P.isik === 'gece' ? 0.95 : 0.55) * es(T, C[2], C[3]) * mix(1, 0.5, near), P.isik === 'gece' ? [0.8, 0.88, 1] : [0.86, 0.93, 1], -1]);
+    // keys: where the lens is and what it looks at
+    const G = g.head, sh = g.hand.L, back = [G[0] + 0.62, G[1] + 0.2, G[2] + 0.3], over = [mix(G[0], sh[0], 0.35), MEET[1] + 0.33, MEET[2] + 0.05], mid = (a, b, u) => mix(C[a], C[b], u), pos = [[C[0], [0.35, 1.7, 6.4]], [C[1], [1.0, 1.75, 3.5]], [mid(1, 2, 0.5), [G[0] + 1.05, G[1] + 0.25, 1.5]], [C[2], back], [mid(2, 3, 0.45), over], [C[3], add([0, 0, 0], [0.12, MEET[1] + 0.2, MEET[2] + 0.02])], [mid(3, 4, 0.6), add(r.head, mul(out, 0.72))], [C[4], add(lerp(r.head, eye, 0.6), mul(out, 0.5))], [C[5], add(eye, mul(out, 0.2))]], aim = [[C[0], [0.38, 2.0, 0]], [C[1], [0.55, 1.6, 0]], [mid(1, 2, 0.5), [G[0] - 0.25, G[1], G[2]]], [C[2], add(r.head, [0, -0.12, 0])], [mid(2, 3, 0.45), add(r.head, [0, -0.1, 0])], [C[3], add(r.head, [0, -0.06, 0])], [mid(3, 4, 0.6), r.head], [C[4], lerp(r.head, eye, 0.75)], [C[5], eye]];
+    let p = spline(pos, T), q = spline(aim, T), e = 0; if (T > C[4]) { const u = cl((T - C[4]) / (C[5] - C[4])), d = 0.5 * Math.pow(0.055 / 0.5, u ** 1.25); e = u; q = lerp(lerp(r.head, eye, 0.75), eye, es(u, 0, 0.45)); p = add(lerp(lerp(r.head, eye, 0.6), eye, es(u, 0, 0.45)), mul(out, d)); }
+    const calm = 1 - es(T, C[4], C[4] + 1), w = (i, f) => noise(T * f + i * 11 + n * 5) * calm * Math.min(1, (T - C[0]) * 0.8); s.cam = camera(add(p, [0.03 * w(1, 0.5), 0.025 * w(2, 0.6), 0]), q, mix(1.02, 1.12, es(T, C[2], C[4])), 0.05 * w(3, 0.35), 0, T);
+    s.focus = e ? Math.max(0.03, len(sub(p, add(eye, mul(out, 0.0))))) : mix(len(sub(p, T < C[2] ? [G[0] * es(T, C[0], C[1]), 1.3, 0.2] : r.head)), len(sub(p, r.head)), es(T, C[2] - 0.5, C[2] + 0.3)); s.dof = mix(4.5, 1.4, e); s.eye = eye; s.pupil = 0.0021; s.act = (x) => { const R = root.InkRealPlayer?.FX; if (R && !e) R.motes(x, T, 22, P.isik === 'gece' ? '190,210,255' : '255,225,160', 0.012, 3); }; return s;
+  }
+  const SNAP = new WeakMap();
+  function stage(S, k, a) {
+    const N = S.tablolar.length, n = Math.floor(k / NSHOT), C = timesOf(a.shots, n, a, k), s = picture(S, n, a.T, C), open = es(a.T, C[5] - 1.25, C[5]); s.post.sat = 1.12;
+    if (open > 0 && a.canvas && a.paintFrame) { // the next painting, seen through the pupil
+      const nx = (n + 1) % N, box = SNAP.get(S) || SNAP.set(S, {}).get(S); if (!box[nx]) { const C2 = nx ? timesOf(a.shots, nx, a, k) : [0, ...timesOf(a.shots, 0, a, k).slice(1)], q = picture(S, nx, nx ? C2[0] : 0, C2), cv = document.createElement('canvas'); a.paintFrame({ ...q, over: null }, q.T); cv.width = a.canvas.width; cv.height = a.canvas.height; cv.getContext('2d').drawImage(a.canvas, 0, 0); const cut = document.createElement('canvas'); cut.width = 1080; cut.height = 1920; box[nx] = { cv, cut }; }
+      const { cv, cut } = box[nx]; s.over = (x) => { const e = s.cam.project(s.eye), r0 = s.pupil * e.k, R = r0 * Math.pow(1500 / r0, open), z = mix(0.42, 1, open ** 0.7), cx = mix(e.x, 540, open), cy = mix(e.y, 960, open), c = cut.getContext('2d'); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, 1080, 1920); c.drawImage(cv, cx - 540 * z, cy - 960 * z, 1080 * z, 1920 * z); if (open < 1) { c.globalCompositeOperation = 'destination-in'; const g = c.createRadialGradient(cx, cy, R * 0.55, cx, cy, R); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1920); } x.globalAlpha = Math.min(1, open * 5); x.drawImage(cut, 0, 0); x.globalAlpha = 1; };
+    }
+    return s;
+  }
+
+  // --- plan ---------------------------------------------------------------------------------------------------------------------
+  function cleanStory(o, { dil = 'tr', sure = 45 } = {}) {
+    const S = { gorunum: 'tablo', dil: dil === 'en' ? 'en' : 'tr', sure, baslik: clean(o.baslik, 90), aciklama: String(o.aciklama || '').slice(0, 700).trim(), nesneler: D.objects(o) }; if (!S.baslik) throw new Error('"baslik" boş'); const n = (LIMIT[sure] || LIMIT[45])[0] / NSHOT, L = Array.isArray(o.tablolar) ? o.tablolar : []; if (L.length !== n) throw new Error(`"tablolar" tam ${n} tablo olmalı, ${L.length} geldi`);
+    const who = (q, w, hold, dflt) => ({ ...K.people(q, w), durus: oneOf(q?.durus, hold, `${w}.durus`, dflt) }); S.tablolar = L.map((q, i) => { q = q || {}; const w = `tablolar[${i}]`; return { yer: oneOf(q.yer, PLACES, `${w}.yer`), isik: oneOf(q.isik, LIGHTS, `${w}.isik`, 'altin'), veren: who(q.veren, `${w}.veren`, GIVE, 'ucan'), alan: who(q.alan, `${w}.alan`, TAKE, 'uzanan'), nesne: D.thing(S, q.nesne, `${w}.nesne`) }; });
+    const list = Array.isArray(o.cekimler) ? o.cekimler : []; if (list.length !== n * NSHOT) throw new Error(`"cekimler" tam ${n * NSHOT} olmalı (tablo başına ${ORDER.join(', ')}), ${list.length} geldi`); list.forEach((c, i) => { const t = String(c?.tip || ORDER[i % NSHOT]).trim().toLowerCase(); if (t !== ORDER[i % NSHOT]) throw new Error(`cekimler[${i}].tip "${ORDER[i % NSHOT]}" olmalı; her tabloda sıra: ${ORDER.join(', ')}`); }); S.cekimler = D.cleanShots(list.map((c, i) => ({ ...c, tip: ORDER[i % NSHOT] })), { SHOTS, LIMIT: LIMIT[sure] || LIMIT[45], LINE_MAX, FIRST: ['genis'], LAST: ['goz'] }); D.dropUnused(S, S.tablolar.map((q) => q.nesne)); return S;
+  }
+  const textsOf = (S) => ({ baslik: S.baslik, aciklama: S.aciklama, cekimler: S.cekimler.map((c) => ({ metin: c.metin })) });
+  const translateStory = (S, o, dil) => cleanStory({ ...S, baslik: o.baslik, aciklama: o.aciklama, cekimler: D.sameShots(S, o) }, { dil, sure: S.sure });
+  const catalogue = () => Object.entries(SHOTS).map(([n, q], i) => `${i + 1}. ${n}: ${q.d}`).join('\n');
+  function make(S) {
+    const N = S.cekimler, CUE = { genis: [[0, 'ruzgar', 0.4]], omuz: [[0.3, 'gecis', 0.4], [0.45, 'ruzgar', 0.5]], kol: [[0.1, 'parilti', 0.3]], yuz: [[0.02, 'ding', 0.4], [0.05, 'davul3', 0.35]], goz: [[0.25, 'kalp', 0.5], [0.72, 'yuksel', 0.6]] };
+    return { id: 'tablo', loop: true, LINES: { [S.dil]: N.map((c) => c.metin) }, TEXT: { [S.dil]: {} }, CUES: N.map((c) => CUE[c.tip]), stage: (k, a) => stage(S, k, a), helpers: H, info: (k) => ({ y: 1530, size: 44, font: '600', family: 'Jost', stroke: 7, caps: true, k }), sound: { style: 'epik', bed: () => 'sakin', major: (k) => ['yuz', 'genis'].includes(N[k].tip), calm: (k) => ['genis', 'omuz', 'goz'].includes(N[k].tip), hush: [], beats: [], seed: D.seedOf(S.baslik), pre: N.map((c, i) => (i % NSHOT ? 0.15 : 0.7)), post: N.map((c) => (c.tip === 'goz' ? 1.7 : c.tip === 'omuz' ? 0.6 : 0.35)) } };
+  }
+  root.InkPaint = { make, cleanStory, textsOf, translateStory, catalogue, PLACES, LIGHTS, GIVE, TAKE, SHOTS, LIMIT, LINE_MAX, NSHOT };
+})(typeof window !== 'undefined' ? window : globalThis);

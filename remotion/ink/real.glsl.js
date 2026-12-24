@@ -108,6 +108,7 @@ Mt surf(vec3 h,vec3 p,inout vec3 n,vec3 rd,float t){
     else if(k==38){m.alb=b*(.75+.4*fbm3(q*12.));m.spec=.45;m.gl=26.;}
     else if(k==8){m.alb=b*(.5+.9*fbm3(p*2.6));n=normalize(n+.5*(vec3(fbm3(p*6.),fbm3(p*6.+4.),fbm3(p*6.+8.))-.5));m.spec=.05;}
     else if(k==9){m.spec=.9;m.gl=90.;m.refl=.10;}
+    else if(k==24){float hy=clamp(p.y/16.,0.,1.),st=fbm(vec2(p.z*1.1+p.x*.6+.25*sin(p.y*.5),p.y*.16-T*.35)),s2=vn(vec2(p.z*5.+p.x*2.,p.y*.35-T*.8)),fo=smoothstep(.80,1.02,hy+.28*(st-.5)+.1*(s2-.5));m.alb=mix(vec3(.015,.10,.14),vec3(.05,.42,.44),hy)*(.55+.9*st)*(.85+.3*s2);m.alb=mix(m.alb,vec3(.86,.93,.95),max(fo,.5*smoothstep(.74,.9,st*.6+s2*.45)));m.emi=mix(vec3(.004,.05,.07),vec3(.05,.34,.36),hy)*(.35+.8*st)*(1.-fo);m.spec=.8;m.gl=60.;m.refl=.10;n=normalize(n+vec3(0.,.35*(s2-.5),.7*(st-.5)));}
     else if(k==19){m.sss=.35;m.spec=.2;}
     else if(k==23){m.alb=brick(vec2(q.x*4.,q.y*11.),b,.05);}
     else if(k==13){float u=abs(q.x)>abs(q.z)?q.z:q.x;m.alb=brick(vec2(u*4.,q.y*11.),b,.05);}
