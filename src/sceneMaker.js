@@ -1,8 +1,8 @@
 // Kendi ürettiğimiz sahneler: resim (iki aday, Claude seçer) → hareket → Claude denetimi. Tarih Tanığı ve Gerçekçi Video ortak kullanır.
 // Biten her parça keep() ile kaydedilir; aynı çağrı yeniden yapılınca yalnız eksikler üretilir.
 //   scenes: [{ resim, hareket } | null] (null atlanır; düzeltilmiş tarif buraya yazılır), prompt(i, 'resim' | 'hareket') → üretime giden metin
-//   st[i]: { resim, klip, sure, bakildi, deneme, uyari, kotu (üç turda da geçemedi), vazgec (onFail ile bırakıldı) }
-//   pick(rows: [{ i, n }], resimler) → [{ i, k, resim }], inspect(sıralar, resimler) → [{ i, ok, neden, hareket }]
+//   st[i]: { resim, klip, sure, bakildi, deneme, uyari, kotu (üç turda da geçemedi), donuk (sağlam ama hareketsiz; filmde yaklaşma eklenir), vazgec (onFail ile bırakıldı) }
+//   pick(rows: [{ i, n }], resimler) → [{ i, k, resim }], inspect(sıralar, resimler) → [{ i, ok, neden, hareket, donuk? }]
 //   onFail(i, hata) → true: sahneden vazgeçilir, ötekiler sürer. Verilmezse hata yukarı çıkar.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const CANDIDATES = 2, ROUNDS = 3, BATCH = 4, rm = (p) => { try { fs.rmSync(p, { recursive: true, force: true }); } catch { /* kullanımda olabilir */ } }, newSeed = () => crypto.randomInt(1, 2 ** 31 - 1);
@@ -34,7 +34,7 @@ async function makeScenes({ scenes: S, st, dir, format: f, G, prompt, pick, insp
       for (let b = 0; b < todo.length; b += BATCH) {
         const ids = todo.slice(b, b + BATCH), images = []; for (const i of ids) { const first = p(`ilk-${i}.jpg`), pano = p(`pano-${i}.jpg`), L = [G.still(p(st[i].resim), first), ...G.clipStills(p(st[i].klip), st[i].sure, p(`kare-${i}`))]; tmp.push(...L, pano); images.push(await G.board(L, pano, { yatay, ...browser })); check(); }
         let R; try { R = await inspect(ids, images); } catch (e) { check(); console.warn(`[${tag}] klip denetimi: ${e.message}`); R = ids.map((i) => ({ i, ok: false, neden: 'Klip denetlenemedi', son: true })); } check();
-        for (const x of R) { const s = st[x.i]; if (x.ok) s.bakildi = true; else if (!x.son && (s.deneme || 0) < ROUNDS - 1) { console.log(`[${tag}] ${x.i + 1}. sahnenin klibi yenileniyor: ${x.neden}`); s.deneme = (s.deneme || 0) + 1; rm(p(s.klip)); delete s.klip; S[x.i].hareket = x.hareket; next.push(x.i); } else { s.bakildi = true; s.uyari = x.neden || 'Hareket sırasında bozulma olabilir'; if (!x.son) s.kotu = true; } }
+        for (const x of R) { const s = st[x.i]; if (x.ok || (x.donuk && s.deneme)) { s.bakildi = true; if (!x.ok) s.donuk = true; } else if (!x.son && (s.deneme || 0) < ROUNDS - 1) { console.log(`[${tag}] ${x.i + 1}. sahnenin klibi yenileniyor: ${x.neden}`); s.deneme = (s.deneme || 0) + 1; rm(p(s.klip)); delete s.klip; S[x.i].hareket = x.hareket; next.push(x.i); } else { s.bakildi = true; s.uyari = x.neden || 'Hareket sırasında bozulma olabilir'; if (!x.son) s.kotu = true; } }
         keep(); stage('kontrol', Math.round(((b + ids.length) / todo.length) * 100));
       }
     } finally { tmp.forEach(rm); } todo = next;

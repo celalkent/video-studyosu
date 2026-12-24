@@ -26,10 +26,11 @@ export function Ruler({ r, D, dil, font }) {
   const f = useCurrentFrame(), { width: W, height: H } = useVideoConfig(), tall = H > W, u = Math.min(W, H) / 1080, full = W * (tall ? 0.8 : 0.5), p = go(f, 8, 44), out = go(f, D - 9, D, 1, 0, Easing.linear), shown = r.metre >= 10 ? Math.round(r.metre * p) : Math.round(r.metre * p * 10) / 10;
   const bar = (o, w, h, op) => <div style={{ width: Math.max(4 * u, full * o * w), height: h * u, background: '#fff', opacity: op, borderRadius: h * u }} />;
   return (
+    <><div style={{ position: 'absolute', inset: 0, opacity: out * go(f, 0, 14), background: `linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.38) ${tall ? 20 : 30}%, transparent ${tall ? 36 : 52}%)` }} />
     <div style={{ position: 'absolute', left: W * 0.1, top: H * (tall ? 0.115 : 0.09), opacity: out, fontFamily: font, color: '#fff', textShadow: '0 2px 20px rgba(0,0,0,.8)', filter: 'drop-shadow(0 2px 6px rgba(0,0,0,.55))' }}>
       <div style={{ fontWeight: 600, fontSize: 92 * u, lineHeight: 1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', opacity: go(f, 6, 16) }}>{metres(p > 0.995 ? r.metre : shown, dil)}</div>
       <div style={{ marginTop: 20 * u }}>{bar(r.oran, p, 12, 1)}</div>
       {[...r.onceki].reverse().map((o) => <div key={o.metre} style={{ display: 'flex', alignItems: 'center', gap: 14 * u, marginTop: 12 * u, opacity: go(f, 20, 40) }}>{bar(o.oran, 1, 5, 0.65)}<span style={{ fontSize: 28 * u, lineHeight: 1, fontWeight: 500, opacity: 0.8 }}>{metres(o.metre, dil)}</span></div>)}
-    </div>
+    </div></>
   );
 }

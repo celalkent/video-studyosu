@@ -11,7 +11,7 @@ const frameOf = (o, z) => ({ scale: z * clamp(o?.yakin || 1, 1, 1.6), ox: clamp(
 // Klip kısaysa ağır çekimle tamamlanır (en az 0.4); kullanıcı daha da yavaşlatabilir
 const rateOf = (sure, saniye, hiz = 1) => Math.min(clamp(hiz || 1, 0.4, 1), clamp((sure - 0.12) / saniye, 0.4, 1));
 const size = (c) => (c?.isaret?.tur === 'olcu' && c.isaret.metre > 0 ? c.isaret.metre : 0);
-// Ölçü çizgisi: uzunluklar filmdeki en büyük ölçüye oranlıdır; daha önce gösterilen ölçüler soluk çizilir
-function ruler(cekimler, i) { const m = size(cekimler[i]); if (!m) return null; const max = Math.max(...cekimler.map(size)), at = (x) => ({ metre: x, oran: x / max }); return { ...at(m), onceki: [...new Set(cekimler.slice(0, i).map(size).filter((x) => x && x !== m))].slice(-4).map(at) }; }
+// Ölçü çizgisi: uzunluklar filmdeki en büyük ölçüye oranlıdır; daha önce gösterilenler soluk, küçükten büyüğe; en küçüğü hep kalır
+function ruler(cekimler, i) { const m = size(cekimler[i]); if (!m) return null; const max = Math.max(...cekimler.map(size)), L = [...new Set(cekimler.slice(0, i).map(size).filter((x) => x && x !== m))].sort((a, b) => a - b), at = (x) => ({ metre: x, oran: x / max }); return { ...at(m), onceki: L.filter((_, k) => !k || k > L.length - 5).map(at) }; }
 const metres = (m, dil) => `${new Intl.NumberFormat(dil === 'en' ? 'en-US' : 'tr-TR', { maximumFractionDigits: 1 }).format(m)} m`;
 module.exports = { editLook, frameOf, rateOf, ruler, metres };
