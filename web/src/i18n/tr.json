@@ -363,7 +363,8 @@
     "ruya": "Oyuncak Rüya",
     "zaman": "Zaman Yolcusu",
     "tablo": "Tablonun İçinde",
-    "esnaf": "Esnaf Komedisi"
+    "esnaf": "Esnaf Komedisi",
+    "dev": "Dev Kahraman"
   },
   "stepNav": {
     "topic": "Konu",
@@ -1703,7 +1704,13 @@
       "dolarmanav": "Enflasyonu manav anlatıyor",
       "uykueczane": "Uykusuzluğa eczanede çare aramak",
       "tarihkirtasiye": "Kırtasiyede kayıp tarih ödevi",
-      "kedibozuk": "Kedim neden beni dinlemiyor?"
+      "kedibozuk": "Kedim neden beni dinlemiyor?",
+      "devbagisiklik": "Bağışıklık sistemi seni nasıl koruyor?",
+      "devozon": "Ozon tabakası olmasaydı?",
+      "devagac": "Bir ağaç şehri nasıl kurtarır?",
+      "devjupiter": "Jüpiter Dünya'nın koruyucusu mu?",
+      "devbaba": "Babalar neyi sessizce taşır?",
+      "devkarinca": "Karınca kendi ağırlığının kaç katını kaldırır?"
     },
     "creatures": {
       "kraken": "Kraken",
@@ -1802,7 +1809,8 @@
       "ruya": "Oyuncak rüya",
       "zaman": "Zaman yolcusu",
       "tablo": "Tablonun içine uçuş",
-      "esnaf": "Esnaf komedisi"
+      "esnaf": "Esnaf komedisi",
+      "dev": "Dev kahraman"
     },
     "lookDesc": {
       "murekkep": "İstediğiniz konuyu yazın; senaryosunu yazalım, konunun nesnelerini tasarlayalım ve minik bir kahramanın anlattığı, mürekkep çizgili dikey bir video hazırlayalım.",
@@ -1813,7 +1821,8 @@
       "ruya": "Bir çocuk masasında oyuncağıyla oynar; her itişte görüntü aynı kadrajla hayal dünyasına geçer ve oyuncak gerçek olur. Yağlı boya dokulu, sinema ışıklı.",
       "zaman": "Tarihin büyük anlarını kapı aralığından, kaya arkasından gizlice izleyin: elde sallanan kamera, ani yakınlaşma, ekranda ad ve yıl.",
       "tablo": "Altın ışıklı bir yağlı boya tabloya girin: kamera kesmeden omuzdan kola, parmak ucundan göz bebeğine uçar; gözün içinden yeni bir tablo açılır, video sonsuz döner.",
-      "esnaf": "Her konu bir dükkâna gelir: göbekli usta, sıska çırak ve şaşkın müşteri karşılıklı konuşur; üç ayrı ses, omuz üstü çekimler, sarı vurgulu altyazı, sonda ters köşe."
+      "esnaf": "Her konu bir dükkâna gelir: göbekli usta, sıska çırak ve şaşkın müşteri karşılıklı konuşur; üç ayrı ses, omuz üstü çekimler, sarı vurgulu altyazı, sonda ters köşe.",
+      "dev": "Kalabalıktan telefonla çekilmiş gibi: dev bir kahraman gökten kopan tehlikeyi elleriyle yakalar, minikler kurtulur, herkes alkışlar. Dev, tehlike ve minikler konunuzun simgesi olur."
     },
     "kilShot": {
       "uzak": "Uzaktan yaklaşma",
@@ -1929,6 +1938,20 @@
       "getir": "Nesne geliyor",
       "dis": "Dükkânın önü",
       "ugurla": "Uğurlama"
+    },
+    "devShot": {
+      "yuruyus": "Caddede yürüyüş",
+      "minik": "Minikler",
+      "bakis": "Yukarı bakış",
+      "kamci": "Ani yukarı savrulma",
+      "dusus": "Tehlike düşüyor",
+      "kosu": "Koşu",
+      "yakala": "Yakalama",
+      "tasi": "Başının üstünde",
+      "yuz": "Zorlanan yüz",
+      "alkis": "Alkış",
+      "indir": "Diz çöküş",
+      "veda": "Veda"
     }
   },
   "brand": {

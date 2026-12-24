@@ -363,7 +363,8 @@
     "ruya": "Toy Dream",
     "zaman": "Time Traveler",
     "tablo": "Into the Painting",
-    "esnaf": "Shop Comedy"
+    "esnaf": "Shop Comedy",
+    "dev": "Giant Hero"
   },
   "stepNav": {
     "topic": "Topic",
@@ -1703,7 +1704,13 @@
       "dolarmanav": "The greengrocer explains inflation",
       "uykueczane": "Looking for sleep at the pharmacy",
       "tarihkirtasiye": "The lost history homework",
-      "kedibozuk": "Why won't my cat listen to me?"
+      "kedibozuk": "Why won't my cat listen to me?",
+      "devbagisiklik": "How does your immune system protect you?",
+      "devozon": "What if there were no ozone layer?",
+      "devagac": "How does a tree save a city?",
+      "devjupiter": "Is Jupiter Earth's bodyguard?",
+      "devbaba": "What do fathers silently carry?",
+      "devkarinca": "How many times its own weight can an ant lift?"
     },
     "creatures": {
       "kraken": "Kraken",
@@ -1802,7 +1809,8 @@
       "ruya": "Toy dream",
       "zaman": "Time traveler",
       "tablo": "Flight into a painting",
-      "esnaf": "Shop comedy"
+      "esnaf": "Shop comedy",
+      "dev": "Giant hero"
     },
     "lookDesc": {
       "murekkep": "Type any topic. We write the script, design the objects it needs and make an ink-lined vertical video told by a tiny hero.",
@@ -1813,7 +1821,8 @@
       "ruya": "A child plays with a toy at a desk; every push cuts to the same framing in a dream world where the toy is real. Painterly texture, cinematic light.",
       "zaman": "Watch the great moments of history in secret, from behind a door or a rock: hand-held camera, sudden zooms, the name and the year on screen.",
       "tablo": "Enter an oil painting of golden light: the camera flies without a cut from shoulder to arm, from fingertip to pupil; a new painting opens inside the eye, and the video loops forever.",
-      "esnaf": "Any topic walks into a shop: a stout boss, a skinny helper and a puzzled customer talk it over; three voices, over-the-shoulder shots, subtitles with yellow words and a twist at the end."
+      "esnaf": "Any topic walks into a shop: a stout boss, a skinny helper and a puzzled customer talk it over; three voices, over-the-shoulder shots, subtitles with yellow words and a twist at the end.",
+      "dev": "As if filmed by phone from the crowd: a giant hero catches the danger falling from the sky, the little ones are safe, everybody claps. The giant, the danger and the little ones stand for your topic."
     },
     "kilShot": {
       "uzak": "Walking up",
@@ -1929,6 +1938,20 @@
       "getir": "Here comes the thing",
       "dis": "In front of the shop",
       "ugurla": "Goodbye"
+    },
+    "devShot": {
+      "yuruyus": "Walking the street",
+      "minik": "The little ones",
+      "bakis": "Looking up",
+      "kamci": "Whip pan up",
+      "dusus": "The danger falls",
+      "kosu": "The run",
+      "yakala": "The catch",
+      "tasi": "Held overhead",
+      "yuz": "Straining face",
+      "alkis": "Applause",
+      "indir": "Kneeling",
+      "veda": "Farewell"
     }
   },
   "brand": {

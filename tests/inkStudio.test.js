@@ -358,3 +358,20 @@ test('esnaf komedisi: plan temizlenir, vurgu metinden seçilir, üç rol ayrı s
   promptHas('esnaf', [ESN.SHOPS, ESN.BUILD, ESN.VOICE, ESN.MOOD, ESN.GEST, ESN.SHOTS, KIT.FACES, KIT.HAIRS, KIT.CLOTHES, PROPS]); speaks(s);
   assert.strictEqual((await planStory({ konu: 'Yapay zekâ', sure: 45, dil: 'tr', gorunum: 'esnaf' }, { chat: async () => JSON.stringify({ ...skit(), gorunum: undefined }) })).story.gorunum, 'esnaf');
 });
+
+const GI = globalThis.InkGiant, BEATS = ['yuruyus', 'minik', 'bakis', 'kamci', 'dusus', 'yakala', 'tasi', 'alkis', 'indir'];
+const rescue = (over = {}) => ({ gorunum: 'dev', uygunluk: 'tam', baslik: 'Deneme', aciklama: 'x', yer: 'cadde', hava: 'yagmur', kahraman: {}, tehlike: 'depo', sizinti: 'su', minik: 'kedi', adet: 2, nesneler: { kule_x: TOWER }, cekimler: BEATS.map((tip) => ({ tip, metin: 'Yukarı bak, depo kopuyor' })), ...over });
+
+test('dev kahraman: her yer, hava, sızıntı, minik ve çekim sınırlar içinde geçerli çizim verisi verir', () => {
+  const K = Object.keys, wear = K(KIT.CLOTHES), hair = K(KIT.HAIRS), hats = K(KIT.HATS), tiny = [...K(GI.TINY), 'kule_x', 'kitap'], S0 = G.cleanStory(rescue({ minik: 'kule_x' }), { dil: 'tr', sure: 45 }); let n = 0;
+  for (const yer of K(GI.PLACES)) for (const hava of K(GI.SKIES)) for (const tip of K(GI.SHOTS)) { n++; const m = n + Math.floor(n / 12), s = { ...S0, yer, hava, kahraman: KIT.people(human({ yuz: 'guclu', sac: hair[n % hair.length], baslik: hats[n % hats.length], kiyafet: wear[n % wear.length] }), 'k'), sizinti: K(GI.SPILL)[m % 6], tehlike: ['depo', 'kule_x', 'dunya'][m % 3], minik: tiny[m % tiny.length], adet: 1 + (m % 3), cekimler: [{ tip, metin: 'x' }] }, k = G.make(s); for (const t of [0.02, 1.2, 2.2, 3.9]) stageOk(k.stage(0, { T: t + n, t, D: 4 }), `${yer}/${hava}/${tip}@${t}`); }
+});
+
+test('dev kahraman: olay sırası denetlenir, plan çevrilir, sesi vardır', async () => {
+  const s = G.cleanStory(rescue(), { dil: 'tr', sure: 45 }), bad = (over, re) => assert.throws(() => G.cleanStory(rescue(over), { dil: 'tr', sure: 45 }), re), order = (L) => ({ cekimler: L.map((tip) => ({ tip, metin: 'Bak şuna' })) });
+  assert.strictEqual(s.kahraman.kiyafet, 'atlet'); assert.ok(!s.nesneler.kule_x); assert.strictEqual(s.tehlike, 'depo');
+  bad(order(['yuruyus', 'minik', 'yakala', 'kamci', 'dusus', 'tasi', 'yuz', 'alkis']), /burada olamaz/); bad(order(['yuruyus', 'minik', 'bakis', 'kamci', 'dusus', 'tasi', 'yuz', 'alkis']), /yakala/); bad(order(['yuruyus', 'minik', 'bakis', 'kosu', 'yakala', 'tasi', 'yuz', 'alkis']), /kamci/); bad({ minik: 'yok' }, /minik/); bad({ minik: 'ejder_x' }, /minik/); bad({ yer: 'mars' }, /yer/);
+  const en = G.translateStory(s, { baslik: 'T', aciklama: 'x', cekimler: s.cekimler.map(() => ({ metin: 'Look up' })) }, 'en'); assert.deepStrictEqual(en.kahraman, s.kahraman); assert.strictEqual(en.minik, 'kedi'); assert.throws(() => G.translateStory(s, { cekimler: [] }, 'en'), /öğe/);
+  promptHas('dev', [GI.PLACES, GI.SKIES, GI.SPILL, GI.TINY, GI.SHOTS, KIT.FACES, KIT.HAIRS, KIT.CLOTHES, PROPS]); speaks(s);
+  assert.strictEqual((await planStory({ konu: 'Ozon', sure: 45, dil: 'tr', gorunum: 'dev' }, { chat: async () => JSON.stringify({ ...rescue(), gorunum: undefined }) })).story.gorunum, 'dev');
+});

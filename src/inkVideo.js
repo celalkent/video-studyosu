@@ -5,9 +5,9 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
-for (const f of ['kraken', 'models', 'scenes', 'guide', 'lantern', 'clay', 'duel', 'action', 'kit', 'dream', 'time', 'paint', 'sitcom']) require(`../remotion/ink/${f}`);
-const LOOKS = ['murekkep', 'fener', 'kil', 'duello', 'aksiyon', 'ruya', 'zaman', 'tablo', 'esnaf']; // fener: ışıklı kafalı kuklalarla şiirsel gece anlatısı (lantern.js); kil: kil karakterle tek plan sohbet (clay.js); duello: iki rakibin anime dövüşü (duel.js); aksiyon: konunun canavarıyla anime aksiyonu, altında başlık kartı (action.js); ruya: masadaki oyuncağın hayal dünyasında gerçek olması (dream.js); zaman: gizli gözlemcinin tarih anları (time.js); tablo: yağlı boyanın içine kesintisiz uçuş (paint.js); esnaf: dükkânda geçen skeç (sitcom.js)
-const G = globalThis.InkGuide, F = globalThis.InkLantern, K = globalThis.InkClay, D = globalThis.InkDuel, A = globalThis.InkAction, R = globalThis.InkDream, Z = globalThis.InkTime, T = globalThis.InkPaint, E = globalThis.InkSitcom, KIT = globalThis.InkKit, { CREATURES, PROPS } = globalThis.InkModels, { PART_MAX } = globalThis.InkScenes;
+for (const f of ['kraken', 'models', 'scenes', 'guide', 'lantern', 'clay', 'duel', 'action', 'kit', 'dream', 'time', 'paint', 'sitcom', 'giant']) require(`../remotion/ink/${f}`);
+const LOOKS = ['murekkep', 'fener', 'kil', 'duello', 'aksiyon', 'ruya', 'zaman', 'tablo', 'esnaf', 'dev']; // fener: ışıklı kafalı kuklalarla şiirsel gece anlatısı (lantern.js); kil: kil karakterle tek plan sohbet (clay.js); duello: iki rakibin anime dövüşü (duel.js); aksiyon: konunun canavarıyla anime aksiyonu, altında başlık kartı (action.js); ruya: masadaki oyuncağın hayal dünyasında gerçek olması (dream.js); zaman: gizli gözlemcinin tarih anları (time.js); tablo: yağlı boyanın içine kesintisiz uçuş (paint.js); esnaf: dükkânda geçen skeç (sitcom.js); dev: telefonla çekilmiş dev kahraman (giant.js)
+const G = globalThis.InkGuide, F = globalThis.InkLantern, K = globalThis.InkClay, D = globalThis.InkDuel, A = globalThis.InkAction, R = globalThis.InkDream, Z = globalThis.InkTime, T = globalThis.InkPaint, E = globalThis.InkSitcom, B = globalThis.InkGiant, KIT = globalThis.InkKit, { CREATURES, PROPS } = globalThis.InkModels, { PART_MAX } = globalThis.InkScenes;
 const { VOICES, voiceOf, sameSource, castOf } = require('./inkVoices');
 const { getProvider, isCached } = require('./audio');
 const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script');
@@ -50,7 +50,7 @@ const PLAIN = {
 // Kendi nesnesini tasarlarken Claude'un örnek alacağı iki model
 const DESIGNS = '{"roket":{"ad":"roket","parcalar":[{"b":"silindir","yer":[0,1.6,0],"olcu":[0.7,2],"renk":"#f2efe6","doku":"parlak","ad":"govde"},{"b":"koni","yer":[0,2.95,0],"olcu":[0.7,0.7,0],"renk":"#d8402c","doku":"parlak","ad":"burun"},{"b":"kure","yer":[0,1.9,0.33],"olcu":[0.32,0.32,0.12],"renk":"#8fd0ea","doku":"parlak","ad":"pencere"},{"b":"ucgen","kose":[[0.3,1.2,0],[0.8,0.4,0],[0.3,0.6,0]],"olcu":[0.08],"renk":"#d8402c","ayna":true,"ad":"kanat"},{"b":"koni","yer":[0,0.45,0],"olcu":[0.6,0.3,0.35],"renk":"#55606e","doku":"metal"},{"b":"cubuk","yer":[0,0.25,0],"uc":[0,-0.3,0],"olcu":[0.36,0.06],"renk":"#ff9a2e","doku":"isik","ad":"alev"}]},"kahve_fincani":{"ad":"kahve fincanı","parcalar":[{"b":"silindir","yer":[0,0.04,0],"olcu":[1.3,0.06],"renk":"#f5efe2","doku":"parlak"},{"b":"koni","yer":[0,0.4,0],"olcu":[0.55,0.62,0.85],"renk":"#c8412c","doku":"parlak","ad":"fincan"},{"b":"silindir","yer":[0,0.71,0],"olcu":[0.76,0.03],"renk":"#4a2614","doku":"parlak","ad":"kahve"},{"b":"halka","yer":[0.5,0.42,0],"olcu":[0.34,0.08],"don":[90,0,0],"renk":"#c8412c","doku":"parlak","ad":"kulp"}]}}';
 // Fener kuklalar ağır okunur: aynı süreye daha az sözcük sığar
-const PACE = { fener: 0.86, kil: 0.68, duello: 0.6, aksiyon: 0.68, ruya: 0.66, zaman: 0.86, tablo: 0.62, esnaf: 0.98 }; // ağır okunan görünümlerde daha az söz
+const PACE = { fener: 0.86, kil: 0.68, duello: 0.6, aksiyon: 0.68, ruya: 0.66, zaman: 0.86, tablo: 0.62, esnaf: 0.98, dev: 0.66 }; // ağır okunan görünümlerde daha az söz
 const wordsOf = (dil, sure, gorunum) => WORDS[dil][sure].split('-').map((n) => Math.round(n * (PACE[gorunum] || 1))).join('-');
 const POEM = {
   tr: 'Herkes uyurken kim uyanık? Saat gecenin dördü. Bir ustanın elinde minicik bir saat. Durmasın diye nefesini tutuyor. Aynı dakikada, bir makinist son istasyonu geçiyor. Birbirlerini hiç görmediler. Ama ikisi de sabahı taşıyor. Sonra güneş doğuyor. Saat çalışıyor, tren zamanında. Kimse fark etmiyor.',
@@ -459,7 +459,49 @@ ${sure} saniye: ${mn}-${mx} çekim, toplam ${wordsOf(dil, sure, 'esnaf')} kelime
 {"uygunluk":"tam|yok","not":"yok ise kısa Türkçe açıklama","baslik":"YouTube başlığı (en fazla 80 harf)","aciklama":"2 cümle ve 3-5 etiket (#)","dukkan":{},"usta":{},"cirak":{},"musteri":{},"nesneler":{},"cekimler":[...]}`;
   return [{ role: 'system', content: system }, { role: 'user', content: `Konu: ${konu}` }];
 }
-const PLANS = { ruya: dreamMessages, zaman: timeMessages, tablo: paintMessages, esnaf: sitcomMessages };
+const WITNESS = { // dev kahraman görünümünün ton örneği
+  tr: 'Bu dev her gece yanından geçiyor, sen onu hiç görmüyorsun. Şu üç yavru yolun ortasında kalmış. Yukarı bak, su deposu kopuyor! Tam üstlerine geliyor. Ve onu elleriyle yakaladı. İçindeki tonlarca su boşalıyor, yavrulara bir damla değmiyor. Vücudundaki savunma her gün tam olarak bunu yapıyor.',
+  en: 'This giant walks past you every night, and you never notice. Three little ones are stuck in the road. Look up, the water tank is breaking loose! It is falling right on them. And he catches it with his bare hands. Tons of water pour out, and not one drop touches them. Your immune system does exactly this, every day.',
+};
+function giantMessages({ konu, sure, dil }) {
+  const [mn, mx] = B.LIMIT[sure];
+  const system = `Bir görgü tanığının telefonuyla çekilmiş gibi duran "dev kahraman" videolarının senaristi ve yönetmenisin. Kalabalık bir yerde dev bir kahraman yürür; tepeden kocaman bir tehlike kopar; dev onu elleriyle havada yakalar, içindeki boşalır, ayaklarının dibindeki minikler kurtulur, kalabalık alkışlar. Kullanıcının yazdığı HER konu bu olayla anlatılır: devin kim olduğu, düşen tehlikenin ne olduğu ve korunan miniklerin kim olduğu konunun simgesidir. Bağışıklık anlatılıyorsa dev savunma hücresi, tehlike virüs, minikler sağlıklı hücrelerdir; ozon anlatılıyorsa dev ozon tabakası, tehlike zararlı ışınlardır. Konuyu değiştirme.
+
+ANLATIM
+1. Anlatıcı kalabalıktaki görgü tanığıdır: şaşkın, kısa, canlı cümleler. İlk cümle hemen merak uyandırır; selam, tanıtım yok.
+2. Her çekimde bir ya da iki kısa cümle (6-14 kelime). Cümle o çekimde GÖRÜNENİ söylesin ve konunun gerçeğine bağlasın.
+3. Simge en geç yakalama çekiminden sonra açıkça söylensin: bu dev aslında kim, düşen şey aslında ne. En az üç doğru, somut bilgi ver; sayı kullanıyorsan emin ol.
+4. Son söz izleyiciye dokunsun: onun hayatındaki karşılığı.
+5. Sayıları yazıyla yaz; emoji, tırnak, uzun tire, marka adı, gerçek kişi adı yok. Olay kurmacadır: gerçek bir haber, gerçek bir kaza ya da gerçek bir yerdeki olay gibi sunma. Kimse yaralanmaz, kan yok; hiçbir insan topluluğunu tehlike olarak gösterme.
+Ton örneği (konusunu ve cümlelerini kullanma): ${WITNESS[dil]}
+
+SAHNE (video boyunca aynı kalır)
+- "yer": ${F.list(B.PLACES)}
+- "hava": ${F.list(B.SKIES)}
+- "kahraman": dev; ${PEOPLE_RULES()}
+  kiyafet "atlet" devin kaslarını en iyi gösterir (renk = atlet, renk2 = pantolon). Konuya uyan başka giysi de olur.
+- "tehlike": gökten düşen dev nesne. "depo" (çatıdan kopan ahşap su deposu), hazır bir nesne ya da "nesneler" içinde SENİN tasarladığın, konuyu ilk bakışta anlatan nesne. Toplu, dolgun biçimli olsun; elle tutulacak.
+- "sizinti" (yakalayınca içinden çıkan): ${F.list(B.SPILL)}
+- "minik": korunanlar. ${F.list(B.TINY)}; ya da hazır/tasarlanmış nesne (hücre, fidan, dünya, kitap). "adet": 1-3
+- hazır nesneler: ${Object.entries(PROPS).map(([k, p]) => `${k} (${p[0]})`).join(', ')}
+- "nesneler": en fazla 5; her biri en fazla 14 parça. Kimlik: küçük İngilizce harf ve alt çizgi.
+${OBJECT_RULES()}
+
+ÇEKİM TİPLERİ
+${B.catalogue()}
+
+KURGU
+- Sıra: önce "önce" çekimleri (yuruyus, minik ya da bakis ile başla; kamci ve hemen ardından dusus gelsin), sonra tam bir "yakala", sonra "sonra" çekimleri. Aynı tip art arda gelmesin.
+- Son çekim indir, veda ya da alkis olsun.
+- ${LANG_NAME[dil]} yaz: "metin", "baslik", "aciklama". Seçenek adları ve kimlikler aynen kalır.
+
+Yalnız şu durumda uygunluk "yok" yaz: konu gerçek insanlara zarar verecek bir tarif, nefret, cinsel içerik, gerçek bir felaketi uydurma görüntüyle gösterme ya da belirli bir kişiyi aşağılama istiyorsa.
+
+${sure} saniye: ${mn}-${mx} çekim, toplam ${wordsOf(dil, sure, 'dev')} kelime, her metin en fazla ${B.LINE_MAX} harf. YALNIZCA şu JSON'u döndür:
+{"uygunluk":"tam|yok","not":"yok ise kısa Türkçe açıklama","baslik":"YouTube başlığı (en fazla 80 harf)","aciklama":"2 cümle ve 3-5 etiket (#)","yer":"...","hava":"...","kahraman":{},"tehlike":"...","sizinti":"...","minik":"...","adet":2,"nesneler":{},"cekimler":[{"tip":"...","metin":"..."}]}`;
+  return [{ role: 'system', content: system }, { role: 'user', content: `Konu: ${konu}` }];
+}
+const PLANS = { ruya: dreamMessages, zaman: timeMessages, tablo: paintMessages, esnaf: sitcomMessages, dev: giantMessages };
 function planMessages({ konu, sure, dil, gorunum }) {
   if (PLANS[gorunum]) return PLANS[gorunum]({ konu, sure, dil });
   if (gorunum === 'aksiyon') return actionMessages({ konu, sure, dil });
@@ -537,14 +579,14 @@ async function planStory(req, { chat, onChild } = {}) {
   return r;
 }
 
-const TONE = { ruya: ' bu bir çocuğun oyununu anlatan sıcak bir kısa filmdir; cümleler küçük ve neşeli kalsın;', zaman: ' anlatıcı tarihî anları gizlice izleyen bir zaman yolcusudur, fısıldar gibi konuşur; her çekimin metni iki ya da üç kısa cümle olabilir; "etiket" ve "tarih" ekrana yazılır, onları da çevir (en fazla 26 harf, tarihte rakam kalsın, ör. MÖ 44 / 44 BC);', tablo: ' anlatıcı bir tablonun içinde uçar; cümleler kısa, sakin ve şiirli kalsın;', esnaf: ' bu bir dükkânda geçen üç kişilik komedi skecidir; kelime kelime değil, espri hedef dilde de komik olacak biçimde uyarla; "tabela" (en fazla 24 harf) ile "alt" (en fazla 30 harf) dükkân tabelasıdır, onları da çevir; "vurgu" yeni metinde aynen geçen 1-3 kelimedir;' };
+const TONE = { ruya: ' bu bir çocuğun oyununu anlatan sıcak bir kısa filmdir; cümleler küçük ve neşeli kalsın;', zaman: ' anlatıcı tarihî anları gizlice izleyen bir zaman yolcusudur, fısıldar gibi konuşur; her çekimin metni iki ya da üç kısa cümle olabilir; "etiket" ve "tarih" ekrana yazılır, onları da çevir (en fazla 26 harf, tarihte rakam kalsın, ör. MÖ 44 / 44 BC);', tablo: ' anlatıcı bir tablonun içinde uçar; cümleler kısa, sakin ve şiirli kalsın;', esnaf: ' bu bir dükkânda geçen üç kişilik komedi skecidir; kelime kelime değil, espri hedef dilde de komik olacak biçimde uyarla; "tabela" (en fazla 24 harf) ile "alt" (en fazla 30 harf) dükkân tabelasıdır, onları da çevir; "vurgu" yeni metinde aynen geçen 1-3 kelimedir;', dev: ' anlatıcı olayı telefonuyla çeken şaşkın bir görgü tanığıdır; kısa ve canlı konuşur;' };
 function translateMessages(story, dil) {
   const system = `Kısa videoların anlatımını ${LANG_NAME[story.dil]} dilinden ${LANG_NAME[dil]} diline uyarlarsın. Kelime kelime çevirme: o dilde bir anlatıcının söyleyeceği kadar doğal ve kısa yaz, özgün tonunu (mizah ya da ciddiyet) koru;${story.gorunum === 'kil' ? ' bu iki kişinin konuşmasıdır, "konusan" alanı kimin söylediğini gösterir ve değişmez, adını metne yazma;' : story.gorunum === 'duello' ? ' bu bir anime dövüş fragmanıdır: ağır, kısa, kesin; "adlar" iki rakibin ekrana yazılan adıdır, onları da çevir (en fazla 22 harf);' : story.gorunum === 'aksiyon' ? ' bu gerilimli ve komik bir anime aksiyon sahnesidir; "kart" videonun altındaki başlıktır (baslik en fazla 110, cagri en fazla 30 harf), "canavar_adi" ekrana yazılır (en fazla 30 harf), onları da çevir;' : TONE[story.gorunum] || ''} anlam, nesneler ve bilgiler aynen kalsın.
-- metin: her çekimde tek kısa cümle ya da iki çok kısa cümle, en fazla ${{ kil: K, duello: D, aksiyon: A, ruya: R, zaman: Z, tablo: T, esnaf: E }[story.gorunum]?.LINE_MAX || G.LINE_MAX} harf. Bütün çekimlerin toplamı ${wordsOf(dil, story.sure, story.gorunum)} kelime olsun. Çekim sayısı ve sırası aynı kalsın. Tamamı büyük harfle yazılmış bağırma cümlesi yine büyük harfle ve en fazla 4 kelime olsun.
+- metin: her çekimde tek kısa cümle ya da iki çok kısa cümle, en fazla ${{ kil: K, duello: D, aksiyon: A, ruya: R, zaman: Z, tablo: T, esnaf: E, dev: B }[story.gorunum]?.LINE_MAX || G.LINE_MAX} harf. Bütün çekimlerin toplamı ${wordsOf(dil, story.sure, story.gorunum)} kelime olsun. Çekim sayısı ve sırası aynı kalsın. Tamamı büyük harfle yazılmış bağırma cümlesi yine büyük harfle ve en fazla 4 kelime olsun.
 - Ekran yazıları (varsa): kiyas_yazi en fazla 16, olcu en fazla 12, sayi en fazla 9, birim en fazla 6, yazilar dizisindeki her yazı en fazla 18 harf. yazilar aynı sayıda ve sırada kalsın.
 - Sayıları yazıyla yaz; emoji, tırnak, uzun tire kullanma (T-rex gibi adlardaki kısa çizgi kalır).
 - Video başlığı en fazla 80 harf; açıklama ve # etiketleri de uyarlansın.
-Ton örneği: ${(story.gorunum === 'fener' ? POEM[dil] : story.gorunum === 'kil' ? TALK[dil] : story.gorunum === 'duello' ? TRAILER[dil] : story.gorunum === 'aksiyon' ? CHASE[dil] : story.gorunum === 'ruya' ? PLAY[dil] : story.gorunum === 'zaman' ? PEEK[dil] : story.gorunum === 'tablo' ? VERSE[dil] : story.gorunum === 'esnaf' ? SKIT[dil] : story.yaratik ? SAMPLE[dil].slice(0, 6).join(' ') : PLAIN[dil])}
+Ton örneği: ${(story.gorunum === 'fener' ? POEM[dil] : story.gorunum === 'kil' ? TALK[dil] : story.gorunum === 'duello' ? TRAILER[dil] : story.gorunum === 'aksiyon' ? CHASE[dil] : story.gorunum === 'ruya' ? PLAY[dil] : story.gorunum === 'zaman' ? PEEK[dil] : story.gorunum === 'tablo' ? VERSE[dil] : story.gorunum === 'esnaf' ? SKIT[dil] : story.gorunum === 'dev' ? WITNESS[dil] : story.yaratik ? SAMPLE[dil].slice(0, 6).join(' ') : PLAIN[dil])}
 YALNIZCA aynı yapıda JSON döndür.`;
   return [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(G.textsOf(story)) }];
 }

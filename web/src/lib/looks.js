@@ -1,6 +1,6 @@
 // Video tarzları: her tarzın panelde kendi sekmesi vardır; hepsi aynı üretim hattını kullanır (src/inkVideo.js, InkPage.jsx).
 // page: adres ve menü adı (nav.<page>), look: plandaki "gorunum", shots: çekim adlarının çeviri kümesi, ideas: örnek konular ve kart resimleri (public/ink/<ad>.jpg)
-import { Feather, Lamp, MessageCircleHeart, Swords, Zap, Rocket, Hourglass, Palette, Wrench } from 'lucide-react';
+import { Feather, Lamp, MessageCircleHeart, Swords, Zap, Rocket, Hourglass, Palette, Wrench, Dumbbell } from 'lucide-react';
 
 export const LOOKS = [
   { page: 'ink', look: 'murekkep', icon: Feather, shots: 'shot', ideas: ['karadelik', 'kahve', 'fetih', 'trex', 'ejderha', 'yeti'] },
@@ -12,5 +12,6 @@ export const LOOKS = [
   { page: 'zaman', look: 'zaman', icon: Hourglass, shots: 'zamanShot', ideas: ['tarihanlari', 'kitaptarihi', 'ucmak', 'istanbultarihi', 'dinozorson', 'ateskesfi'] },
   { page: 'tablo', look: 'tablo', icon: Palette, shots: 'tabloShot', ideas: ['atesarmagani', 'bilgininyolu', 'denizinhediyesi', 'anneeli', 'yildiztozu', 'muziginruhu'] },
   { page: 'esnaf', look: 'esnaf', icon: Wrench, shots: 'esnafShot', ideas: ['yapayzekatamir', 'karadeliktamir', 'dolarmanav', 'uykueczane', 'tarihkirtasiye', 'kedibozuk'] },
+  { page: 'dev', look: 'dev', icon: Dumbbell, shots: 'devShot', ideas: ['devbagisiklik', 'devozon', 'devagac', 'devjupiter', 'devbaba', 'devkarinca'] },
 ];
 export const lookOf = (page) => LOOKS.find((x) => x.page === page);
