@@ -1,11 +1,9 @@
 // Gerçekçi Video'nun 3B sahneleri: Poly Haven'ın serbest (CC0) modelleri ve Khronos'un araç modeli, Three.js ile ışın izlenerek çizilir.
 // Modeller ilk kullanımda indirilir ve data/3b-varlik içinde saklanır. WebGPU destekli bir ekran kartı gerekir.
 const fs = require('fs'), path = require('path'), http = require('http'), crypto = require('crypto');
-const { spawn } = require('child_process'), { ffmpegPath, mediaDuration } = require('../server/audio/media'), { frameStats } = require('./frameStats');
+const { spawn } = require('child_process'), { ffmpegPath, mediaDuration } = require('../server/audio/media'), { frameStats } = require('./frameStats'), { API, CAR, store, get, keep, pull, credit } = require('./modelArchive');
 
-const DIR = path.join(__dirname, '..', 'remotion', 'real3d'), store = () => path.join(path.resolve(process.env.DATA_DIR || path.join(__dirname, '..', 'data')), '3b-varlik');
-const API = 'https://api.polyhaven.com', HOSTS = /^(api\.polyhaven\.com|dl\.polyhaven\.org|raw\.githubusercontent\.com)$/, FPS = 30, SAMPLES = 40;
-const CAR = { id: 'araba', ad: 'red concept sports car', url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb' };
+const DIR = path.join(__dirname, '..', 'remotion', 'real3d'), FPS = 30, SAMPLES = 40;
 const MOVES = { yorunge: 'nesnenin çevresinde ağır dönüş', yaklas: 'yavaşça yaklaşma', yuksel: 'alçaktan yükselme' };
 // Ortam: [ışık haritası, yüzey dokusu, doku tekrarı, hedef parlaklık]
 const PLACES = { studyo: ['brown_photostudio_02', 'black_walnut_veneer_01', 5, 0.34], ev: ['comfy_cafe', 'wood_table_001', 5, 0.38], atolye: ['artist_workshop', 'wood_table_worn', 6, 0.36], gunbatimi: ['belfast_sunset', 'asphalt_02', 7, 0.36], orman: ['forest_slope', 'gravelly_sand', 7, 0.36], gece: ['cobblestone_street_night', 'asphalt_04', 7, 0.24] };
@@ -13,22 +11,18 @@ const PLACE_INFO = { studyo: 'fotoğraf stüdyosu', ev: 'sıcak bir oda, ahşap 
 const KEEP = ['props', 'electronics', 'appliances', 'tools', 'food', 'instrument', 'furniture', 'seating', 'decorative', 'lighting', 'containers', 'ships', 'books', 'office', 'vases', 'dishes', 'table'], DROP = /^(weapons|firearms|nature|plants|trees|grass|structures|buildings|rigged|ground cover|flowers)$/, DROP_ID = /^Camera_01$|^modular_|cigar|_set_0|pistol|rifle|grenade|ammo|machete|dagger|katana|estoc|sabre|saber|mace/;
 const rm = (p) => { try { fs.rmSync(p, { recursive: true, force: true }); } catch { /* kullanımda olabilir */ } };
 
-async function get(url) { const u = new URL(url); if (u.protocol !== 'https:' || !HOSTS.test(u.hostname)) throw new Error(`izin verilmeyen adres: ${u.hostname}`); const r = await fetch(u, { headers: { 'User-Agent': 'video-tool/1.0' }, signal: AbortSignal.timeout(300_000), redirect: 'error' }); if (!r.ok) throw new Error(`${u.hostname} ${r.status}`); return r; }
-async function keep(url, rel) { const f = path.join(store(), rel); if (!path.resolve(f).startsWith(path.resolve(store()) + path.sep)) throw new Error(`geçersiz yol: ${rel}`); if (!fs.existsSync(f)) { fs.mkdirSync(path.dirname(f), { recursive: true }); const tmp = `${f}.${crypto.randomBytes(4).toString('hex')}`; fs.writeFileSync(tmp, Buffer.from(await (await get(url)).arrayBuffer())); fs.renameSync(tmp, f); } return rel; }
-
 let listed = null;
 // Senaryoda kullanılabilecek modeller: [{ id, ad }]. Bağlantı yoksa son indirilen liste kullanılır.
 async function catalog() {
   if (listed) return listed; const f = path.join(store(), 'modeller.json');
-  try { const o = await (await get(`${API}/assets?type=models`)).json(), L = Object.entries(o).filter(([id, a]) => /^\w+$/.test(id) && !DROP_ID.test(id) && a.categories.some((c) => KEEP.includes(c)) && !a.categories.some((c) => DROP.test(c)) && a.polycount < 400_000).map(([id, a]) => ({ id, ad: String(a.name).slice(0, 60) })); fs.mkdirSync(store(), { recursive: true }); fs.writeFileSync(f, JSON.stringify(L)); listed = [{ id: CAR.id, ad: CAR.ad }, ...L]; } catch (e) { console.warn(`[3b] model listesi: ${e.message}`); try { return [{ id: CAR.id, ad: CAR.ad }, ...JSON.parse(fs.readFileSync(f, 'utf8'))]; } catch { return [{ id: CAR.id, ad: CAR.ad }]; } }
+  try { const o = await (await get(`${API}/assets?type=models`)).json(), L = Object.entries(o).filter(([id, a]) => /^\w+$/.test(id) && !DROP_ID.test(id) && a.categories.some((c) => KEEP.includes(c)) && !a.categories.some((c) => DROP.test(c)) && a.polycount < 400_000).map(([id, a]) => ({ id, ad: String(a.name).slice(0, 60) })); fs.mkdirSync(store(), { recursive: true }); fs.writeFileSync(f, JSON.stringify(L)); listed = [{ id: CAR.model, ad: 'red concept sports car' }, ...L]; } catch (e) { console.warn(`[3b] model listesi: ${e.message}`); try { return [{ id: CAR.model, ad: 'red concept sports car' }, ...JSON.parse(fs.readFileSync(f, 'utf8'))]; } catch { return [{ id: CAR.model, ad: 'red concept sports car' }]; } }
   return listed;
 }
 async function assets({ model, ortam }) {
   const [isik, yuzey, tekrar, hedef] = PLACES[ortam], jobs = [], hd = (await (await get(`${API}/files/${isik}`)).json()).hdri, z = await (await get(`${API}/files/${yuzey}`)).json(), jpg = (k) => (z[k]['2k'] || z[k]['1k']).jpg.url;
-  const o = { isik: `isik/${isik}_2k.hdr`, arka: `isik/${isik}_1k.hdr`, zemin: { renk: `yuzey/${yuzey}_renk.jpg`, normal: `yuzey/${yuzey}_normal.jpg`, puruz: `yuzey/${yuzey}_puruz.jpg`, tekrar }, hedef, araba: model === CAR.id };
+  const o = { isik: `isik/${isik}_2k.hdr`, arka: `isik/${isik}_1k.hdr`, zemin: { renk: `yuzey/${yuzey}_renk.jpg`, normal: `yuzey/${yuzey}_normal.jpg`, puruz: `yuzey/${yuzey}_puruz.jpg`, tekrar }, hedef, araba: model === CAR.model };
   jobs.push([hd['2k'].hdr.url, o.isik], [hd['1k'].hdr.url, o.arka], [jpg('Diffuse'), o.zemin.renk], [jpg('nor_gl'), o.zemin.normal], [jpg('Rough'), o.zemin.puruz]);
-  if (o.araba) { o.model = 'model/araba.glb'; jobs.push([CAR.url, o.model]); } else { const g = (await (await get(`${API}/files/${model}`)).json()).gltf, q = (g['2k'] || g['1k']).gltf; o.model = `model/${model}/${model}.gltf`; jobs.push([q.url, o.model], ...Object.entries(q.include).map(([k, x]) => [x.url, `model/${model}/${k}`])); }
-  await Promise.all(jobs.map(([u, f]) => keep(u, f))); return o;
+  [o.model] = await Promise.all([pull(model), ...jobs.map(([u, f]) => keep(u, f))]); return o;
 }
 
 let bundled = null;
@@ -64,6 +58,6 @@ async function renderScene(uc, out, { format, seconds, onChild, onProgress = () 
   } catch (e) { throw stop ? new Error('durduruldu') : Object.assign(e, { userMessage: '3B sahne çizilemedi. Seçeneği kapatıp yalnız gerçek çekimle deneyebilirsiniz.' }); } finally { await p?.close(); rm(dir); rm(`${out}.tmp.mp4`); }
 }
 // Yayında yazılması gerekenler: yalnız araç modeli atıf ister, Poly Haven modelleri CC0'dır
-const credits = (used) => (used.some((u) => u.model === CAR.id) ? ['3D: "Car Concept", Khronos Group, CC BY 4.0'] : []);
+const credits = (used) => (used.some((u) => u.model === CAR.model) ? [credit(CAR)] : []);
 const cleanScene = (u, models) => { if (!u || typeof u !== 'object' || !u.model) return null; const m = models.find((x) => x.id === u.model); if (!m) throw new Error(`"${String(u.model).slice(0, 40)}" diye bir 3B model yok; listedekilerden seç`); return { model: m.id, ad: m.ad, hareket: Object.hasOwn(MOVES, u.hareket) ? u.hareket : 'yorunge', ortam: Object.hasOwn(PLACES, u.ortam) ? u.ortam : 'studyo' }; };
 module.exports = { MOVES, PLACES, PLACE_INFO, catalog, status, renderScene, credits, cleanScene };
