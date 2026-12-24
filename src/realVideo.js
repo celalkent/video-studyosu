@@ -23,7 +23,7 @@ async function drawReal({ story, dir, tmp, wav, frames, shots, klipler, format }
   const { renderComposition } = require('./render'), { makeCancelSignal } = require('@remotion/renderer'), { ffmpegPath } = require('../server/audio/media');
   const web = await serve(dir, wav), out = `${tmp}.${format}.mp4`, jpg = `${tmp}.${format}.jpg`, { cancelSignal, cancel } = makeCancelSignal(); onChild?.({ kill: cancel });
   try {
-    await renderComposition('RealVideo', { cekimler: story.cekimler.map(({ metin, yazi }) => ({ metin, yazi: yazi || '' })), klipler, shots, ton: story.ton, base: web.base, ses: `${web.base}/ses.wav`, altyazi: story.altyazi !== false, ortam: story.ortam !== true ? 0 : story.anlatim === false ? 0.075 : 0.022, format, frames }, out, { cancelSignal, crf: 19, onProgress: (p) => onProgress(Math.round(p * 100)) });
+    await renderComposition('RealVideo', { cekimler: story.cekimler.map(({ metin, yazi }) => ({ metin, yazi: yazi || '' })), klipler, shots, ton: story.ton, base: web.base, ses: `${web.base}/ses.wav`, altyazi: story.altyazi !== false, ortam: story.ortam !== true ? 0 : story.anlatim === false ? 0.075 : 0.022, format, frames }, out, { cancelSignal, crf: 24, onProgress: (p) => onProgress(Math.round(p * 100)) });
     const t = shots[0].from + Math.min(2, (shots[0].to - shots[0].from) * 0.7); execFileSync(ffmpegPath(), ['-v', 'error', '-y', '-ss', t.toFixed(2), '-i', out, '-frames:v', '1', '-c:v', 'mjpeg', '-q:v', '3', '-f', 'image2pipe', jpg], { windowsHide: true }); await onVideo(format, out, jpg);
   } finally { web.close(); rm(out); rm(jpg); }
 }
@@ -40,13 +40,17 @@ function registerRealRoutes(app, deps = {}) {
   async function choose(job, v, formats) {
     const C = v.story.cekimler, P = (() => { try { return loadShots(job.user, v.grup); } catch { return { sahneler: C.map(() => ({})), kesim: {} }; } })(), dir = clipDir(job.user, v.grup); fs.mkdirSync(dir, { recursive: true }); let n = 0; const total = formats.length * C.length; stage(job, 'klip');
     for (const f of formats) {
-      const used = new Set(), rows = [];
-      for (const [i, c] of C.entries()) { check(job); if (!c.uc) { let L = await F.candidates(c.arama, f, guess(c.metin)); if (!L.length) L = await F.candidates(FALLBACK, f, guess(c.metin)); if (!L.length) throw Object.assign(new Error('klip yok'), { userMessage: `${i + 1}. sahne için uygun görüntü bulunamadı. Konuyu biraz değiştirip tekrar deneyin.` }); rows.push({ i, list: L }); } job.progress = Math.round((++n / total) * 60); }
-      let picks = []; if (rows.length) { let images = []; try { images = await F.sheets(rows, dir, { onBrowser: (b) => child(job)({ kill: () => b.close().catch(() => {}) }) }); check(job); picks = await pickClips(v.story, rows, { ...ai(job), images }); } catch (e) { check(job); console.warn(`[gerçekçi] klip seçimi: ${e.message}`); } finally { images.forEach(rm); } }
-      for (const { i, list: L } of rows) {
-        check(job); const p = picks.find((x) => x.i === i); let adaylar = L, first = p?.k >= 0 ? L[p.k] : null;
-        if (p?.k === -1 && p.arama) { const more = await F.candidates([p.arama], f, guess(C[i].metin)); first = more.find((c) => !used.has(c.id)) || null; adaylar = [...more, ...L.filter((c) => !more.some((m) => m.id === c.id))]; }
-        const pick = first && !used.has(first.id) ? first : adaylar.find((c) => !used.has(c.id)) || adaylar[0]; used.add(pick.id); P.sahneler[i][f] = { secili: pick.id, adaylar: adaylar.slice(0, 12) };
+      const used = new Set(), rows = [], found = new Map(), firsts = new Map(), merge = (a, b) => [...a, ...b.filter((c) => !a.some((m) => m.id === c.id))];
+      for (const [i, c] of C.entries()) { check(job); if (!c.uc) { const L = await F.candidates(c.arama, f, guess(c.metin)); rows.push({ i, list: L.length ? L : await F.candidates(FALLBACK, f, guess(c.metin)) }); } job.progress = Math.round((++n / total) * 60); }
+      // Claude panolara bakar; hiçbirini beğenmediği sahne için verdiği yeni aramanın sonuçlarına da bakar (en çok üç tur)
+      for (let tur = 0, ask = rows.filter((r) => r.list.length); tur < 3 && ask.length; tur++) {
+        let picks = [], images = []; try { images = await F.sheets(ask, dir, { onBrowser: (b) => child(job)({ kill: () => b.close().catch(() => {}) }) }); check(job); picks = await pickClips(v.story, ask, { ...ai(job), images }); } catch (e) { check(job); console.warn(`[gerçekçi] klip seçimi: ${e.message}`); } finally { images.forEach(rm); }
+        const next = []; for (const { i, list } of ask) { found.set(i, merge(found.get(i) || [], list)); const p = picks.find((x) => x.i === i); if (p?.k >= 0) firsts.set(i, list[p.k]); else if (p?.arama && tur < 2) { const more = (await F.candidates([p.arama], f, guess(C[i].metin))).filter((c) => !found.get(i).some((x) => x.id === c.id)); if (more.length) next.push({ i, list: more }); } }
+        ask = next; check(job);
+      }
+      for (const { i, list } of rows) {
+        const L = found.get(i) || list, first = firsts.get(i); if (!L.length) throw Object.assign(new Error('klip yok'), { userMessage: `${i + 1}. sahne için uygun görüntü bulunamadı. Konuyu biraz değiştirip tekrar deneyin.` });
+        const pick = first && !used.has(first.id) ? first : L.find((c) => !used.has(c.id)) || L[0]; used.add(pick.id); P.sahneler[i][f] = { secili: pick.id, adaylar: [pick, ...L.filter((c) => c !== pick)].slice(0, 16) };
       }
       job.progress = Math.round(60 + ((formats.indexOf(f) + 1) / formats.length) * 40);
     }

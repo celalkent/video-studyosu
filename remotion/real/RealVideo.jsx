@@ -39,7 +39,7 @@ export function RealVideo({ cekimler, klipler, shots, ton, base, ses, altyazi, o
       {cekimler.map((c, i) => { const from = Math.round(shots[i].from * FPS), D = (i === cekimler.length - 1 ? N : Math.round(shots[i + 1].from * FPS)) - from; return <Sequence key={i} from={from} durationInFrames={D}>{klipler[i] && <Clip k={klipler[i]} src={`${base}/${klipler[i].dosya}`} D={D} i={i} L={L} ortam={ortam} />}</Sequence>; })}
       <AbsoluteFill style={{ background: L.shade, mixBlendMode: 'lighten', opacity: L.o }} /><AbsoluteFill style={{ background: L.light, mixBlendMode: 'soft-light', opacity: L.o }} />
       <AbsoluteFill style={{ background: 'radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(0,0,0,.36) 100%)' }} /><AbsoluteFill style={{ background: 'linear-gradient(0deg, rgba(0,0,0,.5) 0%, rgba(0,0,0,0) 38%)' }} />
-      <AbsoluteFill style={{ backgroundImage: `url(${grain()})`, backgroundPosition: `${(f * 97) % 256}px ${(f * 61) % 256}px`, backgroundSize: Math.min(W, H) / 4, mixBlendMode: 'overlay', opacity: 0.075 }} />
+      <AbsoluteFill style={{ backgroundImage: `url(${grain()})`, backgroundPosition: `${(f * 97) % 256}px ${(f * 61) % 256}px`, backgroundSize: Math.min(W, H) / 4, mixBlendMode: 'overlay', opacity: 0.055 }} />
       {cekimler.map((c, i) => { if (!c.yazi) return null; const from = Math.round(shots[i].from * FPS), D = Math.round(shots[i].to * FPS) - from; return <Sequence key={`y${i}`} from={from} durationInFrames={D}><Title text={c.yazi} D={D} first={!i} /></Sequence>; })}
       {altyazi !== false && <Captions shots={shots} />}
       <AbsoluteFill style={{ background: '#000', opacity: Math.max(lerp(f, 0, 12, 1, 0, Easing.linear), lerp(f, N - 24, N - 2, 0, 1, Easing.linear)) }} />{ses && <Audio src={ses} />}

@@ -53,10 +53,22 @@ async function search(q, format, { fetchImpl = fetch, key, count = 15 } = {}) {
   const R = await Promise.allSettled(on.map((k) => cached(k, q, format, { fetchImpl, key: process.env[SOURCES[k].env], count }))), L = R.filter((r) => r.status === 'fulfilled').map((r) => r.value); if (!L.length) throw R[0].reason;
   const out = []; for (let i = 0; i < Math.max(...L.map((x) => x.length)); i++) for (const x of L) if (x[i]) out.push(x[i]); return out;
 }
-// Sahnenin adayları: aramalar sırayla denenir, yeterince uzun olanlar öne alınır
+// Aramanın kaçta kaçı klibin etiketlerinde geçiyor (0-1). Pixabay dar aramalara ilgisiz ama popüler klipler de ekler; onları bu ayıklar.
+const SKIP = new Set('a an and at by in into of off on the through to turning with close closeup up slow motion dark night'.split(' ')), stem = (w) => w.replace(/(ing|ers?|ed|es|s)$/, '').replace(/(.)\1$/, '$1');
+const stems = (s) => String(s).toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+function relevance(q, ad) {
+  const all = stems(q), key = all.filter((w) => !SKIP.has(w)), Q = [...new Set((key.length ? key : all).map(stem))], A = new Set(stems(ad).map(stem)); if (!Q.length) return 1;
+  const hit = Q.filter((w) => [...A].some((a) => a === w || (w.length > 3 && a.startsWith(w)) || (a.length > 3 && w.startsWith(a)))).length, animal = (t) => /\b(animals?|wildlife|birds?|horses?|cats?|dogs?|pets?|mammals?|insects?|fish|livestock)\b/i.test(t);
+  return hit / Q.length - (animal(ad) && !animal(q) ? 0.35 : 0); // insan aranırken hayvan çıkmasın
+}
+// Sahnenin adayları: her aramadan ilgili olanlar toplanır; en ilgili, yeterince uzun ve biçime uygun olan öne gelir
 async function candidates(queries, format, need, { want = 6, ...o } = {}) {
-  const seen = new Map(); for (const q of queries) { for (const c of await search(q, format, o)) if (!seen.has(c.id)) seen.set(c.id, c); if ([...seen.values()].filter((c) => c.sure >= need).length >= want) break; }
-  const L = [...seen.values()]; return [...L.filter((c) => c.sure >= need), ...L.filter((c) => c.sure < need && c.sure >= need * 0.6)].slice(0, want);
+  const seen = new Map(); let n = 0;
+  for (const [k, q] of queries.entries()) {
+    for (const c of await search(q, format, o)) { const puan = c.kaynak === 'Pixabay' ? relevance(q, c.ad) : 0.8, s = puan - k * 0.08 + (c.sure >= need ? 0 : -0.25), old = seen.get(c.id); if (puan < 0.5 || c.sure < need * 0.6) continue; if (!old || old.s < s) seen.set(c.id, { c, s, n: old?.n ?? n++ }); }
+    if ([...seen.values()].filter((x) => x.s > 0.6).length >= want) break;
+  }
+  return [...seen.values()].sort((a, b) => b.s - a.s || a.n - b.n).slice(0, want).map((x) => x.c);
 }
 
 async function download(url, file, { fetchImpl = fetch, signal } = {}) {
@@ -92,4 +104,4 @@ async function sheets(rows, dir, { fetchImpl = fetch, perSheet = 4, onBrowser } 
     }
   } finally { await b.close().catch(() => {}); } return out;
 }
-module.exports = { SIZE, SOURCES, sourceOf, active, safeUrl, bestFile, toClip, search, candidates, download, prepare, sheets };
+module.exports = { SIZE, SOURCES, sourceOf, active, safeUrl, bestFile, toClip, search, relevance, candidates, download, prepare, sheets };

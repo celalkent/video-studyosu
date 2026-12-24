@@ -3,7 +3,7 @@ const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require
 
 const SECONDS = [30, 45, 60, 90];
 const LIMIT = { 30: [6, 9], 45: [9, 13], 60: [12, 17], 90: [18, 25] };
-const WORDS = { tr: { 30: [54, 66], 45: [84, 100], 60: [114, 134], 90: [172, 202] }, en: { 30: [64, 78], 45: [98, 116], 60: [132, 154], 90: [198, 232] } };
+const WORDS = { tr: { 30: [42, 52], 45: [66, 78], 60: [90, 104], 90: [138, 158] }, en: { 30: [58, 70], 45: [92, 106], 60: [122, 142], 90: [186, 212] } };
 const LANG_NAME = { tr: 'Türkçe', en: 'İngilizce' }, TONES = { sakin: 'dingin, düşündüren', umut: 'sıcak, ilham veren', gerilim: 'karanlık, gizemli, gergin' };
 const UC_MAX = { 30: 1, 45: 2, 60: 2, 90: 3 }, LINE_MAX = 130, TEXT_MAX = 40, QUERY_MAX = 60;
 
@@ -40,7 +40,7 @@ ANLATIM
 4. Sağlık, hukuk ve para konularında genel bilgi ver, kişiye özel öğüt ya da kesin vaat verme.
 
 GÖRÜNTÜ
-5. Her sahne tek bir gerçek çekimdir. "tarif": ekranda ne görünmeli (özne, eylem, mekân, ışık, kamera uzaklığı). "arama": stok sitede bulunabilecek, İngilizce, 2-5 sözcüklük 2-3 arama; ilki en belirgin, sonuncusu daha genel ve kesin bulunur olsun.
+5. Her sahne tek bir gerçek çekimdir. "tarif": ekranda ne görünmeli (özne, eylem, mekân, ışık, kamera uzaklığı). "arama": stok sitede bulunabilecek, İngilizce, 2-5 sözcüklük 2-3 arama; ilki en belirgin, sonuncusu daha genel ve kesin bulunur olsun. Ana özne ilk sözcüklerde ve somut olsun ("woman sleeping bed", "runner legs road"); soyut ya da çok dar arama yazma.
 6. Yalnız gerçekten çekilebilecek şeyleri iste. Tarihî olay, uzay, mikroskop altı ya da soyut düşünce için onu çağrıştıran gerçek görüntü seç (ör. eski taş surlar, mum ışığında harita, gece gökyüzü, akan kum). Çağa ve ülkeye uymayan görüntü isteme.
 7. Çekimler çeşitlensin: geniş plan, yakın plan, ayrıntı, hareket. Art arda iki sahne aynı özneyi göstermesin.
 8. Ünlü kişi, marka, logo, film karesi isteme. Suç, hastalık, bağımlılık ya da utanç anlatılırken yüzü seçilen insan isteme; el, siluet, sırt ya da nesne kullan.
