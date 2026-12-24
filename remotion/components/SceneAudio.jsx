@@ -47,7 +47,7 @@ export const duckGain = (rms, sec, { duck = CFG.MUSIC_DUCK } = {}) => {
 };
 export const MusicAudio = ({ music, narration, rate = 1, leadFrames = 0, fps, total }) => {
   if (!music) return null;
-  const gain = CFG.dbToGain(CFG.MUSIC_DB);
+  const gain = CFG.dbToGain(CFG.MUSIC_DB + (narration ? 0 : CFG.MUSIC_SOLO_DB));
   const fin = Math.round(CFG.MUSIC_FADE_IN_SEC * fps);
   const fout = Math.round(CFG.MUSIC_FADE_OUT_SEC * fps);
   const rms = narration && narration.rms;

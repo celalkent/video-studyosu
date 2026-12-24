@@ -1961,7 +1961,10 @@
       "alkis": "Applause",
       "indir": "Kneeling",
       "veda": "Farewell"
-    }
+    },
+    "narration": "Voice narration",
+    "narrationOn": "The text is read aloud in the voice you choose.",
+    "narrationOff": "No voice: music and video sounds play, and the text is shown on screen."
   },
   "brand": {
     "description": "Enter a website address. We visit the site and build a professional promo video with its real screens, logo and colours.",
@@ -2118,6 +2121,8 @@
     "searchLabel": "Search footage (in English)",
     "search": "Search",
     "noClips": "No footage found. Try a more general English word.",
-    "useThree": "Use the 3D scene ({name})"
+    "useThree": "Use the 3D scene ({name})",
+    "ambient": "Original clip sound",
+    "ambientDesc": "Hear real sounds such as waves, streets and wind. Some clips are silent."
   }
 }

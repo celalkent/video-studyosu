@@ -168,17 +168,22 @@ export function SourcePicker({ value, onChange }) {
     </div>
   );
 }
+// Sesli anlatım açık/kapalı; kapalıyken ses seçimi gizlenir
+export function Narration({ value, onChange, children }) {
+  useT();
+  return <div className="space-y-6"><Switch checked={value} onChange={onChange} label={t('ink.narration')} description={value ? t('ink.narrationOn') : t('ink.narrationOff')} />{value && children}</div>;
+}
 export const ofSource = (voices, kaynak) => voices.filter((x) => x.kaynak === kaynak);
 
 function Creator({ style, seconds, voices, onStart }) {
   useT();
   const uiLang = useLang((s) => s.lang);
-  const [v, setV] = useState({ konu: '', sure: 45, dil: 'ikisi', muzik: true, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'brian' }, elevenlabs: { tr: 'doga', en: 'liam' } } });
+  const [v, setV] = useState({ konu: '', sure: 45, dil: 'ikisi', muzik: true, anlatim: true, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'brian' }, elevenlabs: { tr: 'doga', en: 'liam' } } });
   const set = (patch) => setV((x) => ({ ...x, ...patch }));
   const ok = v.konu.trim().length >= 3;
   const langs = v.dil === 'ikisi' ? (uiLang === 'en' ? ['en', 'tr'] : ['tr', 'en']) : [v.dil];
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ gorunum: style.look, konu: v.konu.trim(), sure: v.sure, dil: v.dil, muzik: v.muzik, sesler: v.sesler[v.kaynak] }); }}>
+    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ gorunum: style.look, konu: v.konu.trim(), sure: v.sure, dil: v.dil, muzik: v.muzik, anlatim: v.anlatim, sesler: v.sesler[v.kaynak] }); }}>
       <Field id="ink-topic" label={t('ink.topic')}><Input id="ink-topic" maxLength={300} value={v.konu} placeholder={t('ink.topicPlaceholder', { x: t(`ink.idea.${style.ideas[0]}`) })} onChange={(e) => set({ konu: e.target.value })} /></Field>
       <div>
         <p className="mb-2 flex items-center gap-1.5 text-[13px] font-medium"><Lightbulb className="size-4 text-brand-600" aria-hidden />{t('ink.ideas')}</p>
@@ -201,6 +206,7 @@ function Creator({ style, seconds, voices, onStart }) {
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('ink.duration')}</p><Segmented label={t('ink.duration')} value={v.sure} onChange={(sure) => set({ sure })} options={seconds.map((s) => ({ value: s, label: fmtSec(s) }))} /></div>
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('ink.language')}</p><Segmented label={t('ink.language')} value={v.dil} onChange={(dil) => set({ dil })} options={[{ value: 'ikisi', label: t('ink.both') }, { value: 'tr', label: 'Türkçe' }, { value: 'en', label: 'English' }]} /></div>
       </div>
+      <Narration value={v.anlatim} onChange={(anlatim) => set({ anlatim })}>
       <SourcePicker value={v.kaynak} onChange={(kaynak) => set({ kaynak })} />
       {voices && langs.map((l) => (
         <div key={l} className="space-y-2">
@@ -208,6 +214,7 @@ function Creator({ style, seconds, voices, onStart }) {
           <VoicePicker lang={l} voices={ofSource(voices[l], v.kaynak)} value={v.sesler[v.kaynak][l]} onChange={(id) => set({ sesler: { ...v.sesler, [v.kaynak]: { ...v.sesler[v.kaynak], [l]: id } } })} />
         </div>
       ))}
+      </Narration>
       <Switch checked={v.muzik} onChange={(muzik) => set({ muzik })} label={t('ink.music')} description={t('ink.musicDesc')} />
       <div className="flex justify-end"><Button type="submit" size="lg" icon={Wand2} disabled={!ok}>{t('ink.create')}</Button></div>
     </form>
@@ -220,7 +227,7 @@ function Detail({ id, style }) {
   const [v, setV] = useState(null);
   const [draft, setDraft] = useState(null);
   const [loadError, setLoadError] = useState('');
-  const load = useCallback(() => api(`/api/ink/${id}`).then((x) => { setV(x); setDraft({ muzik: x.muzik, ses: x.ses, metinler: x.cekimler.map((c) => c.metin) }); }).catch((e) => setLoadError(e.message)), [id]);
+  const load = useCallback(() => api(`/api/ink/${id}`).then((x) => { setV(x); setDraft({ muzik: x.muzik, anlatim: x.anlatim, ses: x.ses, metinler: x.cekimler.map((c) => c.metin) }); }).catch((e) => setLoadError(e.message)), [id]);
   useEffect(() => { load(); }, [load]);
   const done = useCallback((made) => (made === id ? load() : navigate(`/${style.page}/${made}`)), [id, load, navigate, style]);
   const { job, error, start, cancel } = useJob(done);
@@ -256,8 +263,10 @@ function Detail({ id, style }) {
           <CardHeader icon={Pencil} title={t('ink.scenes')} description={t('ink.scenesDesc')} />
           {job ? <div className="p-5"><Progress job={job} onCancel={cancel} /></div> : (
             <form className="mt-3 px-5" onSubmit={(e) => { e.preventDefault(); start(`/api/ink/${v.id}/render`, draft); }}>
+              <div className="mb-4"><Narration value={draft.anlatim} onChange={(anlatim) => setDraft((d) => ({ ...d, anlatim }))}>
               <div className="mb-4"><SourcePicker value={source} onChange={(k) => setDraft((d) => ({ ...d, ses: ofSource(v.voices, k).some((x) => x.id === v.ses) ? v.ses : ofSource(v.voices, k)[0].id }))} /></div>
               <div className="mb-4 space-y-2"><p className="text-[13px] font-medium">{t('ink.voiceOf', { lang: LANG_LABEL[v.dil] })}</p><VoicePicker lang={v.dil} voices={ofSource(v.voices, source)} value={draft.ses} onChange={(ses) => setDraft((d) => ({ ...d, ses }))} /></div>
+              </Narration></div>
               <ol className="divide-y divide-line/70">
                 {draft.metinler.map((m, i) => (
                   <li key={i} className="grid gap-1.5 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-center">

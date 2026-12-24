@@ -11,7 +11,7 @@ import { ConfirmDialog, Modal } from '../components/ui/Modal';
 import { PageHeader, SectionHeader } from '../components/layout/PageHeader';
 import { cn } from '../lib/cn';
 import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
-import { LANG_LABEL, SourcePicker, VoicePicker, ofSource, useJob } from './InkPage';
+import { LANG_LABEL, Narration, SourcePicker, VoicePicker, ofSource, useJob } from './InkPage';
 
 // Marka Stüdyosu: site adresi → site gezilir → senaryo (Claude) → anlatım → gerçek ekran görüntüleriyle tanıtım videosu.
 const FORMATS = ['dikey', 'yatay'];
@@ -157,12 +157,12 @@ function SavedSites({ sites, url, onPick, onSites }) {
 function Creator({ seconds, voices, sites, onSites, onStart }) {
   useT();
   const uiLang = useLang((s) => s.lang);
-  const [v, setV] = useState({ url: '', not: '', sure: 45, dil: 'ikisi', format: 'dikey', muzik: true, altyazi: true, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'andrew' }, elevenlabs: { tr: 'fusun', en: 'christina' } } });
+  const [v, setV] = useState({ url: '', not: '', sure: 45, dil: 'ikisi', format: 'dikey', muzik: true, anlatim: true, altyazi: true, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'andrew' }, elevenlabs: { tr: 'fusun', en: 'christina' } } });
   const set = (patch) => setV((x) => ({ ...x, ...patch }));
   const ok = /^\S+\.\S{2,}$/.test(v.url.trim());
   const langs = v.dil === 'ikisi' ? (uiLang === 'en' ? ['en', 'tr'] : ['tr', 'en']) : [v.dil];
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ url: v.url.trim(), not: v.not.trim(), sure: v.sure, dil: v.dil, format: v.format, muzik: v.muzik, altyazi: v.altyazi, sesler: v.sesler[v.kaynak] }); }}>
+    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ url: v.url.trim(), not: v.not.trim(), sure: v.sure, dil: v.dil, format: v.format, muzik: v.muzik, anlatim: v.anlatim, altyazi: v.altyazi, sesler: v.sesler[v.kaynak] }); }}>
       <div className="grid gap-4 lg:grid-cols-2">
         <Field id="brand-url" label={t('brand.url')} hint={t('brand.urlHint')}><Input id="brand-url" inputMode="url" autoComplete="url" maxLength={500} value={v.url} placeholder="www.ornek.com" onChange={(e) => set({ url: e.target.value })} /></Field>
         <Field id="brand-note" label={t('brand.note')} hint={t('brand.noteHint')}><Input id="brand-note" maxLength={400} value={v.not} placeholder={t('brand.notePlaceholder')} onChange={(e) => set({ not: e.target.value })} /></Field>
@@ -173,6 +173,7 @@ function Creator({ seconds, voices, sites, onSites, onStart }) {
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('brand.formatTitle')}</p><Segmented label={t('brand.formatTitle')} value={v.format} onChange={(format) => set({ format })} options={[...FORMATS, 'ikisi'].map((k) => ({ value: k, label: t(`brand.format.${k}`) }))} /></div>
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('ink.language')}</p><Segmented label={t('ink.language')} value={v.dil} onChange={(dil) => set({ dil })} options={[{ value: 'ikisi', label: t('ink.both') }, { value: 'tr', label: 'Türkçe' }, { value: 'en', label: 'English' }]} /></div>
       </div>
+      <Narration value={v.anlatim} onChange={(anlatim) => set({ anlatim })}>
       <SourcePicker value={v.kaynak} onChange={(kaynak) => set({ kaynak })} />
       {voices && langs.map((l) => (
         <div key={l} className="space-y-2">
@@ -180,6 +181,7 @@ function Creator({ seconds, voices, sites, onSites, onStart }) {
           <VoicePicker lang={l} voices={ofSource(voices[l], v.kaynak)} value={v.sesler[v.kaynak][l]} onChange={(id) => set({ sesler: { ...v.sesler, [v.kaynak]: { ...v.sesler[v.kaynak], [l]: id } } })} />
         </div>
       ))}
+      </Narration>
       <div className="grid gap-4 sm:grid-cols-2">
         <Switch checked={v.muzik} onChange={(muzik) => set({ muzik })} label={t('ink.music')} description={t('ink.musicDesc')} />
         <Switch checked={v.altyazi} onChange={(altyazi) => set({ altyazi })} label={t('brand.captions')} description={t('brand.captionsDesc')} />
@@ -199,7 +201,7 @@ function Detail({ id }) {
   const [draft, setDraft] = useState(null);
   const [format, setFormat] = useState('');
   const [loadError, setLoadError] = useState('');
-  const load = useCallback(() => api(`/api/brand/${id}`).then((x) => { setV(x); setFormat((f) => (x.formatlar.includes(f) ? f : x.formatlar[0])); setDraft({ muzik: x.muzik, altyazi: x.altyazi, ses: x.ses, cekimler: x.cekimler.map(({ metin, baslik }) => ({ metin, baslik })) }); }).catch((e) => setLoadError(e.message)), [id]);
+  const load = useCallback(() => api(`/api/brand/${id}`).then((x) => { setV(x); setFormat((f) => (x.formatlar.includes(f) ? f : x.formatlar[0])); setDraft({ muzik: x.muzik, anlatim: x.anlatim, altyazi: x.altyazi, ses: x.ses, cekimler: x.cekimler.map(({ metin, baslik }) => ({ metin, baslik })) }); }).catch((e) => setLoadError(e.message)), [id]);
   useEffect(() => { load(); }, [load]);
   const done = useCallback((made) => (made === id ? load() : navigate(`/brand/${made}`)), [id, load, navigate]);
   const { job, error, start, cancel } = useJob(done, 'brand');
@@ -239,8 +241,10 @@ function Detail({ id }) {
           <CardHeader icon={Pencil} title={t('brand.scenes')} description={t('brand.scenesDesc')} />
           {job ? <div className="p-5"><Progress job={job} onCancel={cancel} /></div> : (
             <form className="mt-3 px-5" onSubmit={(e) => { e.preventDefault(); start(`/api/brand/${v.id}/render`, draft); }}>
+              <div className="mb-4"><Narration value={draft.anlatim} onChange={(anlatim) => setDraft((d) => ({ ...d, anlatim }))}>
               <div className="mb-4"><SourcePicker value={source} onChange={(k) => setDraft((d) => ({ ...d, ses: ofSource(v.voices, k).some((x) => x.id === v.ses) ? v.ses : ofSource(v.voices, k)[0].id }))} /></div>
               <div className="mb-4 space-y-2"><p className="text-[13px] font-medium">{t('ink.voiceOf', { lang: LANG_LABEL[v.dil] })}</p><VoicePicker lang={v.dil} voices={ofSource(v.voices, source)} value={draft.ses} onChange={(ses) => setDraft((d) => ({ ...d, ses }))} /></div>
+              </Narration></div>
               <ol className="divide-y divide-line/70">
                 {draft.cekimler.map((c, i) => (
                   <li key={i} className="grid gap-1.5 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)]">

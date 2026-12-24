@@ -12,7 +12,7 @@ import { PageHeader, SectionHeader } from '../components/layout/PageHeader';
 import { cn } from '../lib/cn';
 import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
 import { StockKeyForm } from '../features/settings/StockSettings';
-import { LANG_LABEL, SourcePicker, VoicePicker, ofSource, useJob } from './InkPage';
+import { LANG_LABEL, Narration, SourcePicker, VoicePicker, ofSource, useJob } from './InkPage';
 
 // Gerçekçi Video: konu → senaryo (Claude) → gerçek çekimler (Pexels) ve istenirse 3B sahneler → anlatım, müzik, altyazı.
 const FORMATS = ['dikey', 'yatay'], IDEAS = ['kahve', 'istanbul', 'uyku', 'okyanus', 'ekmek', 'bulut'];
@@ -104,12 +104,12 @@ function Overview() {
 function Creator({ data, onStart }) {
   useT();
   const uiLang = useLang((s) => s.lang), voices = data?.voices, seconds = data?.seconds || [30, 45, 60, 90];
-  const [v, setV] = useState({ konu: '', not: '', sure: 45, dil: 'ikisi', format: 'dikey', muzik: true, altyazi: true, uc: false, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'andrew' }, elevenlabs: {} } });
+  const [v, setV] = useState({ konu: '', not: '', sure: 45, dil: 'ikisi', format: 'dikey', muzik: true, anlatim: true, ortam: false, altyazi: true, uc: false, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'andrew' }, elevenlabs: {} } });
   const set = (patch) => setV((x) => ({ ...x, ...patch }));
   const pick = (l) => v.sesler[v.kaynak][l] || (voices && ofSource(voices[l], v.kaynak)[0]?.id);
   const ok = v.konu.trim().length > 2 && !!data?.hazir, langs = v.dil === 'ikisi' ? (uiLang === 'en' ? ['en', 'tr'] : ['tr', 'en']) : [v.dil], n = { 30: 1, 45: 2, 60: 2, 90: 3 }[v.sure], min = n * 15 * (v.format === 'ikisi' ? 2 : 1);
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ konu: v.konu.trim(), not: v.not.trim(), sure: v.sure, dil: v.dil, format: v.format, muzik: v.muzik, altyazi: v.altyazi, uc: v.uc, sesler: Object.fromEntries(langs.map((l) => [l, pick(l)])) }); }}>
+    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ konu: v.konu.trim(), not: v.not.trim(), sure: v.sure, dil: v.dil, format: v.format, muzik: v.muzik, anlatim: v.anlatim, ortam: v.ortam, altyazi: v.altyazi, uc: v.uc, sesler: Object.fromEntries(langs.map((l) => [l, pick(l)])) }); }}>
       <Field id="real-topic" label={t('ink.topic')} hint={t('real.topicHint')}><Input id="real-topic" maxLength={300} value={v.konu} placeholder={t('real.topicPlaceholder')} onChange={(e) => set({ konu: e.target.value })} /></Field>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[13px] text-muted">{t('ink.ideas')}</span>
@@ -121,6 +121,7 @@ function Creator({ data, onStart }) {
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('brand.formatTitle')}</p><Segmented label={t('brand.formatTitle')} value={v.format} onChange={(format) => set({ format })} options={[...FORMATS, 'ikisi'].map((k) => ({ value: k, label: t(`brand.format.${k}`) }))} /></div>
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('ink.language')}</p><Segmented label={t('ink.language')} value={v.dil} onChange={(dil) => set({ dil })} options={[{ value: 'ikisi', label: t('ink.both') }, { value: 'tr', label: 'Türkçe' }, { value: 'en', label: 'English' }]} /></div>
       </div>
+      <Narration value={v.anlatim} onChange={(anlatim) => set({ anlatim, ortam: !anlatim })}>
       <SourcePicker value={v.kaynak} onChange={(kaynak) => set({ kaynak })} />
       {voices && langs.map((l) => (
         <div key={l} className="space-y-2">
@@ -128,9 +129,11 @@ function Creator({ data, onStart }) {
           <VoicePicker lang={l} voices={ofSource(voices[l], v.kaynak)} value={pick(l)} onChange={(id) => set({ sesler: { ...v.sesler, [v.kaynak]: { ...v.sesler[v.kaynak], [l]: id } } })} />
         </div>
       ))}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      </Narration>
+      <div className="grid gap-4 sm:grid-cols-2">
         <Switch checked={v.muzik} onChange={(muzik) => set({ muzik })} label={t('ink.music')} description={t('ink.musicDesc')} />
         <Switch checked={v.altyazi} onChange={(altyazi) => set({ altyazi })} label={t('brand.captions')} description={t('brand.captionsDesc')} />
+        <Switch checked={v.ortam} onChange={(ortam) => set({ ortam })} label={t('real.ambient')} description={t('real.ambientDesc')} />
         <Switch checked={v.uc} disabled={!data?.uc?.hazir} onChange={(uc) => set({ uc })} label={t('real.three')} description={data && !data.uc.hazir ? t('real.threeOff') : t('real.threeDesc', { n, min })} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -175,7 +178,7 @@ function Detail({ id }) {
   useT();
   const navigate = useAppStore((s) => s.navigate);
   const [v, setV] = useState(null), [draft, setDraft] = useState(null), [format, setFormat] = useState(''), [loadError, setLoadError] = useState(''), [picking, setPicking] = useState(null);
-  const load = useCallback(() => api(`/api/real/${id}`).then((x) => { setV(x); setFormat((f) => (x.formatlar.includes(f) ? f : x.formatlar[0])); setDraft({ muzik: x.muzik, altyazi: x.altyazi, ses: x.ses, cekimler: x.cekimler.map(({ metin, yazi }) => ({ metin, yazi })), klip: {} }); }).catch((e) => setLoadError(e.message)), [id]);
+  const load = useCallback(() => api(`/api/real/${id}`).then((x) => { setV(x); setFormat((f) => (x.formatlar.includes(f) ? f : x.formatlar[0])); setDraft({ muzik: x.muzik, anlatim: x.anlatim, ortam: x.ortam, altyazi: x.altyazi, ses: x.ses, cekimler: x.cekimler.map(({ metin, yazi }) => ({ metin, yazi })), klip: {} }); }).catch((e) => setLoadError(e.message)), [id]);
   useEffect(() => { load(); }, [load]);
   const done = useCallback((made) => (made === id ? load() : navigate(`/real/${made}`)), [id, load, navigate]);
   const { job, error, start, cancel } = useJob(done, 'real'), closePick = useCallback(() => setPicking(null), []);
@@ -219,8 +222,10 @@ function Detail({ id }) {
           <CardHeader icon={Pencil} title={t('brand.scenes')} description={t('real.scenesDesc')} />
           {job ? <div className="p-5"><Progress job={job} onCancel={cancel} /></div> : (
             <form className="mt-3 px-5" onSubmit={submit}>
+              <div className="mb-4"><Narration value={draft.anlatim} onChange={(anlatim) => setDraft((d) => ({ ...d, anlatim, ortam: !anlatim }))}>
               <div className="mb-4"><SourcePicker value={source} onChange={(k) => setDraft((d) => ({ ...d, ses: ofSource(v.voices, k).some((x) => x.id === v.ses) ? v.ses : ofSource(v.voices, k)[0].id }))} /></div>
               <div className="mb-4 space-y-2"><p className="text-[13px] font-medium">{t('ink.voiceOf', { lang: LANG_LABEL[v.dil] })}</p><VoicePicker lang={v.dil} voices={ofSource(v.voices, source)} value={draft.ses} onChange={(ses) => setDraft((d) => ({ ...d, ses }))} /></div>
+              </Narration></div>
               <ol className="divide-y divide-line/70">
                 {draft.cekimler.map((c, i) => {
                   const k = clipOf(i, format);
@@ -242,6 +247,7 @@ function Detail({ id }) {
                 <div className="flex flex-wrap gap-6">
                   <Switch checked={draft.muzik} onChange={(muzik) => setDraft((d) => ({ ...d, muzik }))} label={t('ink.music')} />
                   <Switch checked={draft.altyazi} onChange={(altyazi) => setDraft((d) => ({ ...d, altyazi }))} label={t('brand.captions')} />
+                  <Switch checked={draft.ortam} onChange={(ortam) => setDraft((d) => ({ ...d, ortam }))} label={t('real.ambient')} />
                 </div>
                 <Button type="submit" icon={Wand2}>{t('ink.rerender')}</Button>
               </div>

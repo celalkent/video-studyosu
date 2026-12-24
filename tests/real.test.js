@@ -51,6 +51,19 @@ test('gerçekçi: klip biçime göre kesilir, parlaklığı ölçülür; kısa k
   assert.strictEqual(execFileSync(ffprobePath(), ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width,height,r_frame_rate', '-of', 'csv=p=0', out]).toString().trim(), '1080,1920,30/1'); assert.ok((await F.prepare(src, out, 'yatay', 9)).sure <= 3.1); assert.deepStrictEqual(fs.readdirSync(tmp).filter((f) => /tmp|\.jpg$/.test(f)), []);
 });
 
+test('sesli anlatım kapalı: seslendirme çağrılmaz, süre okuma hızına göre çıkar, müzik duyulur düzeydedir', async () => {
+  const { plan: soundPlan } = require('../scripts/ink-render'), { mix } = require('../remotion/ink/sound'), s = { ...cleanPlan(plan(), req), anlatim: false, ses: 'ahmet' }, real = global.fetch; global.fetch = () => { throw new Error('ağ kullanılmamalı'); };
+  try {
+    const p = await soundPlan('tr', s, soundOf(s)); assert.ok(p.seconds > 30 && p.seconds < 65, String(p.seconds)); assert.ok(p.shots.every((q) => q.words.length && q.words.every((w) => w.start >= q.from && w.end <= q.to)));
+    const [L] = mix(p); let sum = 0, peak = 0; for (const v of L) { sum += v * v; peak = Math.max(peak, Math.abs(v)); } const rms = Math.sqrt(sum / L.length); assert.ok(rms > 0.06 && peak < 0.99, `${rms} ${peak}`);
+  } finally { global.fetch = real; }
+});
+
+test('gerçekçi: çekimin kendi sesi korunur ve ölçülür', async () => {
+  const { ffmpegPath } = require('../server/audio/media'), { SR } = require('../remotion/pixel/sound'), { wav } = require('../scripts/ink-render'), T1 = Float32Array.from({ length: SR * 2 }, (_, i) => 0.2 * Math.sin(i / 20)), w = path.join(tmp, 'ton.wav'), img = path.join(__dirname, '..', 'web', 'public', 'ink', 'annem.jpg'), src = path.join(tmp, 'sesli.mp4'); fs.writeFileSync(w, wav(T1, T1));
+  execFileSync(ffmpegPath(), ['-v', 'error', '-y', '-loop', '1', '-framerate', '25', '-t', '2', '-i', img, '-i', w, '-vf', 'scale=640:360', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', src]); const r = await F.prepare(src, path.join(tmp, 'sesli-k.mp4'), 'yatay', 1); assert.ok(r.ses > 0.08 && r.ses < 0.2, String(r.ses));
+});
+
 test('gerçekçi: klip seçimi yalnız var olan adayı kabul eder', async () => {
   const s = cleanPlan(plan(), req), rows = [{ i: 0, list: [{ ad: 'a', sure: 5 }, { ad: 'b', sure: 6 }] }], ask = (...a) => { let n = 0; return pickClips(s, rows, { chat: async () => JSON.stringify({ secimler: [a[Math.min(n++, a.length - 1)]] }) }); };
   assert.deepStrictEqual(await ask({ sahne: 1, secim: 7 }, { sahne: 1, secim: 1 }), [{ i: 0, k: 1, arama: '' }]); assert.deepStrictEqual(await ask({ sahne: 1, secim: -1, arama: 'Hot Coffee' }), [{ i: 0, k: -1, arama: 'hot coffee' }]); await assert.rejects(() => ask({ sahne: 1, secim: 9 }));
@@ -87,6 +100,7 @@ test('gerçekçi uçları: iki dil ve iki biçim, klip değiştirme, 3B sahne, a
     assert.strictEqual((await call('POST', `${url}/search`, { sahne: 1, format: 'dikey', arama: 'ab' }, a)).status, 400); assert.deepStrictEqual((await call('POST', `${url}/search`, { sahne: 1, format: 'dikey', arama: 'Latte Art' }, a)).data.adaylar.map((c) => c.id), ['90', '91']); assert.strictEqual((await call('POST', `${url}/search`, { sahne: 4, format: 'dikey', arama: 'latte art' }, a)).status, 200);
     let go; hold = new Promise((r) => { go = r; }); assert.strictEqual((await one('90')).status, 202); assert.strictEqual((await call('POST', '/api/real', { konu: 'kahve' }, b)).status, 409); assert.strictEqual((await call('DELETE', url, null, a)).status, 409); go(); hold = null; assert.strictEqual((await wait(a)).status, 'done'); assert.strictEqual(downloads.length, 19); assert.strictEqual((await call('GET', url, null, a)).data.cekimler[1].klip.dikey.id, '90');
     await one('91', 4); await wait(a); assert.strictEqual((await call('GET', url, null, a)).data.cekimler[4].klip.dikey.id, '91'); await one(null, 4); await wait(a); assert.strictEqual((await call('GET', url, null, a)).data.cekimler[4].klip.dikey, null, '3B sahneye dönülür'); assert.strictEqual(three.length, 2); assert.strictEqual((await one(null, 1)).status, 400);
+    await call('POST', `${url}/render`, { cekimler, anlatim: false, ortam: true }, a); await wait(a); const q = (await call('GET', url, null, a)).data; assert.deepStrictEqual([q.anlatim, q.ortam], [false, true]); await one('90'); await wait(a); assert.strictEqual((await call('GET', url, null, a)).data.anlatim, false, 'seçim korunur');
     hold = new Promise((r) => { go = r; }); await one('90'); await new Promise((r) => setTimeout(r, 60)); assert.strictEqual((await call('POST', '/api/real/job/cancel', {}, a)).status, 200); go(); hold = null; await new Promise((r) => setTimeout(r, 60)); assert.strictEqual((await call('GET', '/api/real/job', null, a)).data.job.status, 'cancelled');
     const dir = path.join(tmp, 'data', 'real', 'ayse'); assert.strictEqual((await call('DELETE', url, null, a)).status, 200); assert.ok(fs.readdirSync(dir).some((f) => f.startsWith('klip-')), 'diğer dil hâlâ kullanıyor'); assert.strictEqual((await call('DELETE', `/api/real/${v.diger[0].id}`, null, a)).status, 200); assert.deepStrictEqual(fs.readdirSync(dir), []); assert.ok(words > 3);
   } finally { server.close(); }

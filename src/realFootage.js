@@ -66,13 +66,17 @@ async function download(url, file, { fetchImpl = fetch, signal } = {}) {
   try { await pipeline(Readable.fromWeb(r.body), async function* limit(src) { for await (const d of src) { n += d.length; if (n > MAX_BYTES) throw fail('klip çok büyük', 'Seçilen klip çok büyük. Başka bir klip seçin.'); yield d; } }, fs.createWriteStream(tmp)); fs.renameSync(tmp, file); } finally { fs.rmSync(tmp, { force: true }); }
 }
 const run = (args, onChild) => new Promise((res, rej) => { const c = execFile(ffmpegPath(), ['-v', 'error', '-y', ...args], { windowsHide: true, maxBuffer: 1 << 24 }, (e, _o, err) => (e ? rej(new Error(String(err || e.message).slice(-400))) : res())); onChild?.(c); });
+// Çekimin kendi sesinin ortalama düzeyi (0 = ses yok ya da sessiz)
+async function clipLevel(file, tmp, onChild) {
+  try { await run(['-i', file, '-map', '0:a:0', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', tmp], onChild); const b = fs.readFileSync(tmp), o = b.indexOf('data') + 8, n = (b.length - o) >> 1; let s = 0; for (let i = 0; i < n; i++) s += (b.readInt16LE(o + i * 2) / 32768) ** 2; const r = n ? Math.sqrt(s / n) : 0; return r < 0.0008 ? 0 : Math.round(r * 10000) / 10000; } catch { return 0; } finally { fs.rmSync(tmp, { force: true }); }
+}
 // Kaynağı tam boyuta kırpar, 30 kareye çevirir. Kısa klipte olduğu kadarı alınır; çizim yavaşlatarak tamamlar. Dönüş: { sure, lum, sat }
 async function prepare(src, out, format, need, { onChild } = {}) {
   const [W, H] = SIZE[format], D = mediaDuration(src), len = Math.min(need + 0.4, D), start = Math.max(0, Math.min((D - len) * 0.35, 6)), tmp = `${out}.tmp.mp4`, jpg = `${out}.jpg`;
   try {
-    await run(['-ss', start.toFixed(2), '-t', len.toFixed(2), '-i', src, '-an', '-sn', '-dn', '-map', '0:v:0', '-vf', `scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},format=yuv420p`, '-r', '30', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', '-g', '15', '-movflags', '+faststart', tmp], onChild);
+    await run(['-ss', start.toFixed(2), '-t', len.toFixed(2), '-i', src, '-sn', '-dn', '-map', '0:v:0', '-map', '0:a:0?', '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-vf', `scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},format=yuv420p`, '-r', '30', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', '-g', '15', '-movflags', '+faststart', tmp], onChild);
     await run(['-ss', (len / 2).toFixed(2), '-i', tmp, '-frames:v', '1', '-vf', 'scale=160:-2', '-c:v', 'mjpeg', '-f', 'image2', '-update', '1', jpg], onChild);
-    const { lum, sat } = frameStats(jpg), sure = mediaDuration(tmp); fs.renameSync(tmp, out); return { sure: Math.round(sure * 100) / 100, lum: Math.round(lum * 1000) / 1000, sat: Math.round(sat * 1000) / 1000 };
+    const { lum, sat } = frameStats(jpg), sure = mediaDuration(tmp), ses = await clipLevel(tmp, `${out}.wav`, onChild); fs.renameSync(tmp, out); return { sure: Math.round(sure * 100) / 100, lum: Math.round(lum * 1000) / 1000, sat: Math.round(sat * 1000) / 1000, ses };
   } finally { for (const f of [tmp, jpg]) fs.rmSync(f, { force: true }); }
 }
 

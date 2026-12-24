@@ -23,7 +23,7 @@ async function drawReal({ story, dir, tmp, wav, frames, shots, klipler, format }
   const { renderComposition } = require('./render'), { makeCancelSignal } = require('@remotion/renderer'), { ffmpegPath } = require('../server/audio/media');
   const web = await serve(dir, wav), out = `${tmp}.${format}.mp4`, jpg = `${tmp}.${format}.jpg`, { cancelSignal, cancel } = makeCancelSignal(); onChild?.({ kill: cancel });
   try {
-    await renderComposition('RealVideo', { cekimler: story.cekimler.map(({ metin, yazi }) => ({ metin, yazi: yazi || '' })), klipler, shots, ton: story.ton, base: web.base, ses: `${web.base}/ses.wav`, altyazi: story.altyazi !== false, format, frames }, out, { cancelSignal, crf: 19, onProgress: (p) => onProgress(Math.round(p * 100)) });
+    await renderComposition('RealVideo', { cekimler: story.cekimler.map(({ metin, yazi }) => ({ metin, yazi: yazi || '' })), klipler, shots, ton: story.ton, base: web.base, ses: `${web.base}/ses.wav`, altyazi: story.altyazi !== false, ortam: story.ortam !== true ? 0 : story.anlatim === false ? 0.075 : 0.022, format, frames }, out, { cancelSignal, crf: 19, onProgress: (p) => onProgress(Math.round(p * 100)) });
     const t = shots[0].from + Math.min(2, (shots[0].to - shots[0].from) * 0.7); execFileSync(ffmpegPath(), ['-v', 'error', '-y', '-ss', t.toFixed(2), '-i', out, '-frames:v', '1', '-c:v', 'mjpeg', '-q:v', '3', '-f', 'image2pipe', jpg], { windowsHide: true }); await onVideo(format, out, jpg);
   } finally { web.close(); rm(out); rm(jpg); }
 }
@@ -33,7 +33,7 @@ function registerRealRoutes(app, deps = {}) {
   const err = (res, status, error) => res.status(status).json({ error }), stopped = () => new Error('durduruldu');
   const jobView = (j) => (j ? { id: j.id, kind: j.kind, status: j.status, progress: j.progress, konu: j.konu, adim: j.adim, adimlar: j.adimlar, kalan: j.kalan ?? null, error: j.error || null, videoId: j.videoId || null, startedAt: j.startedAt } : null);
   const summary = (v) => ({ id: v.id, konu: v.konu, baslik: v.story.baslik, sure: v.story.sure, dil: v.story.dil, formatlar: v.formatlar, created_at: v.created_at, updated_at: v.updated_at || v.created_at });
-  const voices = panelVoices(), siblings = (user, v) => list(user).filter((x) => x.id !== v.id && x.grup === v.grup), options = (b, old = {}) => ({ muzik: b.muzik === undefined ? old.muzik !== false : b.muzik !== false, altyazi: b.altyazi === undefined ? old.altyazi !== false : b.altyazi !== false });
+  const voices = panelVoices(), siblings = (user, v) => list(user).filter((x) => x.id !== v.id && x.grup === v.grup), options = (b, old = {}) => ({ muzik: b.muzik === undefined ? old.muzik !== false : b.muzik !== false, altyazi: b.altyazi === undefined ? old.altyazi !== false : b.altyazi !== false, anlatim: b.anlatim === undefined ? old.anlatim !== false : b.anlatim !== false, ortam: b.ortam === undefined ? old.ortam === true : b.ortam === true });
   const child = (job) => (c) => { job.child = c; if (job.stopped) c.kill(); }, ai = (job) => ({ chat: deps.chat, onChild: child(job) }), check = (job) => { if (job.stopped) throw stopped(); }, stage = (job, status, progress = 0, more = {}) => { if (!job.stopped) Object.assign(job, { status, progress, kalan: null }, more); };
 
   // Aday klipler bulunur ve Claude resimlere bakarak seçer. Claude yanıt vermezse en uygun aday kullanılır.
@@ -62,7 +62,7 @@ function registerRealRoutes(app, deps = {}) {
         else { const raw = path.join(dir, `${key}.ham`), ac = new AbortController(); child(job)({ kill: () => ac.abort() }); try { await F.download(c.dosya, raw, { signal: ac.signal }); check(job); const cut = await F.prepare(raw, path.join(dir, file), f, need + MARGIN, { onChild: child(job) }); P.kesim[key] = { ...cut, tam: cut.sure < need + MARGIN }; } finally { rm(raw); } }
         check(job); saveShots(job.user, v.grup, P);
       }
-      const k = P.kesim[key]; out.push({ dosya: file, sure: k.sure, lum: k.lum, sat: k.sat, uc: three }); job.progress = Math.round(((i + 1) / P.sahneler.length) * 100);
+      const k = P.kesim[key]; out.push({ dosya: file, sure: k.sure, lum: k.lum, sat: k.sat, ses: k.ses || 0, uc: three }); job.progress = Math.round(((i + 1) / P.sahneler.length) * 100);
     }
     return out;
   }
@@ -85,7 +85,7 @@ function registerRealRoutes(app, deps = {}) {
   }
   async function translated(job, v, dil, formats, first) {
     stage(job, 'translate', 0, { adim: first }); const sesler = { ...v.story.sesler, [dil]: sameSource(v.story, dil) }, story = await translateReal(v.story, dil, ai(job)); check(job);
-    await produce(job, { ...v, id: newId(), formatlar: [], created_at: new Date().toISOString(), updated_at: undefined, story: { ...story, sesler, ses: sesler[dil], muzik: v.story.muzik, altyazi: v.story.altyazi } }, formats, first);
+    await produce(job, { ...v, id: newId(), formatlar: [], created_at: new Date().toISOString(), updated_at: undefined, story: { ...story, sesler, ses: sesler[dil], muzik: v.story.muzik, altyazi: v.story.altyazi, anlatim: v.story.anlatim, ortam: v.story.ortam } }, formats, first);
   }
   const ready = () => !!(require('./realFootage').active().length || deps.footage);
 
@@ -139,7 +139,7 @@ function registerRealRoutes(app, deps = {}) {
   app.get('/api/real/:id', (req, res) => {
     const v = own(req, res); if (!v) return; let P; try { P = loadShots(req.session.user, v.grup); } catch { P = { sahneler: v.story.cekimler.map(() => ({})) }; }
     const klip = P.sahneler.map((s) => Object.fromEntries(v.formatlar.map((f) => [f, thumb(chosen(s, f))]))), used = klip.flatMap((k) => Object.values(k)).filter(Boolean), kaynak = [...['Pexels', 'Pixabay'].map((ad) => { const K = [...new Set(used.filter((c) => c.kaynak === ad).map((c) => c.kisi).filter(Boolean))]; return K.length && `${v.story.dil === 'en' ? 'Footage' : 'Görüntüler'}: ${ad} (${K.join(', ')})`; }), ...T.credits(v.story.cekimler.map((c, i) => (c.uc && v.formatlar.some((f) => !klip[i][f]) ? c.uc : null)).filter(Boolean))].filter(Boolean).join('\n');
-    res.json({ ...summary(v), not: v.not, voices: voices[v.story.dil], ses: v.story.ses, muzik: v.story.muzik !== false, altyazi: v.story.altyazi !== false, aciklama: [v.story.aciklama, kaynak].filter(Boolean).join('\n\n'), sinir: { metin: LINE_MAX, yazi: TEXT_MAX }, diger: siblings(req.session.user, v).map((x) => ({ id: x.id, dil: x.story.dil })), cekimler: v.story.cekimler.map((c, i) => ({ metin: c.metin, yazi: c.yazi || '', tarif: c.tarif, arama: c.arama?.[0] || '', uc: c.uc || null, klip: klip[i], adaylar: Object.fromEntries(v.formatlar.map((f) => [f, (P.sahneler[i][f]?.adaylar || []).slice(0, 12).map(thumb)])) })) });
+    res.json({ ...summary(v), not: v.not, voices: voices[v.story.dil], ses: v.story.ses, muzik: v.story.muzik !== false, altyazi: v.story.altyazi !== false, anlatim: v.story.anlatim !== false, ortam: v.story.ortam === true, aciklama: [v.story.aciklama, kaynak].filter(Boolean).join('\n\n'), sinir: { metin: LINE_MAX, yazi: TEXT_MAX }, diger: siblings(req.session.user, v).map((x) => ({ id: x.id, dil: x.story.dil })), cekimler: v.story.cekimler.map((c, i) => ({ metin: c.metin, yazi: c.yazi || '', tarif: c.tarif, arama: c.arama?.[0] || '', uc: c.uc || null, klip: klip[i], adaylar: Object.fromEntries(v.formatlar.map((f) => [f, (P.sahneler[i][f]?.adaylar || []).slice(0, 12).map(thumb)])) })) });
   });
   const file = (ext, type) => (req, res) => {
     const v = own(req, res); if (!v) return; const f = v.formatlar.includes(req.query.f) ? req.query.f : v.formatlar[0], p = fileOf(req.session.user, v.id, `${f}.${ext}`); if (!fs.existsSync(p)) return err(res, 404, 'Dosya bulunamadı.');

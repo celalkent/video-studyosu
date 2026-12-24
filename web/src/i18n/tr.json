@@ -1961,7 +1961,10 @@
       "alkis": "Alkış",
       "indir": "Diz çöküş",
       "veda": "Veda"
-    }
+    },
+    "narration": "Sesli anlatım",
+    "narrationOn": "Metinler seçtiğiniz sesle okunur.",
+    "narrationOff": "Seslendirme yok: müzik ve video sesleri çalar, metin ekranda yazıyla gösterilir."
   },
   "brand": {
     "description": "Bir site adresi yazın; siteyi gezelim, gerçek ekran görüntüleri, logosu ve renkleriyle profesyonel bir tanıtım videosu hazırlayalım.",
@@ -2118,6 +2121,8 @@
     "searchLabel": "Görüntü ara (İngilizce)",
     "search": "Ara",
     "noClips": "Görüntü bulunamadı. Daha genel bir İngilizce sözcük deneyin.",
-    "useThree": "3B sahneyi kullan ({name})"
+    "useThree": "3B sahneyi kullan ({name})",
+    "ambient": "Çekimlerin kendi sesi",
+    "ambientDesc": "Dalga, sokak, rüzgâr gibi gerçek sesler duyulur. Bazı çekimler sessizdir."
   }
 }

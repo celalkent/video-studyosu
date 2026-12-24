@@ -598,6 +598,7 @@ async function translate(story, dil, { chat, onChild } = {}) {
 
 // Seslendirme başlamadan önce kota yeterli mi: yarım kalmış ses boşuna karakter harcamasın
 async function checkVoice(story) {
+  if (story.anlatim === false) return; // seslendirme kapalı: kredi harcanmaz
   if (voiceOf(story.dil, story.ses).kaynak !== 'elevenlabs') return;
   const p = getProvider('elevenlabs'), ready = await p.available();
   if (!ready.ok) throw Object.assign(new Error('ElevenLabs kullanılamıyor'), { userMessage: 'ElevenLabs bağlantısı hazır değil. Ücretsiz seslerden birini seçin ya da Ayarlar sayfasından API anahtarını kontrol edin.' });
@@ -683,7 +684,7 @@ function registerInkRoutes(app, deps = {}) {
   };
   const translateStep = (user, sourceId, dil) => { const id = newId(); return { id, status: 'translate', work: async ({ onChild }) => {
     const v = load(user, sourceId), sesler = pickVoices({ ...v.story.sesler, [dil]: sameSource(v.story, dil) });
-    return { id, grup: v.grup || v.id, konu: v.konu, note: v.note, created_at: new Date().toISOString(), story: { ...(await translate(v.story, dil, { chat: deps.chat, onChild })), sesler, ses: sesler[dil], muzik: v.story.muzik } };
+    return { id, grup: v.grup || v.id, konu: v.konu, note: v.note, created_at: new Date().toISOString(), story: { ...(await translate(v.story, dil, { chat: deps.chat, onChild })), sesler, ses: sesler[dil], muzik: v.story.muzik, anlatim: v.story.anlatim } };
   } }; };
 
   app.get('/api/ink', (req, res) => res.json({ videos: list(req.session.user).map(summary), voices, seconds: G.SECONDS }));
@@ -698,7 +699,7 @@ function registerInkRoutes(app, deps = {}) {
     const id = newId(), sesler = pickVoices(b.sesler);
     const first = { id, status: 'plan', work: async ({ onChild }) => {
       const { story, note } = await planStory({ konu, sure, dil, gorunum }, { chat: deps.chat, onChild });
-      return { id, konu, note, created_at: new Date().toISOString(), story: { ...story, sesler, ses: sesler[dil], muzik: b.muzik !== false } };
+      return { id, konu, note, created_at: new Date().toISOString(), story: { ...story, sesler, ses: sesler[dil], muzik: b.muzik !== false, anlatim: b.anlatim !== false } };
     } };
     res.status(202).json({ job: start(req, 'create', konu, both ? [first, translateStep(req.session.user, id, 'en')] : [first]) });
   });
@@ -728,9 +729,9 @@ function registerInkRoutes(app, deps = {}) {
     let story;
     try { story = G.cleanStory({ ...v.story, cekimler: v.story.cekimler.map((c, i) => ({ ...c, metin: b.metinler[i] })) }, v.story); } catch (e) { return err(res, 400, `${e.message}.`); }
     const ses = b.ses || v.story.ses, sesler = { ...v.story.sesler, [v.story.dil]: ses };
-    res.status(202).json({ job: start(req, 'render', v.konu, [{ id: v.id, status: 'voice', work: async () => ({ ...v, story: { ...story, ses, sesler, muzik: b.muzik !== false }, updated_at: new Date().toISOString() }) }]) });
+    res.status(202).json({ job: start(req, 'render', v.konu, [{ id: v.id, status: 'voice', work: async () => ({ ...v, story: { ...story, ses, sesler, muzik: b.muzik !== false, anlatim: b.anlatim === undefined ? v.story.anlatim !== false : b.anlatim !== false }, updated_at: new Date().toISOString() }) }]) });
   });
-  app.get('/api/ink/:id', (req, res) => { const v = load(req.session.user, req.params.id); return v ? res.json({ ...summary(v), voices: voices[v.story.dil], ses: v.story.ses, diger: siblings(req.session.user, v).map((x) => ({ id: x.id, dil: x.story.dil })), note: v.note || '', aciklama: v.story.aciklama, muzik: v.story.muzik !== false, cekimler: v.story.cekimler.map(({ tip, metin, konusan }) => ({ tip, metin, konusan })) }) : err(res, 404, 'Video bulunamadı.'); });
+  app.get('/api/ink/:id', (req, res) => { const v = load(req.session.user, req.params.id); return v ? res.json({ ...summary(v), voices: voices[v.story.dil], ses: v.story.ses, diger: siblings(req.session.user, v).map((x) => ({ id: x.id, dil: x.story.dil })), note: v.note || '', aciklama: v.story.aciklama, muzik: v.story.muzik !== false, anlatim: v.story.anlatim !== false, cekimler: v.story.cekimler.map(({ tip, metin, konusan }) => ({ tip, metin, konusan })) }) : err(res, 404, 'Video bulunamadı.'); });
   const file = (ext, type) => (req, res) => {
     const v = load(req.session.user, req.params.id), f = v && fileOf(req.session.user, v.id, ext);
     if (!f || !fs.existsSync(f)) return err(res, 404, 'Dosya bulunamadı.');

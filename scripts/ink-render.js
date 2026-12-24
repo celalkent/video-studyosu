@@ -35,10 +35,21 @@ function loudness(q) {
   return o.map((v, i) => Math.round(Math.min(1, ((v * 2 + (o[i - 1] || 0) + (o[i + 1] || 0)) / 4 / top) * 1.35) ** 0.8 * 100) / 100).map((v) => (v < 0.09 ? 0 : v));
 }
 
+// Narration off: the line is only read on screen, so the shot lasts as long as a calm reader needs. Same total length as a spoken video.
+function silentLine(text, k = 1) {
+  const toks = text.split(/\s+/), D = Math.max(1.5, 0.35 * toks.length + 0.25) * k, all = toks.reduce((n, w) => n + w.length + 2, 0); let acc = 0;
+  return { endS: D, lead: 0, samples: new Float32Array(0), words: toks.map((w) => { const a = acc / all; acc += w.length + 2; return { text: w, start: a * D * 0.92, end: (acc / all) * D * 0.92 }; }) };
+}
 // Speaks every line and lays the shots end to end. Word times come from the voice; punctuation comes from the text.
 async function plan(lang, data, made) { // made: scenes and sound built elsewhere (brand videos)
-  const story = made || (data ? globalThis.InkGuide.make(data) : kraken), say = speaker(story, data, lang), shots = [], N = story.LINES[lang]; let T = 0;
+  const story = made || (data ? globalThis.InkGuide.make(data) : kraken), say = speaker(story, data, lang), shots = [], N = story.LINES[lang]; let T = 0, pace = 1;
+  if (data?.anlatim === false && data.sure) { // stretched so the video keeps the chosen length
+    const read = N.reduce((n, x) => n + silentLine(x).endS, 0), rest = N.reduce((n, _, i) => n + (story.sound.pre?.[i] ?? 0.1) + story.sound.post[i], 0); pace = Math.min(1.8, Math.max(0.9, (data.sure - rest) / read));
+  }
   for (const [i, text] of N.entries()) {
+    const quiet = data?.anlatim === false; if (quiet) {
+      const q = silentLine(text, pace), pre = story.sound.pre?.[i] ?? 0.1, post = story.sound.post[i], at = T + pre; shots.push({ from: T, to: at + q.endS + post, start: at, end: at + q.endS, words: q.words.map((w) => ({ text: w.text, start: w.start + at, end: w.end + at })), samples: q.samples, gull: data.cekimler[i].konusan === 'yardimci' }); T = shots[i].to; console.log(`SES ${Math.round(((i + 1) / N.length) * 100)}`); continue;
+    }
     const v = say(i), gull = data ? !!v.pal : i === story.GULL, r = await narrate(v.text || (gull ? text.toLocaleLowerCase(lang).replace(/^./, (c) => c.toLocaleUpperCase(lang)) : text), v.voice, { provider: v.provider, language: lang, rate: v.rate, emotion: v.emotion || null }), k = v.pitch || 1;
     const samples = k === 1 ? pcm(r.file) : speed(pcm(r.file), k), toks = text.split(/\s+/); let e = samples.length; while (e > 0 && Math.abs(samples[e - 1]) < 0.012) e--; const endS = e / SR; let b = 0; while (b < e && Math.abs(samples[b]) < 0.012) b++; const lead = Math.max(0, b / SR - 0.03);
     const src = r.words || [], same = src.length === toks.length, chars = toks.join('').length; let acc = 0;

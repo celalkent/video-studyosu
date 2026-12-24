@@ -87,6 +87,9 @@ function mix({ shots, seconds, cues, sound, music = true }) {
   let pv = 0; for (let i = 0; i < N; i++) pv += voice[i] ** 2; const vg = 0.19 / Math.sqrt(Math.max(pv, 1e-6) / shots.reduce((n, s) => n + s.samples.length, 1)); // same narration level in every language
   const L = new Float32Array(N), R = new Float32Array(N); let e = 0; const fade = (i) => Math.min(1, (N - i) / (0.35 * SR));
   for (let i = 0; i < N; i++) { const a = Math.abs(voice[i] * vg); e += (a > e ? 0.004 : 0.00006) * (a - e); const d = 1 / (1 + e * 7), v = voice[i] * vg, sq = (x) => Math.tanh(x * 1.15) / 1.02; L[i] = sq((fx[0][i] * 0.62 * (0.3 + 0.7 * d) + mu[0][i] * 0.62 * d + amb[0][i] * 1.5 * (0.5 + 0.5 * d)) * fade(i) + v * 1.05); R[i] = sq((fx[1][i] * 0.62 * (0.3 + 0.7 * d) + mu[1][i] * 0.62 * d + amb[1][i] * 1.5 * (0.5 + 0.5 * d)) * fade(i) + v * 1.05); }
+  if (!pv) { // no narration: music and effects carry the video, so they are raised to a normal listening level
+    let s = 0; for (let i = 0; i < N; i++) s += (L[i] ** 2 + R[i] ** 2) / 2; const g = clamp(0.13 / Math.sqrt(Math.max(s / N, 1e-9)), 1, 4); for (const b of [L, R]) for (let i = 0; i < N; i++) { const x = b[i] * g, a = Math.abs(x); b[i] = a > 0.6 ? Math.sign(x) * (0.6 + 0.35 * Math.tanh((a - 0.6) / 0.35)) : x; }
+  }
   return [L.map((v) => clamp(v, -0.98, 0.98)), R.map((v) => clamp(v, -0.98, 0.98))];
 }
 module.exports = { mix };
