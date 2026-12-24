@@ -2131,7 +2131,10 @@
     "useThree": "Use the 3D scene ({name})",
     "ambient": "Original clip sound",
     "ambientDesc": "Hear real sounds such as waves, streets and wind. Some clips are silent.",
-    "threeMore": "To find more objects, a free Sketchfab key can be added in Settings."
+    "threeMore": "To find more objects, a free Sketchfab key can be added in Settings.",
+    "half": "Unfinished videos",
+    "halfText": "Stopped or interrupted videos continue where they left off; 3D scenes already drawn are not drawn again.",
+    "resume": "Continue"
   },
   "witness": {
     "description": "Enter a topic and get realistic, wordless scenes that peek at moments of history as if through a half-open door. Only the place name and year appear on screen.",

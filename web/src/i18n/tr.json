@@ -2131,7 +2131,10 @@
     "useThree": "3B sahneyi kullan ({name})",
     "ambient": "Çekimlerin kendi sesi",
     "ambientDesc": "Dalga, sokak, rüzgâr gibi gerçek sesler duyulur. Bazı çekimler sessizdir.",
-    "threeMore": "Daha çok nesne bulunabilmesi için Ayarlar'dan ücretsiz Sketchfab anahtarı eklenebilir."
+    "threeMore": "Daha çok nesne bulunabilmesi için Ayarlar'dan ücretsiz Sketchfab anahtarı eklenebilir.",
+    "half": "Yarım kalan videolar",
+    "halfText": "Durdurulan ya da yarıda kalan videolar kaldığı yerden sürer; çizilmiş 3B sahneler yeniden çizilmez.",
+    "resume": "Devam et"
   },
   "witness": {
     "description": "Konuyu yazın; tarihin anlarına bir kapı aralığından bakar gibi, konuşmasız ve gerçekçi sahneler hazırlayalım. Ekranda yalnız yer adı ve yıl görünür.",

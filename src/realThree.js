@@ -37,13 +37,13 @@ function status() {
 
 const angleOf = (s) => ([...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 100) / 100;
 // Sahneyi sayfada kurar. Dönüş: { kare(u) → PNG, close }
-async function stage(uc, { w, h, samples, hook, halt }) {
+async function stage(uc, { w, h, samples, poz, hook, halt }) {
   const S = asScene(uc), a = await assets(S); halt(); const p = await openPage(true, hook);
   try {
     halt(); const { page, base } = p, v = (f) => `${base}/v/${f}`; page.on('console', (m) => ['error', 'warn'].includes(m.type()) && console.warn('[3b]', m.text().slice(0, 300))); page.on('pageerror', (e) => console.error('[3b]', e.message)); await page.setViewport({ width: w, height: h }); await page.waitForFunction('window.hazir', { timeout: 60_000 });
     const nesneler = S.nesneler.map((n, i) => { const k = angleOf(n.model + i) - 0.5; return { dosya: v(a.dosyalar[i]), boy: n.boy, yer: n.yer, araba: n.model === CAR.model, aci: i ? k * 0.9 + ({ sol: 0.35, sag: -0.35 }[n.yer] || 0) : -0.5 + k * 0.3 }; }).map((n, i) => ({ ...n, aci: n.aci + ((S.nesneler[i].don || 0) * Math.PI) / 180 }));
-    await page.evaluate((o) => window.kur(o), { w, h, nesneler, isik: v(a.isik), arka: v(a.arka), zemin: { ...a.zemin, renk: v(a.zemin.renk), normal: v(a.zemin.normal), puruz: v(a.zemin.puruz) }, agirlik: `${base}/agirlik.tza`, draco: `${base}/draco/`, hedef: a.hedef, plan: S.plan, hareket: S.hareket, don: PLACES[S.ortam][4] || 0, ornek: samples });
-    return { close: p.close, kare: async (u) => Buffer.from(await page.evaluate((x) => window.kare(x), u), 'base64') };
+    await page.evaluate((o) => window.kur(o), { w, h, nesneler, isik: v(a.isik), arka: v(a.arka), zemin: { ...a.zemin, renk: v(a.zemin.renk), normal: v(a.zemin.normal), puruz: v(a.zemin.puruz) }, agirlik: `${base}/agirlik.tza`, draco: `${base}/draco/`, hedef: a.hedef, plan: S.plan, hareket: S.hareket, don: PLACES[S.ortam][4] || 0, ornek: samples, poz });
+    return { close: p.close, poz: () => page.evaluate(() => window.poz()), kare: async (u) => Buffer.from(await page.evaluate((x) => window.kare(x), u), 'base64') };
   } catch (e) { await p.close(); throw e; }
 }
 const watch = (onChild) => { const s = { stop: false }; s.hook = (c) => onChild?.({ kill: () => { s.stop = true; c.kill(); } }); s.halt = () => { if (s.stop) throw new Error('durduruldu'); }; s.hook({ kill() {} }); return s; };
@@ -52,15 +52,17 @@ async function renderStill(uc, jpg, { format, onChild } = {}) {
   const W = watch(onChild), [w, h] = format === 'dikey' ? [540, 960] : [960, 540], png = `${jpg}.png`; let p;
   try { p = await stage(uc, { w, h, samples: 14, ...W }); W.halt(); fs.writeFileSync(png, await p.kare(0.5)); await p.close(); p = null; W.halt(); require('child_process').execFileSync(ffmpegPath(), ['-v', 'error', '-y', '-i', png, '-c:v', 'mjpeg', '-q:v', '3', '-f', 'image2', '-update', '1', jpg], { windowsHide: true }); } catch (e) { throw W.stop ? new Error('durduruldu') : e; } finally { await p?.close(); rm(png); }
 }
-// Sahneyi kare kare çizer. onProgress(yüzde, kalan saniye). Dönüş: { sure, lum, sat, tam }
+// Sahneyi kare kare çizer. Çizilen kareler ve pozlama saklanır: yarıda kalan aynı sahne kaldığı kareden sürer. onProgress(yüzde, kalan saniye). Dönüş: { sure, lum, sat, tam }
 async function renderScene(uc, out, { format, seconds, onChild, onProgress = () => {}, samples = SAMPLES } = {}) {
-  const [w, h] = format === 'dikey' ? [1080, 1920] : [1920, 1080], N = Math.ceil(seconds * FPS), dir = `${out}.kareler`, W = watch(onChild); let p, ff;
+  const [w, h] = format === 'dikey' ? [1080, 1920] : [1920, 1080], N = Math.ceil(seconds * FPS), dir = `${out}.kareler`, W = watch(onChild), info = path.join(dir, 'bilgi.json'), imza = JSON.stringify([uc, N, w, h, samples]), png = (i) => path.join(dir, `${String(i).padStart(4, '0')}.png`); let p, ff, poz, tamam = false;
   try {
-    p = await stage(uc, { w, h, samples, ...W }); fs.mkdirSync(dir, { recursive: true });
-    const t0 = Date.now(); for (let i = 0; i < N; i++) { W.halt(); fs.writeFileSync(path.join(dir, `${String(i).padStart(4, '0')}.png`), await p.kare(i / Math.max(1, N - 1))); onProgress(Math.round(((i + 1) / N) * 100), Math.round(((Date.now() - t0) / 1000 / (i + 1)) * (N - i - 1))); }
-    await p.close(); p = null; const tmp = `${out}.tmp.mp4`, run = (args) => new Promise((r, j) => { let e = ''; ff = spawn(ffmpegPath(), ['-v', 'error', '-y', ...args], { windowsHide: true }); W.hook(ff); ff.stderr.on('data', (d) => { e += d; }); ff.on('error', j); ff.on('close', (c) => (c === 0 ? r() : j(new Error(e.slice(-400))))); });
-    await run(['-framerate', String(FPS), '-i', path.join(dir, '%04d.png'), '-c:v', 'libx264', '-preset', 'medium', '-crf', '15', '-g', '15', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', tmp]); W.halt(); const { lum, sat } = frameStats(path.join(dir, `${String(N >> 1).padStart(4, '0')}.png`)); fs.renameSync(tmp, out); return { sure: Math.round(mediaDuration(out) * 100) / 100, lum, sat, tam: true };
-  } catch (e) { throw W.stop ? new Error('durduruldu') : Object.assign(e, { userMessage: '3B sahne çizilemedi. Seçeneği kapatıp yalnız gerçek çekimle deneyebilirsiniz.' }); } finally { await p?.close(); rm(dir); rm(`${out}.tmp.mp4`); }
+    try { const o = JSON.parse(fs.readFileSync(info, 'utf8')); if (o.imza === imza) poz = o.poz; } catch { /* ilk çizim */ } if (!poz) rm(dir); fs.mkdirSync(dir, { recursive: true });
+    const todo = Array.from({ length: N }, (_, i) => i).filter((i) => !fs.existsSync(png(i)));
+    if (todo.length) p = await stage(uc, { w, h, samples, poz, ...W });
+    const t0 = Date.now(); for (const [k, i] of todo.entries()) { W.halt(); const b = await p.kare(i / Math.max(1, N - 1)); if (!poz) { poz = await p.poz(); fs.writeFileSync(info, JSON.stringify({ imza, poz })); } fs.writeFileSync(`${png(i)}.yarim`, b); fs.renameSync(`${png(i)}.yarim`, png(i)); onProgress(Math.round(((N - todo.length + k + 1) / N) * 100), Math.round(((Date.now() - t0) / 1000 / (k + 1)) * (todo.length - k - 1))); }
+    await p?.close(); p = null; const tmp = `${out}.tmp.mp4`, run = (args) => new Promise((r, j) => { let e = ''; ff = spawn(ffmpegPath(), ['-v', 'error', '-y', ...args], { windowsHide: true }); W.hook(ff); ff.stderr.on('data', (d) => { e += d; }); ff.on('error', j); ff.on('close', (c) => (c === 0 ? r() : j(new Error(e.slice(-400))))); });
+    await run(['-framerate', String(FPS), '-i', path.join(dir, '%04d.png'), '-c:v', 'libx264', '-preset', 'medium', '-crf', '15', '-g', '15', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', tmp]); W.halt(); const { lum, sat } = frameStats(png(N >> 1)); fs.renameSync(tmp, out); tamam = true; return { sure: Math.round(mediaDuration(out) * 100) / 100, lum, sat, tam: true };
+  } catch (e) { throw W.stop ? new Error('durduruldu') : Object.assign(e, { userMessage: '3B sahne çizilemedi. Seçeneği kapatıp yalnız gerçek çekimle deneyebilirsiniz.' }); } finally { await p?.close(); if (tamam) rm(dir); rm(`${out}.tmp.mp4`); }
 }
 // Yayında yazılması gerekenler: CC BY modellerin adı, yapanı ve lisansı
 const credits = (used) => [...new Set(used.flatMap((u) => asScene(u).nesneler.map(credit)).filter(Boolean))];

@@ -57,7 +57,8 @@ async function trace() { while (!PT.complete) { PT.renderSample(); await new Pro
 // Ortadaki bölgenin ortalama parlaklığı: pozlama ilk karede buna göre bulunur ve çekim boyunca sabit kalır
 async function meter(blob) { const im = await createImageBitmap(blob), c = new OffscreenCanvas(64, 64), x = c.getContext('2d'); x.drawImage(im, im.width * 0.15, im.height * 0.2, im.width * 0.7, im.height * 0.6, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; return s / (64 * 64 * 255); }
 window.kare = async (u) => {
-  pose(u); if (first) { first = false; await PT.setScene(scene, cam); const n = PT.maxSamples; PT.maxSamples = 8; for (let i = 0; i < 3; i++) { const l = await meter(await trace()); R.toneMappingExposure = Math.min(12, Math.max(0.05, R.toneMappingExposure * (window.ayar.hedef / Math.max(0.01, l)) ** 1.5)); PT.reset(); } PT.maxSamples = n; PT.reset(); } else PT.updateCamera();
+  pose(u); if (first) { first = false; await PT.setScene(scene, cam); if (window.ayar.poz) R.toneMappingExposure = window.ayar.poz; const n = PT.maxSamples; PT.maxSamples = 8; for (let i = 0; i < 3 && !window.ayar.poz; i++) { const l = await meter(await trace()); R.toneMappingExposure = Math.min(12, Math.max(0.05, R.toneMappingExposure * (window.ayar.hedef / Math.max(0.01, l)) ** 1.5)); PT.reset(); } PT.maxSamples = n; PT.reset(); } else PT.updateCamera();
   const a = new Uint8Array(await (await trace()).arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode.apply(null, a.subarray(i, i + 32768)); return btoa(s);
 };
+window.poz = () => R.toneMappingExposure;
 window.hazir = true;

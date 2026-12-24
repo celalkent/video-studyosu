@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Box, Copy, Download, Film, KeyRound, Languages, MonitorSmartphone, Pencil, Search, ShieldCheck, Trash2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Box, Copy, Download, Film, KeyRound, Languages, MonitorSmartphone, Pencil, Play, Search, ShieldCheck, Trash2, Wand2, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { fmtDate } from '../lib/options';
 import { toast, useAppStore } from '../store/useAppStore';
@@ -65,13 +65,33 @@ function Overview() {
   const remove = async () => {
     try { await api(`/api/real/${del.id}`, { method: 'DELETE' }); toast(t('real.deleted')); setDel(null); load(); } catch (e) { toast(e.message, { kind: 'error' }); }
   };
+  const drop = async (id) => { try { await api(`/api/real/yarim/${id}`, { method: 'DELETE' }); } catch (e) { toast(e.message, { kind: 'error' }); } load(); };
   const problem = error || loadError;
   return (
     <div>
       <PageHeader title={t('nav.real')} description={t('real.description')} />
       {problem && <Callout tone="danger" icon={AlertTriangle} className="mb-6">{problem}</Callout>}
       {data && !data.hazir && <KeyCard admin={data.yonetici} onReady={load} />}
-      <Card className="p-5 sm:p-6">{job ? <Progress job={job} onCancel={cancel} /> : <Creator data={data} onStart={(body) => start('/api/real', body)} />}</Card>
+      <Card className="p-5 sm:p-6">{job ? <Progress job={job} onCancel={async () => { await cancel(); load(); }} /> : <Creator data={data} onStart={(body) => start('/api/real', body)} />}</Card>
+      {!job && data?.yarim?.length > 0 && (
+        <section className="mt-10">
+          <SectionHeader title={t('real.half')} />
+          <p className="mb-3 text-[13px] text-muted">{t('real.halfText')}</p>
+          <ul className="space-y-3">
+            {data.yarim.map((v) => (
+              <li key={v.id}>
+                <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+                  <span className="min-w-0 text-[14px] font-semibold">{v.baslik}<span className="block text-[12px] font-normal text-muted">{fmtDate(v.created_at)}</span></span>
+                  <span className="flex gap-2">
+                    <Button size="sm" icon={Play} onClick={() => start(`/api/real/yarim/${v.id}`, {})}>{t('real.resume')}</Button>
+                    <Button size="sm" variant="ghost" icon={Trash2} aria-label={t('ink.deleteAria', { name: v.baslik })} onClick={() => drop(v.id)} />
+                  </span>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="mt-10">
         <SectionHeader title={t('real.library')} />
         {!data ? !loadError && <Skeleton className="h-56 rounded-2xl" /> : !data.videos.length ? <p className="text-sm text-muted">{t('real.empty')}</p> : (
