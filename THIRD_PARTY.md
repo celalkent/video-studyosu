@@ -18,6 +18,10 @@ Bu proje MIT lisanslıdır (`LICENSE`). Kullandığı paketlerin kendi lisanslar
 | `@google-cloud/text-to-speech` | 7.3.0 | Apache-2.0 | Yalnızca Google seçilirse kullanılır |
 | `@resvg/resvg-js` | 2.6.2 | MPL-2.0 | Değiştirilmeden kullanılıyor (dosya düzeyinde copyleft; değiştirirseniz o dosyaların kaynağını paylaşmanız gerekir) |
 | `express` | 5.3.0 | MIT | |
+| `three` | 0.188.0 | MIT | Gerçekçi Video 3B sahneleri |
+| `three-gpu-pathtracer`, `three-mesh-bvh` | 0.0.31, 0.10.1 | MIT | Işın izleme |
+| `oidn-webgpu` | 0.7.1 | MIT | Gürültü giderme |
+| `esbuild` | 0.28.2 | MIT | 3B sahne sayfasını paketler |
 | `express-session` | 1.19.0 | MIT | |
 | `bcryptjs` | 3.0.3 | BSD-3-Clause | |
 | `dotenv` | 18.0.10 | BSD-2-Clause | |
@@ -73,12 +77,16 @@ dosyasının kaynağını ve lisansını (ör. CC0, MIT ya da açık kullanım i
 | Rubik yazı tipi (`remotion/public/fonts/Rubik.ttf`) | SIL Open Font License 1.1 | Metni `remotion/public/fonts/OFL.txt` |
 | Türkiye bayrağı (`web/public/flags/tr.svg`) | Kamu malı (public domain) | Ölçüler 2994 sayılı Türk Bayrağı Kanunu ve tüzüğüne göre çizildi; Wikimedia Commons'taki "Flag of Turkey.svg" ile aynı geometri. Resmî devlet simgesi olduğu için telif koruması yoktur |
 | Birleşik Krallık bayrağı (`web/public/flags/gb.svg`) | Kamu malı (public domain) | Union Flag'in standart geometrisi; Wikimedia Commons'taki "Flag of the United Kingdom.svg" ile aynı. Telif koruması yoktur. Arayüzde yalnızca dil seçici simgesi olarak kullanılır |
+| OIDN ağırlıkları (`remotion/real3d/rt_hdr_alb_nrm.tza`) | Apache-2.0 | Intel Open Image Denoise; [oidn-weights](https://github.com/RenderKit/oidn-weights) |
+| Poly Haven model, ortam ışığı ve dokuları | CC0 1.0 | Depoda yok; ilk kullanımda `data/3b-varlik` klasörüne iner |
+| Khronos "CarConcept" modeli | CC BY 4.0 | Depoda yok; kullanılan videonun açıklamasına atıf eklenir. Logolar çizimde kaldırılır |
 | Ses efektleri (`assets/sfx/`) | Pixabay Content License | Depoda **yok**; her kullanıcı kendisi indirir. Dosyaların tek başına yeniden dağıtılmasına izin verilmez |
 
 ## Hizmetler (yazılım değil, kullanım koşulları)
 
 | Hizmet | Durum |
 |---|---|
+| Pexels | Ücretsiz API; ticari kullanım serbest, tek başına yeniden satılamaz. Çekenlerin adı açıklamaya eklenir |
 | Microsoft Edge "sesli oku" (edge-tts) | Resmî API değildir; Microsoft'un hizmet koşulları geçerli olabilir. Ticari yayın için Azure AI Speech önerilir |
 | ElevenLabs | Ücretli. Ücretsiz planda ticari kullanım yok; yayında başlıkta "elevenlabs.io" veya "11.ai" atfı gerekir |
 | Azure AI Speech, Google Cloud TTS | Ücretli (aylık ücretsiz kotaları var) |

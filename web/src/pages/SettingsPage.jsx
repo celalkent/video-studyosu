@@ -9,6 +9,7 @@ import { Button } from '../components/ui/Button';
 import { ConfirmDialog } from '../components/ui/Modal';
 import { PageHeader } from './VideosPage';
 import { AiModelSettings } from '../features/settings/AiModelSettings';
+import { PexelsSettings } from '../features/settings/PexelsSettings';
 import { BlenderStatus } from '../features/settings/BlenderStatus';
 import { useT, useLang, LANGS } from '../i18n';
 
@@ -35,6 +36,8 @@ export function SettingsPage() {
         </Card>
 
         <AiModelSettings />
+
+        <PexelsSettings />
 
         <BlenderStatus />
 

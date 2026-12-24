@@ -37,7 +37,7 @@ function saveSites(user, l) { fs.mkdirSync(dirOf(user), { recursive: true }); co
 function addSite(user, url, o) { const row = siteRow(url, o), l = loadSites(user), old = l.find((s) => s.id === row.id); return saveSites(user, [{ ...row, ad: row.ad || old?.ad || '', renk: row.renk || old?.renk || '', ...(old?.anahtar ? { anahtar: old.anahtar } : {}) }, ...l.filter((s) => s.id !== row.id)].slice(0, MAX_SITES)); }
 
 // Görüntüler ve ses, çizim süresince yalnız bu bilgisayara açık, adresi tahmin edilemeyen küçük bir sunucudan verilir
-const MIME = { jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', webp: 'image/webp', gif: 'image/gif', ico: 'image/x-icon', wav: 'audio/wav' };
+const MIME = { jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', webp: 'image/webp', gif: 'image/gif', ico: 'image/x-icon', wav: 'audio/wav', mp4: 'video/mp4' };
 function serve(dir, wavFile) {
   const key = crypto.randomBytes(12).toString('hex');
   const srv = http.createServer((req, res) => {
@@ -168,4 +168,4 @@ function registerBrandRoutes(app, deps = {}) {
     rm(fileOf(user, v.id)); for (const f of FORMATS) for (const e of ['mp4', 'jpg']) rm(fileOf(user, v.id, `${f}.${e}`)); if (!siblings(user, v).length) rm(siteDir(user, v.grup)); res.json({ ok: true });
   });
 }
-module.exports = { registerBrandRoutes, renderBrand, load, list };
+module.exports = { serve, makeSound, registerBrandRoutes, renderBrand, load, list };

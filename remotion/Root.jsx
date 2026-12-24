@@ -3,6 +3,7 @@ import { Composition } from 'remotion';
 import { EduVideo } from './EduVideo';
 import { Blender3DScene, blenderDuration } from './Blender3DScene';
 import { BrandVideo } from './brand/BrandVideo';
+import { RealVideo } from './real/RealVideo';
 import { FORMATS } from './layout';
 
 export const FPS = 30;
@@ -50,6 +51,10 @@ export const Root = () => (
     {/* Marka Stüdyosu: site tanıtım videosu (src/brandVideo.js) */}
     <Composition id="BrandVideo" component={BrandVideo} width={1080} height={1920} fps={FPS} durationInFrames={FPS * 5}
       defaultProps={{ site: { host: 'ornek.com', ad: 'Örnek', renk: { ana: '#2f5bea', koyu: false }, logo: null, sayfalar: [] }, cekimler: [{ tip: 'kanca', metin: '', baslik: 'Örnek' }], shots: [{ from: 0, to: 5, words: [] }], base: '', ses: null, format: 'dikey', frames: FPS * 5 }}
+      calculateMetadata={({ props }) => ({ durationInFrames: props.frames, width: FORMATS[props.format].width, height: FORMATS[props.format].height })} />
+    {/* Gerçekçi Video: gerçek çekimler ve ışın izlemeli 3B sahneler (src/realVideo.js) */}
+    <Composition id="RealVideo" component={RealVideo} width={1080} height={1920} fps={FPS} durationInFrames={FPS * 5}
+      defaultProps={{ cekimler: [{ metin: '', yazi: 'Örnek' }], klipler: [], shots: [{ from: 0, to: 5, words: [] }], ton: 'umut', base: '', ses: null, format: 'dikey', frames: FPS * 5 }}
       calculateMetadata={({ props }) => ({ durationInFrames: props.frames, width: FORMATS[props.format].width, height: FORMATS[props.format].height })} />
   </>
 );

@@ -17,7 +17,7 @@ import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
 // Her tarz kendi sekmesinde açılır (lib/looks.js); sayfa aynıdır, yalnız o tarzın konuları ve videoları görünür.
 const kindOf = (v) => (v.gorunum === 'murekkep' ? t(`ink.creatures.${v.yaratik || 'yok'}`) : t(`ink.look.${v.gorunum}`));
 const SOURCES = ['edge', 'elevenlabs'];
-const RUNNING = ['site', 'plan', 'translate', 'voice', 'render'];
+const RUNNING = ['site', 'klip', 'indir', 'uc', 'plan', 'translate', 'voice', 'render'];
 export const LANG_LABEL = { tr: 'Türkçe', en: 'English' };
 const videoUrl = (v, extra = '') => `/api/ink/${v.id}/video?v=${encodeURIComponent(v.updated_at)}${extra}`;
 

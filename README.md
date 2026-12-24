@@ -402,6 +402,17 @@ Menüdeki **Marka Stüdyosu** ekranında bir site adresi yazın. Site gezilir; g
 - **Düzeltme:** Ekran yazıları, anlatım, ses, müzik ve altyazı değiştirilip yeniden çizilir. Yazıda `*sözcük*` marka renginde görünür.
 - Dosyalar: `data/brand/<kullanıcı>/`.
 
+### Gerçekçi Video (gerçek çekimlerle kısa film)
+Menüdeki **Gerçekçi Video** ekranında herhangi bir konu yazın. Gerçek kamera görüntüleri, anlatım, müzik ve altyazıyla 30/45/60/90 saniyelik film hazırlanır.
+
+- **Anahtar:** Görüntüler Pexels'ten gelir. [pexels.com/api](https://www.pexels.com/api/) adresinden ücretsiz anahtar alıp bu ekrana yapıştırın ya da `.env` dosyasına `PEXELS_API_KEY=` olarak ekleyin.
+- **Senaryo** (`src/realPlan.js`): Claude (abonelik) sahneleri, anlatımı ve her sahnenin İngilizce arama sözcüklerini yazar.
+- **Görüntüler** (`src/realFootage.js`): Her sahne için adaylar bulunur; Claude küçük resimlere bakıp en uygununu seçer. Video sayfasında sahnenin resmine tıklayıp başka görüntü seçebilir ya da arayabilirsiniz.
+- **3B sahneler** (`src/realThree.js`, `remotion/real3d/`): İsteğe bağlı, varsayılan kapalıdır. Listede konuya uyan nesne varsa Three.js ile ışın izlenerek çizilir. WebGPU destekli ekran kartı ister; 5 saniyelik sahne yaklaşık 15 dakika sürer. Modeller ilk kullanımda `data/3b-varlik` klasörüne iner.
+- **Biçim ve dil:** dikey, yatay ya da ikisi; Türkçe, İngilizce ya da ikisi. Aynı görüntüler iki dilde de kullanılır.
+- **Atıf:** Çekenlerin adı ve gereken lisans atıfları yayın açıklamasına kendiliğinden eklenir.
+- Dosyalar: `data/real/<kullanıcı>/`.
+
 ### Piksel Stüdyo (piksel sanatıyla kısa videolar)
 Menüdeki **Piksel Stüdyo** ekranında bir dünya seçip (anatomi, geometri, tarih, uzay) konuyu yazın. Dikey, 30/45/60 saniyelik, dış sessiz, başa dönen bir video çıkar.
 

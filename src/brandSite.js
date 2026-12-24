@@ -157,4 +157,4 @@ async function collect(raw, dir, { lookup, allowPrivate = false, anahtar = null,
     onProgress(100); site.host = showHost(site.host); return site;
   } finally { await b.close().catch(() => {}); }
 }
-module.exports = { KEY_HEADER, collect, parseUrl, showHost, isPrivate, guard, palette, pickLinks };
+module.exports = { chromePath, KEY_HEADER, collect, parseUrl, showHost, isPrivate, guard, palette, pickLinks };
