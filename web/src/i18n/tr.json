@@ -2063,8 +2063,8 @@
       "ekmek": "Bir ekmeğin yolculuğu",
       "bulut": "Bulutlar neden düşmez?"
     },
-    "three": "3B sahneler",
-    "threeDesc": "Konuya uyan nesneleri Three.js ile gerçekçi çizer: en çok {n} sahne. Süreyi yaklaşık {min} dakikaya kadar uzatır.",
+    "three": "Film gibi 3B sahneler",
+    "threeDesc": "Senaryoda geçen nesneler gerçekçi 3B sahnelere dönüşür: en çok {n} sahne. Süreyi yaklaşık {min} dakikaya kadar uzatır. Uygun model bulunamazsa o sahnede gerçek çekim kullanılır.",
     "threeOff": "Bu bilgisayarda uygun ekran kartı bulunamadı.",
     "rights": "Görüntüler Pixabay ve Pexels'ten gelir: ticari kullanım dahil ücretsizdir. Yayın açıklamasına çekenlerin adı eklenir.",
     "key": {
@@ -2075,15 +2075,19 @@
       "label": "Pixabay ya da Pexels API anahtarı",
       "save": "Dene ve kaydet",
       "saved": "Anahtar çalışıyor, kaydedildi.",
-      "settings": "Görüntü anahtarları (Pixabay, Pexels)",
-      "settingsDesc": "Gerçekçi Video sayfasındaki gerçek görüntüler için kullanılır. Ücretsizdir.",
+      "settings": "Görüntü ve 3B model anahtarları",
+      "settingsDesc": "Gerçekçi Video sayfasındaki gerçek görüntüler (Pixabay, Pexels) ve 3B nesneler (Sketchfab) için kullanılır. Hepsi ücretsizdir.",
       "active": "kayıtlı: {hint}",
       "activeShort": "kayıtlı",
       "none": "anahtar yok",
       "remove": "{name} anahtarını sil",
       "removed": "Anahtar silindi",
       "removeText": "Kayıtlı başka anahtar yoksa yeni gerçekçi video üretilemez. Hazır videolarınız silinmez.",
-      "steps": "Ücretsiz hesap açıp giriş yapın; anahtarınız açılan sayfada, \"Parameters\" tablosundaki \"key\" satırında yazar. Pexels şu anda yeni anahtar vermiyor; eski bir Pexels anahtarınız varsa onu da yapıştırabilirsiniz."
+      "steps": "Ücretsiz hesap açıp giriş yapın; anahtarınız açılan sayfada, \"Parameters\" tablosundaki \"key\" satırında yazar. Pexels şu anda yeni anahtar vermiyor; eski bir Pexels anahtarınız varsa onu da yapıştırabilirsiniz.",
+      "sfGet": "Sketchfab'den ücretsiz anahtar al",
+      "sfSteps": "İsteğe bağlıdır: 3B sahnelerde kullanılabilecek nesneleri çok artırır. Ücretsiz hesap açıp giriş yapın; anahtar açılan sayfanın altındaki \"API token\" kutusunda yazar.",
+      "sfLabel": "Sketchfab API anahtarı",
+      "sfRemoveText": "3B sahneler bundan sonra yalnız Poly Haven arşivindeki nesnelerle kurulur. Hazır videolarınız silinmez."
     },
     "stage": {
       "plan": "Senaryo yazılıyor",
@@ -2092,7 +2096,8 @@
       "voice": "Seslendiriliyor",
       "indir": "Görüntüler indiriliyor",
       "uc": "3B sahne çiziliyor",
-      "render": "Film birleştiriliyor"
+      "render": "Film birleştiriliyor",
+      "sahne": "3B sahneler kuruluyor"
     },
     "stageHint": {
       "plan": "Claude sahneleri kuruyor. Genellikle birkaç dakika sürer.",
@@ -2101,7 +2106,8 @@
       "voice": "Yalnız yeni ya da değişen cümleler seslendirilir.",
       "indir": "Klipler indirilip video biçimine göre kesiliyor.",
       "uc": "Işık gerçekteki gibi hesaplandığı için bu adım uzun sürer.",
-      "render": "Renkler eşitleniyor; ses, müzik ve yazılar ekleniyor."
+      "render": "Renkler eşitleniyor; ses, müzik ve yazılar ekleniyor.",
+      "sahne": "Senaryodaki nesneler için modeller aranıyor; Claude her sahnenin deneme karesine bakıp yalnız inandırıcı olanları kabul ediyor."
     },
     "left": "yaklaşık {n} dk kaldı",
     "progress": "Gerçekçi video ilerlemesi",
@@ -2124,7 +2130,8 @@
     "noClips": "Görüntü bulunamadı. Daha genel bir İngilizce sözcük deneyin.",
     "useThree": "3B sahneyi kullan ({name})",
     "ambient": "Çekimlerin kendi sesi",
-    "ambientDesc": "Dalga, sokak, rüzgâr gibi gerçek sesler duyulur. Bazı çekimler sessizdir."
+    "ambientDesc": "Dalga, sokak, rüzgâr gibi gerçek sesler duyulur. Bazı çekimler sessizdir.",
+    "threeMore": "Daha çok nesne bulunabilmesi için Ayarlar'dan ücretsiz Sketchfab anahtarı eklenebilir."
   },
   "witness": {
     "description": "Konuyu yazın; tarihin anlarına bir kapı aralığından bakar gibi, konuşmasız ve gerçekçi sahneler hazırlayalım. Ekranda yalnız yer adı ve yıl görünür.",

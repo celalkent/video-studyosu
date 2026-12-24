@@ -9,8 +9,10 @@ import { ConfirmDialog } from '../../components/ui/Modal';
 import { t, useT } from '../../i18n';
 
 // Anahtar kaydedilmeden önce sunucuda ilgili siteye küçük bir aramayla denenir. Ayarlar ve Gerçekçi Video sayfaları kullanır.
-export function StockKeyForm({ onSaved }) {
+const LINKS = { stok: 'https://pixabay.com/api/docs/#api_search_videos', sketchfab: 'https://sketchfab.com/settings/password' };
+export function StockKeyForm({ onSaved, kind = 'stok' }) {
   useT();
+  const sf = kind === 'sketchfab', id = `${kind}-key`;
   const [key, setKey] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const save = async (e) => {
     e.preventDefault(); setBusy(true); setError('');
@@ -18,9 +20,9 @@ export function StockKeyForm({ onSaved }) {
   };
   return (
     <form onSubmit={save} className="space-y-3">
-      <a href="https://pixabay.com/api/docs/#api_search_videos" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-700 underline underline-offset-4">{t('real.key.get')}<ExternalLink className="size-3.5" aria-hidden /></a>
-      <p className="text-[12px] text-muted">{t('real.key.steps')}</p>
-      <Field id="stock-key" label={t('real.key.label')} error={error}><Input id="stock-key" type="password" autoComplete="off" maxLength={120} value={key} aria-invalid={!!error} onChange={(e) => setKey(e.target.value)} /></Field>
+      <a href={LINKS[kind]} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-700 underline underline-offset-4">{t(sf ? 'real.key.sfGet' : 'real.key.get')}<ExternalLink className="size-3.5" aria-hidden /></a>
+      <p className="text-[12px] text-muted">{t(sf ? 'real.key.sfSteps' : 'real.key.steps')}</p>
+      <Field id={id} label={t(sf ? 'real.key.sfLabel' : 'real.key.label')} error={error}><Input id={id} type="password" autoComplete="off" maxLength={120} value={key} aria-invalid={!!error} onChange={(e) => setKey(e.target.value)} /></Field>
       <Button type="submit" icon={Check} disabled={busy || key.trim().length < 30}>{t('real.key.save')}</Button>
     </form>
   );
@@ -48,9 +50,10 @@ export function StockSettings() {
           </ul>
         )}
         {state?.yonetici && <StockKeyForm onSaved={load} />}
+        {state?.yonetici && <div className="border-t border-line pt-4"><StockKeyForm kind="sketchfab" onSaved={load} /></div>}
         {state && !state.yonetici && !state.var && <p className="text-[13px] text-muted">{t('real.key.askAdmin')}</p>}
       </div>
-      <ConfirmDialog open={!!confirm} title={t('real.key.remove', { name: confirm?.ad })} confirmLabel={t('common.delete')} onClose={() => setConfirm(null)} onConfirm={remove}>{t('real.key.removeText')}</ConfirmDialog>
+      <ConfirmDialog open={!!confirm} title={t('real.key.remove', { name: confirm?.ad })} confirmLabel={t('common.delete')} onClose={() => setConfirm(null)} onConfirm={remove}>{t(confirm?.id === 'sketchfab' ? 'real.key.sfRemoveText' : 'real.key.removeText')}</ConfirmDialog>
     </Card>
   );
 }

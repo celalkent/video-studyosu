@@ -29,7 +29,7 @@ function Progress({ job, onCancel }) {
   return (
     <div className="space-y-4" aria-busy="true">
       <div aria-live="polite">
-        <p className="font-semibold">{job.adimlar > 1 && !['plan', 'klip'].includes(job.status) ? `${job.adim}/${job.adimlar} · ` : ''}{t(`real.stage.${job.status}`)}{open ? '' : ` · ${fmtPercent(job.progress)}`}</p>
+        <p className="font-semibold">{job.adimlar > 1 && !['plan', 'sahne', 'klip'].includes(job.status) ? `${job.adim}/${job.adimlar} · ` : ''}{t(`real.stage.${job.status}`)}{open ? '' : ` · ${fmtPercent(job.progress)}`}</p>
         <p className="mt-0.5 text-[13px] text-muted">{job.konu}{min ? ` · ${t('real.left', { n: min })}` : ''}</p>
       </div>
       <ProgressBar value={open ? null : job.progress} label={t('real.progress')} />
@@ -107,7 +107,7 @@ function Creator({ data, onStart }) {
   const [v, setV] = useState({ konu: '', not: '', sure: 45, dil: 'ikisi', format: 'dikey', muzik: true, anlatim: true, ortam: false, altyazi: true, uc: false, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'andrew' }, elevenlabs: {} } });
   const set = (patch) => setV((x) => ({ ...x, ...patch }));
   const pick = (l) => v.sesler[v.kaynak][l] || (voices && ofSource(voices[l], v.kaynak)[0]?.id);
-  const ok = v.konu.trim().length > 2 && !!data?.hazir, langs = v.dil === 'ikisi' ? (uiLang === 'en' ? ['en', 'tr'] : ['tr', 'en']) : [v.dil], n = { 30: 1, 45: 2, 60: 2, 90: 3 }[v.sure], min = n * 15 * (v.format === 'ikisi' ? 2 : 1);
+  const ok = v.konu.trim().length > 2 && !!data?.hazir, langs = v.dil === 'ikisi' ? (uiLang === 'en' ? ['en', 'tr'] : ['tr', 'en']) : [v.dil], n = data?.ucSinir?.[v.sure] || 2, min = n * 15 * (v.format === 'ikisi' ? 2 : 1);
   return (
     <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ konu: v.konu.trim(), not: v.not.trim(), sure: v.sure, dil: v.dil, format: v.format, muzik: v.muzik, anlatim: v.anlatim, ortam: v.ortam, altyazi: v.altyazi, uc: v.uc, sesler: Object.fromEntries(langs.map((l) => [l, pick(l)])) }); }}>
       <Field id="real-topic" label={t('ink.topic')} hint={t('real.topicHint')}><Input id="real-topic" maxLength={300} value={v.konu} placeholder={t('real.topicPlaceholder')} onChange={(e) => set({ konu: e.target.value })} /></Field>
@@ -134,7 +134,7 @@ function Creator({ data, onStart }) {
         <Switch checked={v.muzik} onChange={(muzik) => set({ muzik })} label={t('ink.music')} description={t('ink.musicDesc')} />
         <Switch checked={v.altyazi} onChange={(altyazi) => set({ altyazi })} label={t('brand.captions')} description={t('brand.captionsDesc')} />
         <Switch checked={v.ortam} onChange={(ortam) => set({ ortam })} label={t('real.ambient')} description={t('real.ambientDesc')} />
-        <Switch checked={v.uc} disabled={!data?.uc?.hazir} onChange={(uc) => set({ uc })} label={t('real.three')} description={data && !data.uc.hazir ? t('real.threeOff') : t('real.threeDesc', { n, min })} />
+        <Switch checked={v.uc} disabled={!data?.uc?.hazir} onChange={(uc) => set({ uc })} label={t('real.three')} description={data && !data.uc.hazir ? t('real.threeOff') : `${t('real.threeDesc', { n, min })}${data?.ucArsiv ? '' : ` ${t('real.threeMore')}`}`} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="flex max-w-xl items-start gap-2 text-[12px] text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />{t('real.rights')}</p>
