@@ -27,6 +27,7 @@ function castOf(story, i) {
   if (story.gorunum === 'marka') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.97, pitch: v.perde, emotion: null }; // Marka Stüdyosu: düz, güven veren okuma
   if (story.gorunum === 'duello') { const real = ['gercek', 'gercek_yakin', 'son'].includes(c.tip); return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * (real ? 1 : 0.88), pitch: v.perde * (real ? 1.04 : 0.9), emotion: real ? 'neseli' : 'gizem' }; } // fragman sesi; gerçek ortaya çıkınca gündelik
   if (story.gorunum === 'aksiyon') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.96, pitch: v.perde * 0.93, emotion: ['dagilma', 'bitis'].includes(c.tip) ? 'sakin' : ['koridor', 'sirt', 'goz'].includes(c.tip) ? 'gizem' : 'heyecan' }; // gerilimden heyecana
+  if (story.gorunum === 'ruya') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.95, pitch: v.perde * (c.yer === 'oda' ? 1.03 : 0.96), emotion: c.yer === 'oda' ? 'neseli' : 'heyecan' }; // çocuk odası neşeli, hayal dünyası heyecanlı
   if (story.gorunum === 'fener') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.9, pitch: v.perde, emotion: 'sakin' }; // şiirsel, ağır okuma
   if (story.gorunum === 'kil') { // iki ses konuşur: ziyaretçi seçilen sesle, kil karakter aynı kaynağın karşı cins sesiyle
     if (c.konusan !== 'karakter') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.86, pitch: v.perde, emotion: 'sakin' };

@@ -359,7 +359,8 @@
     "breadcrumb": "Konum",
     "characters": "Mankenler",
     "batches": "Toplu üretim",
-    "aksiyon": "Aksiyon Kartı"
+    "aksiyon": "Aksiyon Kartı",
+    "ruya": "Oyuncak Rüya"
   },
   "stepNav": {
     "topic": "Konu",
@@ -1675,7 +1676,13 @@
       "fatura": "Ay sonu faturalarıyla savaş",
       "bildirim": "Telefon bildirimlerinden kurtulmak",
       "toplanti": "Bitmeyen toplantı",
-      "disagrisi": "Gece yarısı gelen diş ağrısı"
+      "disagrisi": "Gece yarısı gelen diş ağrısı",
+      "yaris": "Masadaki oyuncak arabanın gece yarışı",
+      "ayyolu": "Oyuncak roketle Ay'a yolculuk",
+      "korsan": "Küvetteki geminin fırtınalı seferi",
+      "itfaiye": "İtfaiyeci olmak isteyen çocuk",
+      "dedetren": "Dedemin oyuncak treni",
+      "pilot": "İlk uçaklar nasıl havada kaldı?"
     },
     "creatures": {
       "kraken": "Kraken",
@@ -1770,14 +1777,16 @@
       "fener": "Fener kuklalar",
       "kil": "Kil arkadaş",
       "duello": "Anime düello",
-      "aksiyon": "Aksiyon kartı"
+      "aksiyon": "Aksiyon kartı",
+      "ruya": "Oyuncak rüya"
     },
     "lookDesc": {
       "murekkep": "İstediğiniz konuyu yazın; senaryosunu yazalım, konunun nesnelerini tasarlayalım ve minik bir kahramanın anlattığı, mürekkep çizgili dikey bir video hazırlayalım.",
       "fener": "Kafası ışıklı kuklalar, minyatür gece setleri, sakin ve duygulu anlatım.",
       "kil": "Kilden bir karakterle tek plan sohbet: canlı yüz, iki ses, içten diyalog.",
       "duello": "Konunuz iki rakibe dönüşür, fırtınalı bir ovada destansı bir dövüş başlar; sonunda her şeyin aslında ne olduğu ortaya çıkar.",
-      "aksiyon": "Konunuz dev bir canavara dönüşür: üstte anime aksiyon sahnesi, altta sosyal medya kartı gibi büyük başlık ve sarı çağrı satırı."
+      "aksiyon": "Konunuz dev bir canavara dönüşür: üstte anime aksiyon sahnesi, altta sosyal medya kartı gibi büyük başlık ve sarı çağrı satırı.",
+      "ruya": "Bir çocuk masasında oyuncağıyla oynar; her itişte görüntü aynı kadrajla hayal dünyasına geçer ve oyuncak gerçek olur. Yağlı boya dokulu, sinema ışıklı."
     },
     "kilShot": {
       "uzak": "Uzaktan yaklaşma",
@@ -1848,6 +1857,19 @@
       "darbe": "Son vuruş",
       "dagilma": "Diz çöküş",
       "bitis": "Uzaklaşma"
+    },
+    "ruyaShot": {
+      "vinn": "Motor sesi",
+      "bakis": "Hayranlık",
+      "yan": "Yandan yakın",
+      "on": "Karşıdan gelen",
+      "takip": "Arkadan takip",
+      "tepe": "Tepeden tur",
+      "ziplama": "Büyük atlayış",
+      "surucu": "Direksiyonda",
+      "genis": "Uçsuz bucaksız",
+      "duman": "Duman",
+      "gulumse": "Gülümseme"
     }
   },
   "brand": {

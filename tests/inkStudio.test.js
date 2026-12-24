@@ -276,3 +276,32 @@ test('aksiyon kartı: plan temizlenir, çevrilir, sesi vardır; bozuk plan anla�
   assert.strictEqual((await planStory({ konu: 'Pazartesi', sure: 45, dil: 'tr', gorunum: 'aksiyon' }, { chat: async () => JSON.stringify({ ...act(), gorunum: undefined }) })).story.gorunum, 'aksiyon');
   const k = G.make(s), sh = AT.map((_, i) => ({ from: i * 2, to: i * 2 + 2, start: i * 2 + 0.2, end: i * 2 + 1.5, words: [], samples: new Float32Array(1000).fill(0.1) })), [L] = require('../remotion/ink/sound').mix({ shots: sh, seconds: AT.length * 2, cues: k.CUES, sound: k.sound }); assert.ok(L.every(Number.isFinite)); assert.ok(L.some((v) => Math.abs(v) > 0.1));
 });
+
+// --- sinema motorunu paylaşan görünümler (real.glsl.js, kit.js) ---
+const numsOk = (v, where) => { if (typeof v === 'number') assert.ok(Number.isFinite(v), where); else if (Array.isArray(v)) v.forEach((x) => numsOk(x, where)); };
+// Sahne sözleşmesi: sayılar geçerli, parça ve grup sayısı real.glsl.js sınırlarında, ışık en fazla 8
+const stageOk = (r, where) => { numsOk([r.cam.pos, r.cam.focal, r.focus, r.dof, r.lights, r.puffs], where); assert.ok(r.M.prims.length <= 384 && r.M.groups.length <= 64, `${where}: ${r.M.prims.length}/${r.M.groups.length}`); assert.ok(r.lights.length <= 8 && r.puffs.length <= 64, `${where}: ışık ${r.lights.length}, duman ${r.puffs.length}`); for (const p of r.M.prims) numsOk([...p.pos, ...p.q, ...p.s, ...p.c, p.k], where); };
+const speaks = (s) => { const k = G.make(s), n = s.cekimler.length, sh = s.cekimler.map((_, i) => ({ from: i * 2, to: i * 2 + 2, start: i * 2 + 0.2, end: i * 2 + 1.5, words: [], samples: new Float32Array(1000).fill(0.1) })), [L] = require('../remotion/ink/sound').mix({ shots: sh, seconds: n * 2, cues: k.CUES, sound: k.sound }); assert.ok(L.every(Number.isFinite)); assert.ok(L.some((v) => Math.abs(v) > 0.1)); };
+const promptHas = (gorunum, lists) => { const [sys] = planMessages({ konu: 'x', sure: 45, dil: 'en', gorunum }); for (const k of lists.flatMap(Object.keys)) assert.ok(sys.content.includes(k), k); assert.ok(!/undefined|\[object|NaN/.test(sys.content)); };
+const TOWER = { ad: 'kule', parcalar: Array.from({ length: 26 }, (_, i) => ({ b: 'kutu', yer: [(i % 5) * 0.2, i * 0.1, 0], olcu: [1, 0.3, 0.4], renk: '#336699' })) };
+
+const Y = globalThis.InkDream, KIT = globalThis.InkKit;
+const YT = [['vinn'], ['bakis'], ['yan', 'oda'], ['yan', 'ruya'], ['on'], ['takip', 'oda'], ['takip', 'ruya'], ['tepe', 'oda'], ['tepe', 'ruya'], ['ziplama', 'oda'], ['ziplama', 'ruya'], ['surucu'], ['genis'], ['duman'], ['gulumse']];
+const dream = (over = {}) => ({ gorunum: 'ruya', uygunluk: 'tam', baslik: 'Deneme', aciklama: 'x', cocuk: { ad: 'Can', sac: 'dagin' }, oyuncak: { tur: 'araba', renk: '#1c4fa8' }, dunya: 'neon', engel: 'trex', nesneler: {}, cekimler: YT.map(([tip, yer]) => ({ tip, yer, metin: 'Motor sesi hazır' })), ...over });
+
+test('oyuncak rüya: her oyuncak, dünya, saç ve çekim sınırlar içinde geçerli çizim verisi verir', () => {
+  const K = Object.keys, toys = K(Y.TOYS), worlds = K(Y.WORLDS), hairs = K(KIT.HAIRS), foes = [...K(Y.CREATURES), 'kitap', 'kule_x'];
+  for (let i = 0; i < 21; i++) {
+    const tur = toys[i % toys.length], s = G.cleanStory(dream({ dunya: worlds[(i + (i / 7 | 0)) % worlds.length], engel: foes[i % foes.length], cocuk: { ad: 'A', sac: hairs[i % hairs.length] }, oyuncak: { tur, nesne: tur === 'nesne' ? 'kule_x' : undefined, renk: '#aa3322' }, nesneler: { kule_x: TOWER } }), { dil: 'tr', sure: 45 }), k = G.make(s);
+    YT.forEach(([tip, yer], q) => { for (const t of [0.02, 1.3, 2.95]) stageOk(k.stage(q, { T: q * 3 + t, t, D: 3 }), `${tur}/${s.dunya} ${tip}-${yer}@${t}`); });
+  }
+});
+
+test('oyuncak rüya: plan temizlenir, çevrilir, sesi vardır; bozuk plan anlaşılır hatayla döner', async () => {
+  const s = G.cleanStory(dream(), { dil: 'tr', sure: 45 }), bad = (over, re) => assert.throws(() => G.cleanStory(dream(over), { dil: 'tr', sure: 45 }), re);
+  assert.strictEqual(s.cocuk.yuz, 'cocuk'); assert.strictEqual(s.cekimler[4].yer, 'ruya');
+  bad({ dunya: 'cehennem' }, /dunya/); bad({ oyuncak: { tur: 'tank' } }, /oyuncak.tur/); bad({ oyuncak: { tur: 'nesne' } }, /nesne/); bad({ engel: 'yok_boyle' }, /nesnesi yok/); bad({ cekimler: dream().cekimler.reverse() }, /ilk çekim/); bad({ cekimler: [] }, /çekim sayısı/);
+  const en = G.translateStory(s, { baslik: 'T', aciklama: 'x', cekimler: YT.map(() => ({ metin: 'The engine is ready' })) }, 'en'); assert.strictEqual(en.dil, 'en'); assert.deepStrictEqual(en.oyuncak, s.oyuncak); assert.throws(() => G.translateStory(s, { cekimler: [] }, 'en'), /öğe/);
+  promptHas('ruya', [Y.SHOTS, Y.WORLDS, Y.TOYS, Y.WHERE, KIT.HAIRS, Y.CREATURES, PROPS]); speaks(s);
+  assert.strictEqual((await planStory({ konu: 'Yarış', sure: 45, dil: 'tr', gorunum: 'ruya' }, { chat: async () => JSON.stringify({ ...dream(), gorunum: undefined }) })).story.gorunum, 'ruya');
+});

@@ -359,7 +359,8 @@
     "breadcrumb": "Breadcrumb",
     "characters": "Characters",
     "batches": "Batch production",
-    "aksiyon": "Action Card"
+    "aksiyon": "Action Card",
+    "ruya": "Toy Dream"
   },
   "stepNav": {
     "topic": "Topic",
@@ -1675,7 +1676,13 @@
       "fatura": "Fighting the end of month bills",
       "bildirim": "Escaping phone notifications",
       "toplanti": "The meeting that never ends",
-      "disagrisi": "A toothache at midnight"
+      "disagrisi": "A toothache at midnight",
+      "yaris": "A toy car's midnight race on a desk",
+      "ayyolu": "To the Moon in a toy rocket",
+      "korsan": "A bathtub ship in a storm",
+      "itfaiye": "The child who wants to be a firefighter",
+      "dedetren": "My grandfather's toy train",
+      "pilot": "How did the first airplanes stay in the air?"
     },
     "creatures": {
       "kraken": "Kraken",
@@ -1770,14 +1777,16 @@
       "fener": "Lantern dolls",
       "kil": "Clay friend",
       "duello": "Anime duel",
-      "aksiyon": "Action card"
+      "aksiyon": "Action card",
+      "ruya": "Toy dream"
     },
     "lookDesc": {
       "murekkep": "Type any topic. We write the script, design the objects it needs and make an ink-lined vertical video told by a tiny hero.",
       "fener": "Dolls with glowing heads, miniature night sets, calm and moving narration.",
       "kil": "A one-take talk with a clay character: a living face, two voices, warm dialogue.",
       "duello": "Your topic becomes two rivals and an epic battle on a stormy plain; the ending reveals what it really was.",
-      "aksiyon": "Your topic becomes a giant monster: an anime action scene on top, a bold social post title and a yellow call line below."
+      "aksiyon": "Your topic becomes a giant monster: an anime action scene on top, a bold social post title and a yellow call line below.",
+      "ruya": "A child plays with a toy at a desk; every push cuts to the same framing in a dream world where the toy is real. Painterly texture, cinematic light."
     },
     "kilShot": {
       "uzak": "Walking up",
@@ -1848,6 +1857,19 @@
       "darbe": "Final blow",
       "dagilma": "It kneels",
       "bitis": "Walking away"
+    },
+    "ruyaShot": {
+      "vinn": "Engine noise",
+      "bakis": "Wonder",
+      "yan": "Side close-up",
+      "on": "Head-on",
+      "takip": "Chase from behind",
+      "tepe": "Circle from above",
+      "ziplama": "The big jump",
+      "surucu": "At the wheel",
+      "genis": "Endless world",
+      "duman": "Smoke",
+      "gulumse": "The smile"
     }
   },
   "brand": {

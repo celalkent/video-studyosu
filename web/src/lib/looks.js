@@ -1,6 +1,6 @@
 // Video tarzları: her tarzın panelde kendi sekmesi vardır; hepsi aynı üretim hattını kullanır (src/inkVideo.js, InkPage.jsx).
 // page: adres ve menü adı (nav.<page>), look: plandaki "gorunum", shots: çekim adlarının çeviri kümesi, ideas: örnek konular ve kart resimleri (public/ink/<ad>.jpg)
-import { Feather, Lamp, MessageCircleHeart, Swords, Zap } from 'lucide-react';
+import { Feather, Lamp, MessageCircleHeart, Swords, Zap, Rocket } from 'lucide-react';
 
 export const LOOKS = [
   { page: 'ink', look: 'murekkep', icon: Feather, shots: 'shot', ideas: ['karadelik', 'kahve', 'fetih', 'trex', 'ejderha', 'yeti'] },
@@ -8,5 +8,6 @@ export const LOOKS = [
   { page: 'kil', look: 'kil', icon: MessageCircleHeart, shots: 'kilShot', ideas: ['oyuncak', 'dis', 'telefon', 'buzul', 'kumbara', 'cesaret'] },
   { page: 'duello', look: 'duello', icon: Swords, shots: 'duelloShot', ideas: ['samuray', 'kahveuyku', 'supurge', 'virus', 'maas', 'erteleme'] },
   { page: 'aksiyon', look: 'aksiyon', icon: Zap, shots: 'aksiyonShot', ideas: ['pazartesi', 'sinav', 'fatura', 'bildirim', 'toplanti', 'disagrisi'] },
+  { page: 'ruya', look: 'ruya', icon: Rocket, shots: 'ruyaShot', ideas: ['yaris', 'ayyolu', 'korsan', 'itfaiye', 'dedetren', 'pilot'] },
 ];
 export const lookOf = (page) => LOOKS.find((x) => x.page === page);
