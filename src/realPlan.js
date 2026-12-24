@@ -7,21 +7,34 @@ const WORDS = { tr: { 30: [42, 52], 45: [66, 78], 60: [90, 104], 90: [138, 158] 
 const LANG_NAME = { tr: 'Türkçe', en: 'İngilizce' }, TONES = { sakin: 'dingin, düşündüren', umut: 'sıcak, ilham veren', gerilim: 'karanlık, gizemli, gergin' };
 const UC_MAX = { 30: 2, 45: 3, 60: 4, 90: 5 }, LINE_MAX = 130, TEXT_MAX = 40, QUERY_MAX = 60;
 
+// Görüntü kaynağı: karisik (Claude seçer), stok, uretim (hepsini bu bilgisayarda biz üretiriz). uretim sınırı yalnız karışıktadır.
+const GORUNTU = ['karisik', 'stok', 'uretim'], URET_MAX = { 30: 4, 45: 6, 60: 8, 90: 10 }, FRAMES = { genis: 'manzara, yapı, gemi, kalabalık; insan varsa arkadan ya da çok uzakta, yüz görünmez', yakin: 'tek kişi göğüsten yukarı, yüzü büyük ve net', nesne: 'insansız: bir eşya, malzeme ya da ayrıntı' };
+const RENKLER = ['dogal', 'sicak', 'soguk', 'siyahbeyaz', 'eski'], MARKS = { olcu: 'gerçek uzunluğu gösteren orantılı çizgi', ok: 'bir şeyi gösteren ok', daire: 'bir şeyi çevreleyen halka', rota: 'harita üzerinde ilerleyen kesikli yol' }, MARK_MAX = 3;
+const recipeText = (v, what) => { const t = String(v ?? '').replace(/\s+/g, ' ').trim(); if (t.length < 60) throw new Error(`${what} çok kısa; İngilizce ve ayrıntılı olmalı`); return t.slice(0, 1100); };
+function cleanOwn(u, at = 'sahne') { if (!u || typeof u !== 'object') return null; if (!Object.hasOwn(FRAMES, u.kadraj)) throw new Error(`${at} "uret" kadraj yakin, genis ya da nesne olmalı`); return { kadraj: u.kadraj, resim: recipeText(u.resim, `${at} "uret" resim`), hareket: recipeText(u.hareket, `${at} "uret" hareket`) }; }
+// Süs sayılan alanlar: hatalıysa plan geri çevrilmez, alan atılır
+function cleanMark(o) { if (!o || !Object.hasOwn(MARKS, o.tur)) return null; if (o.tur === 'olcu') { const m = Number(o.metre); return m >= 0.1 && m <= 1000 ? { tur: 'olcu', metre: m } : null; } const ne = String(o.ne ?? '').replace(/\s+/g, ' ').trim().slice(0, 80); return ne ? { tur: o.tur, ne } : null; }
+function cleanEdit(o) { if (!o || typeof o !== 'object') return null; const n = (v, a, b, or) => { const x = v === undefined || v === null || v === '' ? or : Number(v); return Number.isFinite(x) ? Math.round(Math.min(b, Math.max(a, x)) * 100) / 100 : or; }, e = { renk: RENKLER.includes(o.renk) ? o.renk : 'dogal', yakin: n(o.yakin, 1, 1.6, 1), x: n(o.x, 0, 1, 0.5), y: n(o.y, 0, 1, 0.5), hiz: n(o.hiz, 0.4, 1, 1) }; return e.renk === 'dogal' && e.yakin === 1 && e.hiz === 1 ? null : e; }
+
 const cut = (v, max, what) => { const s = String(v ?? '').replace(/\p{Extended_Pictographic}/gu, '').replace(/[—–]/g, '-').replace(/\s+/g, ' ').trim(); if (s.length > max * 1.15) throw new Error(`${what} en fazla ${max} harf olmalı: "${s.slice(0, 60)}"`); return s; };
 const words = (s) => s.split(/\s+/).filter(Boolean).length;
 const cleanQuery = (q) => String(q ?? '').normalize('NFKD').replace(/[^\w\s-]/g, '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, QUERY_MAX).trim();
 
 // uc: true ise sahnelerdeki 3B tarifler denetlenir, false ise atılır, verilmezse (düzenleme, çeviri) olduğu gibi kalır.
 // strict: Claude'dan gelen plan. Kullanıcının kendi düzenlemesinde kelime sayısı denetlenmez.
-function cleanPlan(o, { sure, dil, uc: three }, { strict = true } = {}) {
+// goruntu: verilmezse sahnelerin üretim tarifi olduğu gibi kalır
+function cleanPlan(o, { sure, dil, uc: three, goruntu }, { strict = true } = {}) {
   if (!o || !Array.isArray(o.cekimler)) throw new Error('"cekimler" listesi yok');
   const [mn, mx] = LIMIT[sure]; if (o.cekimler.length < mn || o.cekimler.length > mx) throw new Error(`sahne sayısı ${mn}-${mx} olmalı, ${o.cekimler.length} geldi`);
   const cekimler = o.cekimler.map((c, i) => {
     const at = `${i + 1}. sahne`, metin = cut(c?.metin, LINE_MAX, `${at} metin`), yazi = cut(c?.yazi, TEXT_MAX, `${at} yazi`), arama = [...new Set((Array.isArray(c?.arama) ? c.arama : []).map(cleanQuery).filter((q) => q.length > 2))].slice(0, 3);
     if (metin.length < 3) throw new Error(`${at} için "metin" gerekli`); if (!arama.length) throw new Error(`${at} için İngilizce "arama" gerekli`);
     let uc = c.uc || null; if (three !== undefined) try { uc = three ? cleanScene(uc) : null; } catch (e) { throw new Error(`${at}: ${e.message}`); }
-    return { metin, ...(yazi ? { yazi } : {}), ...(uc ? { uc } : {}), arama, tarif: String(c.tarif || '').replace(/\s+/g, ' ').trim().slice(0, 220) };
+    const uret = goruntu === undefined ? c.uret || null : goruntu === 'stok' ? null : cleanOwn(c.uret, at), isaret = cleanMark(c.isaret), oynama = cleanEdit(c.oynama);
+    if (goruntu !== undefined && uret && uc) throw new Error(`${at} ya 3B ya da üretim olabilir, ikisi birden olamaz`); if (goruntu === 'uretim' && !uret && !uc) throw new Error(`${at} için "uret" gerekli`);
+    return { metin, ...(yazi ? { yazi } : {}), ...(uc ? { uc } : {}), ...(uret ? { uret } : {}), ...(isaret ? { isaret } : {}), ...(oynama ? { oynama } : {}), arama, tarif: String(c.tarif || '').replace(/\s+/g, ' ').trim().slice(0, 220) };
   });
+  if (goruntu === 'karisik' && cekimler.filter((c) => c.uret).length > URET_MAX[sure]) throw new Error(`en fazla ${URET_MAX[sure]} sahne "uret" olabilir`); if (goruntu !== undefined) cekimler.filter((c) => c.isaret && c.isaret.tur !== 'olcu').slice(MARK_MAX).forEach((c) => { delete c.isaret; });
   if (strict) {
     const S = three ? cekimler.filter((c) => c.uc) : []; if (S.length > UC_MAX[sure]) throw new Error(`en fazla ${UC_MAX[sure]} sahne "uc" olabilir`); if (new Set(S.map((c) => c.uc.ortam)).size > 2) throw new Error('3B sahnelerde bütün filmde en fazla iki farklı "ortam" olabilir');
     if (!cekimler[0].yazi) throw new Error('ilk sahnenin "yazi" alanı videonun ekrandaki başlığıdır, boş olamaz'); const say = cekimler.filter((c) => c.yazi).length; if (say > Math.ceil(cekimler.length / 2)) throw new Error('ekran yazısı sahnelerin en çok yarısında olmalı');
@@ -30,7 +43,7 @@ function cleanPlan(o, { sure, dil, uc: three }, { strict = true } = {}) {
   return { gorunum: 'gercek', dil, sure, ton: Object.hasOwn(TONES, o.ton) ? o.ton : 'umut', baslik: cut(o.baslik, 90, 'başlık') || cekimler[0].yazi || cekimler[0].metin.slice(0, 80), aciklama: String(o.aciklama || '').trim().slice(0, 900), cekimler };
 }
 
-function planMessages({ konu, not = '', sure, dil, uc = false }) {
+function planMessages({ konu, not = '', sure, dil, uc = false, goruntu = 'stok' }) {
   const [mn, mx] = LIMIT[sure], [a, b] = WORDS[dil][sure];
   const list = (o) => Object.entries(o).map(([k, v]) => `${k} (${v})`).join(', '), dar = !process.env[SKETCHFAB.env];
   const system = `Ödüllü kısa belgeseller yazan yönetmensin. Gerçek kamera görüntüleri (stok videolar), anlatıcı sesi ve müzikten oluşan sinematik bir video planlıyorsun. Konu sınırı yok: bilim, tarih, yemek, spor, şehir, sağlık, para, duygu, günlük hayat...
@@ -56,7 +69,10 @@ ${uc ? `
 11. "nesneler": 1-4 nesne. İlki sahnenin konusudur ve "yer"i merkezdir; ötekiler onu tamamlayan, aynı çağa ve mekâna ait eşyalardır. "ara": 3B arşivde aranacak 1-4 sözcüklük İngilizce ad; nesnenin adı en sonda olsun. "ne": nasıl görünmeli. "boy": gerçekteki en uzun kenarı, metre. "yer": ${list(SPOTS)}. Boyları birbirinden çok farklı nesneleri (saat ile gemi gibi) aynı sahneye koyma. Boyu 6 metreyi geçen şeyler (gemi, uçak, tren, bina) 3B sahne olamaz, maket gibi durur; onları gerçek çekimle anlat.
 12. Yalnız cansız nesneler: insan, hayvan, el, yüz, eylem, yazı, bayrak, marka, film ya da oyun karakteri 3B sahne olamaz. Yaygın ve tanınan nesneler seç${dar ? '. Arşiv küçük: eski eşya, mobilya, lamba, mutfak eşyası, alet, kap, müzik aleti, meyve ve yemek, sandık, pusula, büst, araba gibi şeyler bulunur' : ''}. Konuda böyle bir nesne yoksa hiç 3B sahne kullanma; zorlama nesne videoyu bozar.
 13. "plan": ${list(PLANS)}. "hareket": ${list(MOVES)}. "ortam": ${list(PLACE_INFO)}. Film tek elden çıkmış görünsün: bütün 3B sahnelerde aynı "ortam"ı kullan, hikâye gerçekten başka yere geçiyorsa en fazla iki. 3B sahneler art arda gelmesin, planları birbirinden farklı olsun.
-` : ''}
+` : ''}${goruntu === 'stok' ? '' : ownRules(sure, goruntu, uc)}
+İŞARET (isteğe bağlı, çoğu sahnede boş): sahneye "isaret" ekleyebilirsin; görüntünün üstüne biz çizeriz. ${list(MARKS)}.
+- {"tur":"olcu","metre":43}: yalnız boyu kesin bilinen tek bir şeyi gösteren sahnede; karşılaştırma için filmde en az iki kez kullan. Kullanıcı ölçü verdiyse yalnız onları yaz.
+- {"tur":"ok|daire|rota","ne":"haritada Akdeniz kıyısı boyunca giden yol"}: yalnız stok sahnede, gösterilecek şey yerinde duruyorsa; filmde en çok ${MARK_MAX}.
 "ton": ${Object.entries(TONES).map(([k, v]) => `${k} (${v})`).join(', ')}. Müzik ve renk buna göre seçilir.
 Emoji ve uzun tire kullanma. "metin", "yazi", "baslik", "aciklama" ${LANG_NAME[dil]} olacak; "arama" her zaman İngilizce.
 Konu nefret, şiddete özendirme, cinsel içerik, yasa dışı iş, gerçek bir kişiyi karalama ya da uydurma haberi gerçek gibi gösterme istiyorsa uygunluk "yok" yaz.
@@ -65,6 +81,18 @@ ${sure} saniye: ${mn}-${mx} sahne, her "metin" en fazla ${LINE_MAX} harf, toplam
 {"uygunluk":"tam|yok","not":"yok ise kısa Türkçe açıklama","ton":"sakin|umut|gerilim","baslik":"video başlığı (en fazla 80 harf)","aciklama":"yayın için 2 cümle ve 3-5 etiket (#)","cekimler":[{"metin":"anlatıcının sözü","yazi":"","tarif":"...","arama":["...","..."]}]}`;
   return [{ role: 'system', content: system }, { role: 'user', content: `Konu: ${konu}${not ? `\nKullanıcının isteği: ${not}` : ''}` }];
 }
+// Kendi üretimimiz: resim ve hareket modelinin iyi yaptığı ve bozduğu şeyler Tarih Tanığı'nda ölçüldü
+const RECIPE = `"kadraj": ${Object.entries(FRAMES).map(([k, v]) => `${k} (${v})`).join(', ')}. Orta uzaklıktaki yüz bozuk çıkar, isteme.
+"resim" (İngilizce, 60-120 sözcük, düz cümleler): tek ana özne, mekân, malzeme, ışık, hava. Dönemi SOMUT yaz: yıl, coğrafya, malzeme, giysinin kumaşı ve biçimi. Model boş bıraktığın yeri modern şeyle doldurur; o dönemde olmayanı adıyla anma, olanı tarif et. Gerçek fotoğraf ve doğal doku iste; resimde yazı, tabela, bayrak, marka isteme.
+"hareket" (İngilizce, 50-100 sözcük): sahneyi kısaca yeniden tarif et, sonra kamerayı ("The camera holds still, then slowly pushes in") ve 6 saniyeye sığan TEK yalın olayı yaz (dalga, duman, sis, yelkenin dolması, talaş düşmesi). Hızlı eylem ve karmaşık el işi isteme.
+Gemi ve tekneyi uzaktan ya da yandan bütün gövdesiyle göster; tek tek kürek, halat, yelken ipi gibi ince ve çok sayıda parçayı öne çıkarma, bozulur. Yaşayan ya da son yüz yılda yaşamış gerçek kişi, kan, ceset, çıplaklık, zarar gören çocuk yok.`;
+const ownRules = (sure, goruntu, uc) => `
+
+KENDİ ÜRETİMİMİZ
+${goruntu === 'uretim' ? `Bu filmde stok görüntü yok: ${uc ? '3B olanlar dışında ' : ''}bütün sahneler bu bilgisayarda sıfırdan üretilir; her birine "uret" ekle. Her sahne dakikalar sürdüğü için sahne sayısını alt sınıra yakın tut (${LIMIT[sure][0]}-${LIMIT[sure][0] + 2}). Yazı, harita, kadran gibi okunması gereken şeyleri konu etme, bozulur. 5. ve 6. maddedeki "yalnız gerçekten çekilebilecek" sınırı burada geçmez.` : `Her sahnenin en iyi yolunu seç. Stokta bulunmayacak ya da alakasız kliple geçilecek sahneleri (tarihî an, eski gemi ve yapı, geçmişteki insanlar, özel bir atmosfer) biz üretelim: en fazla ${URET_MAX[sure]} sahne, yalnız gerçekten gereken yerde. Bugünün gerçek yerleri ve araçları, yazı, harita, kadran, makine ayrıntısı stok kalsın${uc ? '; öne çıkan tek eşya 3B olsun' : ''}. Bir sahne aynı anda hem "uret" hem "uc" olamaz. Üretilen sahnede 6. maddedeki "yalnız gerçekten çekilebilecek" sınırı geçmez, ama "arama" yine dolu olsun.`}
+Sahneye şunu ekle: "uret":{"kadraj":"genis","resim":"...","hareket":"..."}
+${RECIPE}
+`;
 const asker = (chat, onChild) => chat || ((m) => (claudeCodeAvailable() ? claudeCodeChat(m, { onChild }) : writerChat(m)));
 async function planReal(req, { chat, onChild } = {}) {
   const r = await requestJson(planMessages(req), (o) => (o.uygunluk === 'yok' ? { unfit: String(o.not || '').slice(0, 300) } : { story: cleanPlan(o, req) }), { chat: asker(chat, onChild), maxAttempts: 3 });
@@ -104,4 +132,4 @@ function soundOf(story) {
   const C = story.cekimler, n = C.length, seed = [...story.baslik].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
   return { LINES: { [story.dil]: C.map((c) => c.metin) }, CUES: C.map((c, i) => (i && c.yazi ? [[0.05, 'ufle', 0.16, 0, 1]] : [])), sound: { style: 'sinema', ton: story.ton, seed, beats: [], hush: [], bed: () => 'yok', major: () => story.ton !== 'gerilim', calm: (k) => k < Math.max(1, Math.round(n * 0.2)) || k >= n - 1, post: C.map((c, i) => (i === n - 1 ? 2.4 : c.yazi ? 0.55 : 0.34)) } };
 }
-module.exports = { SECONDS, LIMIT, WORDS, UC_MAX, LINE_MAX, TEXT_MAX, cleanQuery, planMessages, cleanPlan, planReal, translateReal, applyTexts, pickMessages, cleanPicks, pickClips, soundOf };
+module.exports = { SECONDS, LIMIT, WORDS, UC_MAX, GORUNTU, URET_MAX, RENKLER, FRAMES, RECIPE, recipeText, cleanOwn, cleanMark, cleanEdit, LINE_MAX, TEXT_MAX, cleanQuery, planMessages, cleanPlan, planReal, translateReal, applyTexts, pickMessages, cleanPicks, pickClips, soundOf };
