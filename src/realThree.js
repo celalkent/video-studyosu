@@ -5,8 +5,8 @@ const { spawn } = require('child_process'), { ffmpegPath, mediaDuration } = requ
 
 const DIR = path.join(__dirname, '..', 'remotion', 'real3d'), DRACO = path.dirname(require.resolve('three/examples/jsm/libs/draco/gltf/draco_decoder.js')), FPS = 30, SAMPLES = 40;
 const MOVES = { yorunge: 'nesnenin çevresinde ağır dönüş', yaklas: 'yavaşça yaklaşma', yuksel: 'alçaktan yükselme' };
-// Ortam: [ışık haritası, yüzey dokusu, doku tekrarı, hedef parlaklık]
-const PLACES = { studyo: ['brown_photostudio_02', 'black_walnut_veneer_01', 5, 0.34], ev: ['comfy_cafe', 'wood_table_001', 5, 0.38], atolye: ['artist_workshop', 'wood_table_worn', 6, 0.36], gunbatimi: ['belfast_sunset', 'asphalt_02', 7, 0.36], orman: ['forest_slope', 'gravelly_sand', 7, 0.36], gece: ['cobblestone_street_night', 'asphalt_04', 7, 0.24] };
+// Ortam: [ışık haritası, yüzey dokusu, doku tekrarı, hedef parlaklık, haritanın yönü (arka planı ve ışığı gözle seçildi)]
+const PLACES = { studyo: ['brown_photostudio_02', 'black_walnut_veneer_01', 5, 0.4, 4.19], ev: ['comfy_cafe', 'wood_table_001', 5, 0.42, 5.24], atolye: ['artist_workshop', 'wood_table_worn', 6, 0.4, 3.14], gunbatimi: ['belfast_sunset', 'asphalt_02', 7, 0.4, 3.14], orman: ['forest_slope', 'gravelly_sand', 7, 0.4, 3.14], gece: ['cobblestone_street_night', 'asphalt_04', 7, 0.27, 3.14] };
 const PLACE_INFO = { studyo: 'fotoğraf stüdyosu', ev: 'sıcak bir oda, ahşap masa', atolye: 'atölye, eski ahşap', gunbatimi: 'açık hava, gün batımı', orman: 'orman, toprak', gece: 'gece sokağı' };
 const rm = (p) => { try { fs.rmSync(p, { recursive: true, force: true }); } catch { /* kullanımda olabilir */ } };
 

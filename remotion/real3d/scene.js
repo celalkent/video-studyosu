@@ -31,7 +31,8 @@ window.kur = async (o) => {
   R.setPixelRatio(1); R.setSize(o.w, o.h); R.toneMapping = THREE.AgXToneMapping; document.body.appendChild(R.domElement); await R.init();
   scene = new THREE.Scene(); cam = new PhysicalCamera(28, o.w / o.h, 0.01, 200); scene.add(cam);
   scene.environment = await hdr(o.isik); scene.background = await hdr(o.arka); // arka plan küçük boy: gerçek mercekteki gibi yumuşak görünür
-  scene.environmentRotation.set(0, o.don, 0); // ortama bağlı: aynı ortamdaki bütün sahneler aynı ışığı ve arka planı alır scene.backgroundRotation.copy(scene.environmentRotation);
+  // Yön ortama bağlıdır: aynı ortamdaki bütün sahneler aynı ışığı ve arka planı alır
+  scene.environmentRotation.set(0, o.don, 0); scene.backgroundRotation.copy(scene.environmentRotation);
   const L = loader(o), M = await Promise.all(o.nesneler.map((n) => load(L, n))), P = place(M.map((m, k) => ({ boyut: m.boyut, boy: o.nesneler[k].boy, yer: o.nesneler[k].yer })), { dikey: o.h > o.w });
   M.forEach(({ grup }, k) => { const q = P.ogeler[k]; grup.scale.setScalar(q.olcek); grup.position.set(q.x, 0, q.z); scene.add(grup); }); [ana] = P.ogeler; hedef = P.hedef;
   const z = o.zemin, u = z.tekrar, m = new THREE.MeshPhysicalMaterial({ map: await tex(z.renk, true, u), normalMap: await tex(z.normal, false, u), roughnessMap: await tex(z.puruz, false, u) }), p = new THREE.Mesh(new THREE.CircleGeometry(12, 96), m); p.rotation.x = -PI / 2; scene.add(p);
