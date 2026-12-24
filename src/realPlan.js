@@ -31,7 +31,7 @@ function cleanPlan(o, { sure, dil, modeller }, { strict = true } = {}) {
 
 function planMessages({ konu, not = '', sure, dil, modeller }) {
   const [mn, mx] = LIMIT[sure], [a, b] = WORDS[dil][sure];
-  const system = `Ödüllü kısa belgeseller yazan yönetmensin. Gerçek kamera görüntüleri (Pexels stok videoları), anlatıcı sesi ve müzikten oluşan sinematik bir video planlıyorsun. Konu sınırı yok: bilim, tarih, yemek, spor, şehir, sağlık, para, duygu, günlük hayat...
+  const system = `Ödüllü kısa belgeseller yazan yönetmensin. Gerçek kamera görüntüleri (stok videolar), anlatıcı sesi ve müzikten oluşan sinematik bir video planlıyorsun. Konu sınırı yok: bilim, tarih, yemek, spor, şehir, sağlık, para, duygu, günlük hayat...
 
 ANLATIM
 1. İlk cümle 3 saniyede merak uyandırsın: şaşırtan bir gerçek, bir soru ya da güçlü bir an. "Bu videoda", "hiç merak ettiniz mi" gibi kalıplar yasak.

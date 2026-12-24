@@ -87,21 +87,22 @@ function registerRealRoutes(app, deps = {}) {
     stage(job, 'translate', 0, { adim: first }); const sesler = { ...v.story.sesler, [dil]: sameSource(v.story, dil) }, story = await translateReal(v.story, dil, ai(job)); check(job);
     await produce(job, { ...v, id: newId(), formatlar: [], created_at: new Date().toISOString(), updated_at: undefined, story: { ...story, sesler, ses: sesler[dil], muzik: v.story.muzik, altyazi: v.story.altyazi } }, formats, first);
   }
-  const ready = () => !!(process.env.PEXELS_API_KEY || deps.footage);
+  const ready = () => !!(require('./realFootage').active().length || deps.footage);
 
   app.get('/api/real', async (req, res) => res.json({ videos: list(req.session.user).map(summary), voices, seconds: SECONDS, hazir: ready(), yonetici: isAdmin(req.session.user), uc: await T.status() }));
   // Ayarlar sayfası: anahtarın kendisi asla gönderilmez, yalnız maskeli ipucu
-  const envOpt = deps.envFile ? { file: deps.envFile } : undefined, keyState = (req) => ({ var: !!process.env.PEXELS_API_KEY, ipucu: isAdmin(req.session.user) ? maskSecret(process.env.PEXELS_API_KEY) : '', yonetici: isAdmin(req.session.user) });
+  const S = require('./realFootage').SOURCES, { sourceOf, active } = require('./realFootage'), envOpt = deps.envFile ? { file: deps.envFile } : undefined;
+  const keyState = (req) => { const yonetici = isAdmin(req.session.user); return { var: active().length > 0, yonetici, kaynaklar: Object.entries(S).map(([id, k]) => ({ id, ad: k.ad, var: !!process.env[k.env], ipucu: yonetici ? maskSecret(process.env[k.env]) : '' })) }; };
   app.get('/api/real/key', (req, res) => res.json(keyState(req)));
-  app.delete('/api/real/key', (req, res) => { if (!isAdmin(req.session.user)) return err(res, 403, 'Bu ayarı yalnızca yönetici değiştirebilir.'); updateEnv({ PEXELS_API_KEY: '' }, envOpt); res.json(keyState(req)); });
+  app.delete('/api/real/key/:kaynak', (req, res) => { if (!isAdmin(req.session.user)) return err(res, 403, 'Bu ayarı yalnızca yönetici değiştirebilir.'); if (!Object.hasOwn(S, req.params.kaynak)) return err(res, 404, 'Kaynak bulunamadı.'); updateEnv({ [S[req.params.kaynak].env]: '' }, envOpt); res.json(keyState(req)); });
   app.post('/api/real/key', async (req, res) => {
-    if (!isAdmin(req.session.user)) return err(res, 403, 'Anahtarı yalnız yönetici girebilir.'); const key = String(req.body?.key || '').trim(); if (!/^[A-Za-z0-9]{30,100}$/.test(key)) return err(res, 400, 'Anahtar eksik ya da hatalı görünüyor. Pexels sayfasından tamamını kopyalayın.');
-    try { await F.search('nature', 'yatay', { key, count: 1 }); } catch (e) { return err(res, 400, e.userMessage || 'Anahtar denenemedi.'); } updateEnv({ PEXELS_API_KEY: key }, deps.envFile ? { file: deps.envFile } : undefined); res.json({ hazir: true });
+    if (!isAdmin(req.session.user)) return err(res, 403, 'Anahtarı yalnız yönetici girebilir.'); const key = String(req.body?.key || '').trim(), kaynak = sourceOf(key); if (!kaynak) return err(res, 400, 'Anahtar eksik ya da hatalı görünüyor. Pixabay ya da Pexels sayfasından tamamını kopyalayın.');
+    try { await F.search('nature', 'yatay', { key, count: 3 }); } catch (e) { return err(res, 400, e.userMessage || 'Anahtar denenemedi.'); } updateEnv({ [S[kaynak].env]: key }, envOpt); res.json(keyState(req));
   });
   app.post('/api/real', async (req, res) => {
     const b = req.body || {}, one = (x) => String(x || '').replace(/\s+/g, ' ').trim(), konu = one(b.konu), not = one(b.not), sure = Number(b.sure) || 45, both = b.dil === 'ikisi', dil = b.dil === 'en' ? 'en' : 'tr', formats = b.format === 'ikisi' ? FORMATS : [b.format || 'dikey'];
     if (konu.length < 3 || konu.length > MAX_TOPIC) return err(res, 400, `Konu 3-${MAX_TOPIC} karakter olmalı.`); if (not.length > MAX_NOTE) return err(res, 400, `Not en fazla ${MAX_NOTE} karakter olabilir.`); if (!SECONDS.includes(sure)) return err(res, 400, 'Süre 30, 45, 60 ya da 90 saniye olmalı.'); if (!formats.every((f) => FORMATS.includes(f))) return err(res, 400, 'Seçilen video biçimi bulunamadı.');
-    for (const d of ['tr', 'en']) if (b.sesler?.[d] && !VOICES[d].some((v) => v.id === b.sesler[d])) return err(res, 400, 'Seçilen ses bulunamadı. Sayfayı yenileyip tekrar seçin.'); if (!ready()) return err(res, 400, 'Önce ücretsiz Pexels anahtarınızı girin.');
+    for (const d of ['tr', 'en']) if (b.sesler?.[d] && !VOICES[d].some((v) => v.id === b.sesler[d])) return err(res, 400, 'Seçilen ses bulunamadı. Sayfayı yenileyip tekrar seçin.'); if (!ready()) return err(res, 400, 'Önce ücretsiz Pixabay ya da Pexels anahtarınızı girin.');
     const uc = b.uc === true; if (uc && !(await T.status()).hazir) return err(res, 400, '3B sahneler bu bilgisayarda çizilemiyor. Seçeneği kapatıp tekrar deneyin.'); if (running) return err(res, 409, KEEP_LINE);
     const id = newId(), grup = id.slice(3), user = req.session.user, sesler = { tr: voiceOf('tr', b.sesler?.tr).id, en: voiceOf('en', b.sesler?.en).id };
     res.status(202).json({ job: start(req, 'create', konu, 'plan', formats.length * (both ? 2 : 1), async (job) => {
@@ -114,7 +115,7 @@ function registerRealRoutes(app, deps = {}) {
   app.get('/api/real/job', (req, res) => res.json({ job: jobView(jobs.get(req.session.user)) }));
   app.post('/api/real/job/cancel', (req, res) => { const j = jobs.get(req.session.user); if (!j || j !== running) return err(res, 409, 'Çalışan bir gerçekçi video işi yok.'); j.stopped = true; j.status = 'cancelled'; j.child?.kill(); res.json({ ok: true }); });
 
-  const own = (req, res) => { const v = load(req.session.user, req.params.id); if (!v) err(res, 404, 'Video bulunamadı.'); return v; }, thumb = (c) => c && { id: c.id, ad: c.ad, sure: c.sure, kapak: c.kapak, sayfa: c.sayfa, kisi: c.kisi };
+  const own = (req, res) => { const v = load(req.session.user, req.params.id); if (!v) err(res, 404, 'Video bulunamadı.'); return v; }, thumb = (c) => c && { id: c.id, ad: c.ad, sure: c.sure, kapak: c.kapak, sayfa: c.sayfa, kisi: c.kisi, kaynak: c.kaynak || 'Pexels' };
   app.post('/api/real/:id/translate', (req, res) => {
     const v = own(req, res); if (!v) return; const dil = v.story.dil === 'en' ? 'tr' : 'en'; if (siblings(req.session.user, v).some((x) => x.story.dil === dil)) return err(res, 409, `Bu videonun ${LANG_NAME[dil]} sürümü zaten var.`); if (running) return err(res, 409, KEEP_LINE);
     res.status(202).json({ job: start(req, 'translate', v.konu, 'translate', v.formatlar.length, (job) => translated(job, v, dil, v.formatlar, 1)) });
@@ -137,7 +138,7 @@ function registerRealRoutes(app, deps = {}) {
   });
   app.get('/api/real/:id', (req, res) => {
     const v = own(req, res); if (!v) return; let P; try { P = loadShots(req.session.user, v.grup); } catch { P = { sahneler: v.story.cekimler.map(() => ({})) }; }
-    const klip = P.sahneler.map((s) => Object.fromEntries(v.formatlar.map((f) => [f, thumb(chosen(s, f))]))), kisiler = [...new Set(klip.flatMap((k) => Object.values(k)).filter(Boolean).map((c) => c.kisi).filter(Boolean))], kaynak = [kisiler.length && `${v.story.dil === 'en' ? 'Footage' : 'Görüntüler'}: Pexels (${kisiler.join(', ')})`, ...T.credits(v.story.cekimler.map((c, i) => (c.uc && v.formatlar.some((f) => !klip[i][f]) ? c.uc : null)).filter(Boolean))].filter(Boolean).join('\n');
+    const klip = P.sahneler.map((s) => Object.fromEntries(v.formatlar.map((f) => [f, thumb(chosen(s, f))]))), used = klip.flatMap((k) => Object.values(k)).filter(Boolean), kaynak = [...['Pexels', 'Pixabay'].map((ad) => { const K = [...new Set(used.filter((c) => c.kaynak === ad).map((c) => c.kisi).filter(Boolean))]; return K.length && `${v.story.dil === 'en' ? 'Footage' : 'Görüntüler'}: ${ad} (${K.join(', ')})`; }), ...T.credits(v.story.cekimler.map((c, i) => (c.uc && v.formatlar.some((f) => !klip[i][f]) ? c.uc : null)).filter(Boolean))].filter(Boolean).join('\n');
     res.json({ ...summary(v), not: v.not, voices: voices[v.story.dil], ses: v.story.ses, muzik: v.story.muzik !== false, altyazi: v.story.altyazi !== false, aciklama: [v.story.aciklama, kaynak].filter(Boolean).join('\n\n'), sinir: { metin: LINE_MAX, yazi: TEXT_MAX }, diger: siblings(req.session.user, v).map((x) => ({ id: x.id, dil: x.story.dil })), cekimler: v.story.cekimler.map((c, i) => ({ metin: c.metin, yazi: c.yazi || '', tarif: c.tarif, arama: c.arama?.[0] || '', uc: c.uc || null, klip: klip[i], adaylar: Object.fromEntries(v.formatlar.map((f) => [f, (P.sahneler[i][f]?.adaylar || []).slice(0, 12).map(thumb)])) })) });
   });
   const file = (ext, type) => (req, res) => {

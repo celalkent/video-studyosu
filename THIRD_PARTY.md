@@ -86,6 +86,7 @@ dosyasının kaynağını ve lisansını (ör. CC0, MIT ya da açık kullanım i
 
 | Hizmet | Durum |
 |---|---|
+| Pixabay | Ücretsiz API (Pixabay Content License); ticari kullanım serbest, tek başına yeniden dağıtılamaz. Aramalar 24 saat saklanır, kaynak gösterilir |
 | Pexels | Ücretsiz API; ticari kullanım serbest, tek başına yeniden satılamaz. Çekenlerin adı açıklamaya eklenir |
 | Microsoft Edge "sesli oku" (edge-tts) | Resmî API değildir; Microsoft'un hizmet koşulları geçerli olabilir. Ticari yayın için Azure AI Speech önerilir |
 | ElevenLabs | Ücretli. Ücretsiz planda ticari kullanım yok; yayında başlıkta "elevenlabs.io" veya "11.ai" atfı gerekir |

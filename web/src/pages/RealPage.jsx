@@ -11,13 +11,13 @@ import { ConfirmDialog, Modal } from '../components/ui/Modal';
 import { PageHeader, SectionHeader } from '../components/layout/PageHeader';
 import { cn } from '../lib/cn';
 import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
-import { PexelsKeyForm } from '../features/settings/PexelsSettings';
+import { StockKeyForm } from '../features/settings/StockSettings';
 import { LANG_LABEL, SourcePicker, VoicePicker, ofSource, useJob } from './InkPage';
 
 // Gerçekçi Video: konu → senaryo (Claude) → gerçek çekimler (Pexels) ve istenirse 3B sahneler → anlatım, müzik, altyazı.
 const FORMATS = ['dikey', 'yatay'], IDEAS = ['kahve', 'istanbul', 'uyku', 'okyanus', 'ekmek', 'bulut'];
 const fileUrl = (v, kind, f, extra = '') => `/api/real/${v.id}/${kind}?f=${f}&v=${encodeURIComponent(v.updated_at)}${extra}`;
-const small = (u) => `${u.split('?')[0]}?auto=compress&cs=tinysrgb&w=360`;
+const small = (u) => /pexels\.com/.test(u) ? `${u.split('?')[0]}?auto=compress&cs=tinysrgb&w=360` : u;
 
 export function RealPage({ id }) {
   return id ? <Detail id={id} /> : <Overview />;
@@ -47,7 +47,7 @@ function KeyCard({ admin, onReady }) {
     <Card className="mb-6 p-5 sm:p-6">
       <h2 className="flex items-center gap-2 font-semibold"><KeyRound className="size-5 text-brand-600" aria-hidden />{t('real.key.title')}</h2>
       <p className="mt-1 max-w-2xl text-[13px] text-muted">{admin ? t('real.key.about') : t('real.key.askAdmin')}</p>
-      {admin && <div className="mt-4"><PexelsKeyForm onSaved={onReady} /></div>}
+      {admin && <div className="mt-4"><StockKeyForm onSaved={onReady} /></div>}
     </Card>
   );
 }
@@ -161,7 +161,7 @@ function ClipDialog({ id, scene, index, format, value, onPick, onClose }) {
             <li key={c.id}>
               <button type="button" aria-pressed={value?.id === c.id} onClick={() => onPick(c)} className={cn('block w-full overflow-hidden rounded-xl border-2 text-left', value?.id === c.id ? 'border-brand-500' : 'border-transparent hover:border-line-strong')}>
                 <img src={small(c.kapak)} alt={c.ad} loading="lazy" referrerPolicy="no-referrer" className={cn('w-full bg-surface-2 object-cover', format === 'dikey' ? 'aspect-[9/16]' : 'aspect-video')} />
-                <span className="block truncate px-2 py-1.5 text-[12px] text-muted">{fmtSec(c.sure)} · {c.kisi}</span>
+                <span className="block truncate px-2 py-1.5 text-[12px] text-muted">{fmtSec(c.sure)} · {c.kisi} · {c.kaynak}</span>
               </button>
             </li>
           ))}
