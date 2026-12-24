@@ -2,9 +2,9 @@
 //   data/witness/<kullanıcı>/<tt-…>.json, <tt-…>.<dil>-<biçim>.mp4 ve .jpg, <tt-…>/ (resimler ve klipler; bütün diller ortak kullanır)
 // Biten her sahne kaydedilir: durdurulan ya da hata veren iş "Devam et" ile kaldığı yerden sürer.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const GEN = require('./witnessGen'), { SECONDS, LANGS, PLACE_MAX, SUB_MAX, planWitness, pickImages, checkClips, reviseScene, withTexts, framed } = require('./witnessPlan'), { makeSound } = require('./witnessSound'), { serve } = require('./brandVideo');
+const GEN = require('./witnessGen'), { SECONDS, LANGS, PLACE_MAX, SUB_MAX, planWitness, pickImages, checkClips, reviseScene, withTexts, framed } = require('./witnessPlan'), { makeSound } = require('./witnessSound'), { serve } = require('./brandVideo'), { makeScenes } = require('./sceneMaker'), LOCK = require('./gpuLock');
 
-const ID_RE = /^tt-[a-f0-9]{16}$/, FORMATS = ['dikey', 'yatay'], MAX_TOPIC = 300, MAX_NOTE = 400, CANDIDATES = 2, ROUNDS = 3, BATCH = 4;
+const ID_RE = /^tt-[a-f0-9]{16}$/, FORMATS = ['dikey', 'yatay'], MAX_TOPIC = 300, MAX_NOTE = 400;
 const KEEP_LINE = 'Şu anda bir Tarih Tanığı videosu hazırlanıyor. Lütfen bitmesini bekleyin.', AI_NOTE = { tr: 'Görüntüler yapay zekâ ile canlandırılmıştır.', en: 'Visuals are AI-generated reconstructions.' };
 const root = () => path.join(path.resolve(process.env.DATA_DIR || path.join(__dirname, '..', 'data')), 'witness');
 const dirOf = (user) => path.join(root(), String(user).replace(/[^\w.-]/g, '_')), fileOf = (user, id, ext = 'json') => path.join(dirOf(user), `${id}.${ext}`), sceneDir = (user, id) => path.join(dirOf(user), id);
@@ -12,7 +12,7 @@ const rm = (p) => { try { fs.rmSync(p, { recursive: true, force: true }); } catc
 function load(user, id) { if (!ID_RE.test(String(id))) return null; try { return JSON.parse(fs.readFileSync(fileOf(user, id), 'utf8')); } catch { return null; } }
 function save(user, v) { const f = fileOf(user, v.id); fs.mkdirSync(dirOf(user), { recursive: true }); fs.writeFileSync(`${f}.tmp`, JSON.stringify(v, null, 1)); fs.renameSync(`${f}.tmp`, f); }
 function list(user) { let files = []; try { files = fs.readdirSync(dirOf(user)).filter((f) => /^tt-[a-f0-9]{16}\.json$/.test(f)); } catch { /* henüz yok */ } return files.map((f) => load(user, f.slice(0, -5))).filter(Boolean).sort((a, b) => b.created_at.localeCompare(a.created_at)); }
-const newSeed = () => crypto.randomInt(1, 2 ** 31 - 1), wanted = (v) => v.istenen.diller.flatMap((d) => v.istenen.formatlar.map((f) => `${d}-${f}`));
+const wanted = (v) => v.istenen.diller.flatMap((d) => v.istenen.formatlar.map((f) => `${d}-${f}`));
 
 async function drawWitness({ story, dil, format, klipler, dir, wav, tmp }, { onChild, onProgress, onVideo }) {
   const { renderComposition } = require('./render'), { makeCancelSignal } = require('@remotion/renderer'), web = await serve(dir, wav), out = `${tmp}.mp4`, jpg = `${tmp}.jpg`, { cancelSignal, cancel } = makeCancelSignal(); onChild?.({ kill: cancel });
@@ -34,45 +34,16 @@ function registerWitnessRoutes(app, deps = {}) {
   async function each(job, status, items, total, work) { const t = Date.now(); for (const [k, it] of items.entries()) { check(job); stage(job, status, Math.round((k / items.length) * 100), { sahne: it.i + 1, sahneler: total, kalan: k ? Math.round(((Date.now() - t) / k) * (items.length - k) / 1000) : null }); await work(it); check(job); } }
 
   // Bir biçimin eksik sahnelerini tamamlar. v.sahneler[biçim][i] = { resim, klip, sure, uyari }
-  async function makeScenes(job, v, f) {
-    const user = job.user, dir = sceneDir(user, v.id), S = v.story.sahneler, st = (v.sahneler[f] ||= S.map(() => ({}))), yatay = f === 'yatay', p = (n) => path.join(dir, n), keep = () => { v.updated_at = new Date().toISOString(); save(user, v); }; fs.mkdirSync(dir, { recursive: true });
-    // 1) resim: sahne başına iki aday, Claude seçer; hiçbiri olmazsa düzeltilmiş tarifle yeniden
-    let todo = S.map((_, i) => i).filter((i) => !(st[i].resim && fs.existsSync(p(st[i].resim))));
-    for (let tur = 0; todo.length; tur++) {
-      const cand = new Map(todo.map((i) => [i, []])), key = crypto.randomBytes(3).toString('hex');
-      await each(job, 'resim', todo.flatMap((i) => Array.from({ length: CANDIDATES }, (_, k) => ({ i, k }))), S.length, async ({ i, k }) => { const n = `r${i}-${f}-${key}${k}.png`; await G.drawImage({ prompt: framed(S[i], 'resim'), format: f, seed: newSeed(), out: p(n) }, { onChild: child(job) }); cand.get(i).push(n); });
-      stage(job, 'secim'); const next = [], tmp = [];
-      try {
-        for (let b = 0; b < todo.length; b += BATCH) {
-          const ids = todo.slice(b, b + BATCH), images = []; for (const i of ids) { const J = cand.get(i).map((n) => { const j = p(`${n}.jpg`); tmp.push(j); return G.still(p(n), j); }), pano = p(`pano-${i}.jpg`); tmp.push(pano); images.push(await G.board(J, pano, { yatay, ...browser(job) })); check(job); }
-          let picks; try { picks = await pickImages(v.story, ids.map((i) => ({ i, n: cand.get(i).length })), ai(job, { images })); } catch (e) { check(job); console.warn(`[tanık] resim seçimi: ${e.message}`); picks = ids.map((i) => ({ i, k: 0, uyari: 'Resim denetlenemedi' })); } check(job);
-          for (const x of picks) { if (x.k < 0 && tur < ROUNDS - 1) { S[x.i].resim = x.resim; next.push(x.i); } else { const k = Math.max(0, x.k); st[x.i] = { resim: cand.get(x.i)[k], ...(x.uyari || x.k < 0 ? { uyari: x.uyari || 'Resimde döneme uymayan bir ayrıntı kalmış olabilir' } : {}) }; } }
-          keep(); job.progress = Math.round(((b + ids.length) / todo.length) * 100);
-        }
-      } finally { tmp.forEach(rm); for (const [i, L] of cand) for (const n of L) if (st[i].resim !== n) rm(p(n)); } todo = next;
-    }
-    // 2) hareket: klip bozulmuşsa Claude'un düzelttiği tarifle yeniden; son denemede de düzelmezse sahne işaretlenir
-    todo = S.map((_, i) => i).filter((i) => !(st[i].klip && fs.existsSync(p(st[i].klip))) || !st[i].bakildi);
-    while (todo.length) { // deneme sayısı kayıttadır: durdurulup sürdürülen iş baştan saymaz
-      await each(job, 'hareket', todo.filter((i) => !(st[i].klip && fs.existsSync(p(st[i].klip)))).map((i) => ({ i })), S.length, async ({ i }) => { const n = `k${i}-${f}-${crypto.randomBytes(3).toString('hex')}.mp4`, r = await G.animate({ image: p(st[i].resim), prompt: framed(S[i], 'hareket'), format: f, seed: newSeed(), out: p(n) }, { onChild: child(job) }); Object.assign(st[i], { klip: n, sure: r.sure, bakildi: false }); keep(); });
-      stage(job, 'kontrol'); const next = [], tmp = [];
-      try {
-        for (let b = 0; b < todo.length; b += BATCH) {
-          const ids = todo.slice(b, b + BATCH), images = []; for (const i of ids) { const first = p(`ilk-${i}.jpg`), pano = p(`pano-${i}.jpg`), L = [G.still(p(st[i].resim), first), ...G.clipStills(p(st[i].klip), st[i].sure, p(`kare-${i}`))]; tmp.push(...L, pano); images.push(await G.board(L, pano, { yatay, ...browser(job) })); check(job); }
-          let R; try { R = await checkClips(v.story, ids, ai(job, { images })); } catch (e) { check(job); console.warn(`[tanık] klip denetimi: ${e.message}`); R = ids.map((i) => ({ i, ok: false, neden: 'Klip denetlenemedi', son: true })); } check(job);
-          for (const x of R) { const s = st[x.i]; if (x.ok) s.bakildi = true; else if (!x.son && (s.deneme || 0) < ROUNDS - 1) { console.log(`[tanık] ${x.i + 1}. sahnenin klibi yenileniyor: ${x.neden}`); s.deneme = (s.deneme || 0) + 1; rm(p(s.klip)); delete s.klip; S[x.i].hareket = x.hareket; next.push(x.i); } else { s.bakildi = true; s.uyari = x.neden || 'Hareket sırasında bozulma olabilir'; } }
-          keep(); job.progress = Math.round(((b + ids.length) / todo.length) * 100);
-        }
-      } finally { tmp.forEach(rm); } todo = next;
-    }
-    return st;
+  async function scenesOf(job, v, f) {
+    const S = v.story.sahneler, st = (v.sahneler[f] ||= S.map(() => ({})));
+    return makeScenes({ scenes: S, st, dir: sceneDir(job.user, v.id), format: f, G, tag: 'tanık', prompt: (i, key) => framed(S[i], key), pick: (rows, images) => pickImages(v.story, rows, ai(job, { images })), inspect: (ids, images) => checkClips(v.story, ids, ai(job, { images })), keep: () => { v.updated_at = new Date().toISOString(); save(job.user, v); }, check: () => check(job), child: child(job), stage: (...a) => stage(job, ...a), each: (...a) => each(job, ...a), browser: browser(job) });
   }
   // İstenen bütün videolar: önce biçimin sahneleri, sonra her dilin birleştirilmesi
   async function produce(job, v) {
     const dir = sceneDir(job.user, v.id); job.videoId = v.id;
     for (const f of v.istenen.formatlar) {
       const keys = v.istenen.diller.map((d) => [d, `${d}-${f}`]).filter(([, k]) => !v.videolar.includes(k)); if (!keys.length) continue;
-      const st = await makeScenes(job, v, f), wav = path.join(dir, 'ses.wav'); let at = 0; stage(job, 'render');
+      const st = await scenesOf(job, v, f), wav = path.join(dir, 'ses.wav'); let at = 0; stage(job, 'render');
       try {
         await sound(v.story.sahneler.map((s, i) => { const from = at; at += st[i].sure; return { from, sure: st[i].sure, ortam: s.ortam, olay: s.olay, olaySn: s.olaySn }; }), wav); check(job);
         for (const [n, [dil, key]] of keys.entries()) await draw({ story: v.story, dil, format: f, klipler: st.map((s) => ({ dosya: s.klip, sure: s.sure })), dir, wav, tmp: path.join(dirOf(job.user), `${v.id}.yeni`) }, { onChild: child(job), onProgress: (p) => { if (!job.stopped) job.progress = Math.round((n * 100 + p) / keys.length); }, onVideo: (mp4, jpg) => { check(job); fs.renameSync(mp4, fileOf(job.user, v.id, `${key}.mp4`)); fs.renameSync(jpg, fileOf(job.user, v.id, `${key}.jpg`)); v.videolar = [...new Set([...v.videolar, key])]; v.updated_at = new Date().toISOString(); save(job.user, v); } });
@@ -80,8 +51,8 @@ function registerWitnessRoutes(app, deps = {}) {
     }
   }
   function start(req, konu, status, work, videoId = null) {
-    const job = { id: crypto.randomBytes(8).toString('hex'), user: req.session.user, konu, status, progress: 0, videoId, startedAt: Date.now() }; running = job; jobs.set(job.user, job);
-    work(job).then(() => { if (!job.stopped) Object.assign(job, { status: 'done', progress: 100 }); }).catch((e) => { if (job.stopped) return; console.error(`[tanık] ${konu}: ${e.message}`); Object.assign(job, { status: 'error', error: e.userMessage || (job.status === 'plan' ? 'Senaryo yazılamadı (Claude yanıt vermedi ya da kullanım sınırı doldu). Biraz sonra tekrar deneyin.' : 'Video hazırlanırken bir hata oluştu. "Devam et" düğmesiyle kaldığı yerden sürdürebilirsiniz.') }); }).finally(() => { job.child = null; if (running === job) running = null; });
+    const job = { id: crypto.randomBytes(8).toString('hex'), user: req.session.user, konu, status, progress: 0, videoId, startedAt: Date.now() }; const free = LOCK.hold('Tarih Tanığı'); running = job; jobs.set(job.user, job);
+    work(job).then(() => { if (!job.stopped) Object.assign(job, { status: 'done', progress: 100 }); }).catch((e) => { if (job.stopped) return; console.error(`[tanık] ${konu}: ${e.message}`); Object.assign(job, { status: 'error', error: e.userMessage || (job.status === 'plan' ? 'Senaryo yazılamadı (Claude yanıt vermedi ya da kullanım sınırı doldu). Biraz sonra tekrar deneyin.' : 'Video hazırlanırken bir hata oluştu. "Devam et" düğmesiyle kaldığı yerden sürdürebilirsiniz.') }); }).finally(() => { job.child = null; free?.(); if (running === job) running = null; });
     return jobView(job);
   }
   const NOT_READY = 'Görüntü üretimi bu bilgisayarda kurulu değil. Windows ve NVIDIA ekran kartı gerekir; "npm run resim:setup" komutuyla kurulur (yaklaşık 18 GB).';
@@ -90,7 +61,7 @@ function registerWitnessRoutes(app, deps = {}) {
   app.post('/api/witness', (req, res) => {
     const b = req.body || {}, one = (x) => String(x || '').replace(/\s+/g, ' ').trim(), konu = one(b.konu), not = one(b.not), sure = Number(b.sure) || 42, diller = b.dil === 'ikisi' ? LANGS : [b.dil || 'tr'], formatlar = b.format === 'ikisi' ? FORMATS : [b.format || 'dikey'];
     if (konu.length < 3 || konu.length > MAX_TOPIC) return err(res, 400, `Konu 3-${MAX_TOPIC} karakter olmalı.`); if (not.length > MAX_NOTE) return err(res, 400, `Not en fazla ${MAX_NOTE} karakter olabilir.`); if (!SECONDS.includes(sure)) return err(res, 400, 'Süre 30, 42 ya da 60 saniye olmalı.');
-    if (!formatlar.every((f) => FORMATS.includes(f)) || !diller.every((d) => LANGS.includes(d))) return err(res, 400, 'Seçilen video biçimi ya da dili bulunamadı.'); if (!G.status().hazir) return err(res, 400, NOT_READY); if (running) return err(res, 409, KEEP_LINE);
+    if (!formatlar.every((f) => FORMATS.includes(f)) || !diller.every((d) => LANGS.includes(d))) return err(res, 400, 'Seçilen video biçimi ya da dili bulunamadı.'); if (!G.status().hazir) return err(res, 400, NOT_READY); if (running) return err(res, 409, KEEP_LINE); if (LOCK.busy()) return err(res, 409, LOCK.line());
     res.status(202).json({ job: start(req, konu, 'plan', async (job) => {
       const story = await planWitness({ konu, not, sure }, ai(job)); check(job); const v = { id: `tt-${crypto.randomBytes(8).toString('hex')}`, konu, not, istenen: { diller, formatlar }, videolar: [], sahneler: {}, created_at: new Date().toISOString(), story }; save(job.user, v); await produce(job, v);
     }) });
@@ -101,7 +72,7 @@ function registerWitnessRoutes(app, deps = {}) {
   const own = (req, res) => { const v = load(req.session.user, req.params.id); if (!v) err(res, 404, 'Video bulunamadı.'); return v; };
   // Devam et, yazı değiştir, sahne yenile, yeni dil ya da biçim ekle: hepsi aynı uçtan; yalnız değişen parça yeniden üretilir
   app.post('/api/witness/:id/render', (req, res) => {
-    const v = own(req, res); if (!v) return; const b = req.body || {}, n = v.story.sahneler.length, yenile = Array.isArray(b.yenile) ? b.yenile : []; if (running) return err(res, 409, KEEP_LINE); if (!G.status().hazir) return err(res, 400, NOT_READY);
+    const v = own(req, res); if (!v) return; const b = req.body || {}, n = v.story.sahneler.length, yenile = Array.isArray(b.yenile) ? b.yenile : []; if (running) return err(res, 409, KEEP_LINE); if (LOCK.busy()) return err(res, 409, LOCK.line()); if (!G.status().hazir) return err(res, 400, NOT_READY);
     if (b.dil !== undefined && !LANGS.includes(b.dil)) return err(res, 400, 'Seçilen dil bulunamadı.'); if (b.format !== undefined && !FORMATS.includes(b.format)) return err(res, 400, 'Seçilen video biçimi bulunamadı.');
     for (const y of yenile) { if (!Number.isInteger(y?.sahne) || y.sahne < 0 || y.sahne >= n) return err(res, 400, 'Yenilenecek sahne bulunamadı.'); if (String(y.istek || '').length > MAX_NOTE) return err(res, 400, `Not en fazla ${MAX_NOTE} karakter olabilir.`); }
     let story = v.story; if (b.sahneler !== undefined) { if (!Array.isArray(b.sahneler) || b.sahneler.length !== n) return err(res, 400, 'Sahne listesi videoyla uyuşmuyor. Sayfayı yenileyip tekrar deneyin.'); try { story = withTexts(v.story, b.sahneler); } catch (e) { return err(res, 400, `${e.message}.`); } }
