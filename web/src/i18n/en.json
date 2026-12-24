@@ -2097,7 +2097,11 @@
       "indir": "Downloading footage",
       "uc": "Drawing a 3D scene",
       "render": "Putting the film together",
-      "sahne": "Building the 3D scenes"
+      "sahne": "Building the 3D scenes",
+      "resim": "Making the pictures",
+      "secim": "Choosing the pictures",
+      "hareket": "Bringing scenes to life",
+      "kontrol": "Checking the scenes"
     },
     "stageHint": {
       "plan": "Claude is building the scenes. This usually takes a few minutes.",
@@ -2107,7 +2111,11 @@
       "indir": "Clips are downloaded and cut to the video format.",
       "uc": "Light is calculated as in real life, so this step takes a while.",
       "render": "Colors are matched; voice, music and text are added.",
-      "sahne": "Models are searched for the objects in the script; Claude looks at a test frame of each scene and accepts only convincing ones."
+      "sahne": "Models are searched for the objects in the script; Claude looks at a test frame of each scene and accepts only convincing ones.",
+      "resim": "Two candidate pictures per scene are made on this computer's graphics card.",
+      "secim": "Claude picks the one that fits the period, or asks for a new one.",
+      "hareket": "Pictures become 6-second shots. This is the longest step.",
+      "kontrol": "Claude looks at the shots; broken ones are made again."
     },
     "left": "about {n} min left",
     "progress": "Realistic video progress",
@@ -2134,7 +2142,47 @@
     "threeMore": "To find more objects, a free Sketchfab key can be added in Settings.",
     "half": "Unfinished videos",
     "halfText": "Stopped or interrupted videos continue where they left off; 3D scenes already drawn are not drawn again.",
-    "resume": "Continue"
+    "resume": "Continue",
+    "source": "Footage",
+    "sourceOf": {
+      "stok": "Stock only",
+      "karisik": "Mixed",
+      "uretim": "Our own only"
+    },
+    "sourceHint": {
+      "stok": "Every scene is real camera footage. The fastest option.",
+      "karisik": "Claude picks the best way for each scene: moments that stock sites lack (history, old ships, a special mood) are made on this computer, up to {n} scenes; the rest is real footage.",
+      "uretim": "No stock footage; all of the roughly {n} scenes are made from scratch on this computer. Text and fine details may come out wrong."
+    },
+    "sourceTime": "Adds about {min} minutes; if you stop, it continues where it left off.",
+    "sourceOff": "Making our own scenes needs the \"npm run resim:setup\" installation on this computer.",
+    "rightsOwn": "Scenes we make are free. An AI note and the names of the stock footage creators are added to the description.",
+    "make": {
+      "title": "Our own scene",
+      "wish": "Your request (optional)",
+      "placeholder": "For example: make it night, rougher sea",
+      "use": "Use the scene we made",
+      "again": "Make it again",
+      "first": "Make this scene ourselves",
+      "queued": "will be made on redraw",
+      "badge": "our own scene",
+      "warn": "Review note: {text}"
+    },
+    "edit": {
+      "open": "Adjust",
+      "tone": "Color",
+      "tones": {
+        "dogal": "Natural",
+        "sicak": "Warm",
+        "soguk": "Cool",
+        "siyahbeyaz": "Black and white",
+        "eski": "Old film"
+      },
+      "zoom": "Zoom",
+      "speed": "Speed",
+      "x": "Focus: left to right",
+      "y": "Focus: top to bottom"
+    }
   },
   "witness": {
     "description": "Enter a topic and get realistic, wordless scenes that peek at moments of history as if through a half-open door. Only the place name and year appear on screen.",

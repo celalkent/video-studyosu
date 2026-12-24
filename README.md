@@ -429,6 +429,12 @@ Menüdeki **Gerçekçi Video** ekranında herhangi bir konu yazın. Gerçek kame
   - **Nesneler senaryodan çıkar:** Claude sahnede duracak 1-4 nesneyi, gerçek boylarını, planı (geniş, yakın, detay) ve ortamı yazar. Modeller Poly Haven'da (CC0) ve anahtar girilmişse Sketchfab'de (yalnız CC0 ve CC BY) aranır (`src/modelArchive.js`).
   - **Kalite denetimi** (`src/realCast.js`): Claude adayların küçük resimlerine bakıp seçer, sonra sahnenin deneme karesini denetler. Kaba, bozuk ya da ilgisiz nesne değiştirilir; uygun model yoksa ya da sahne çizilemezse o sahnede gerçek çekim kullanılır.
   - **Sketchfab anahtarı** isteğe bağlıdır ve ücretsizdir: **Ayarlar** sayfasına ya da `.env` dosyasına `SKETCHFAB_API_TOKEN=` olarak eklenir. Modeller ilk kullanımda `data/3b-varlik` klasörüne iner.
+- **Kendi üretimimiz** (`src/realGen.js`, `src/sceneMaker.js`): **Görüntüler** seçeneğinde "Yalnız stok" (varsayılan), "Karışık" ya da "Yalnız kendi üretimimiz" seçilir. Üretilen sahneler Tarih Tanığı'ndaki gibi bu bilgisayarda, ücretsiz çıkar (`npm run resim:setup` gerekir; sahne başına yaklaşık 3,5 dakika, RTX 4050).
+  - Claude ilgili stok görüntülere bakıp yalnız ışık, kadraj ve ortamı genel olarak tarif eder; stok kare üreticiye resim olarak verilmez.
+  - Karışık seçenekte denetimden geçemeyen sahne stok görüntüyle dolar. Yayın açıklamasına yapay zekâ notu kendiliğinden eklenir.
+  - Video sayfasında bir sahne isteğe göre yeniden üretilebilir ya da stok sahne kendi üretimimize çevrilebilir.
+- **Görüntünün üstünde oynama** (`remotion/real/look.js`, `Marks.jsx`): Her sahnenin rengi, yakınlığı, odağı ve hızı değiştirilebilir. Senaryo gerektirirse ok, daire, rota ya da filmdeki ölçülere orantılı ölçü çizgisi çizilir; okun yerini Claude klibe bakarak bulur, emin değilse çizmez (`src/realMarks.js`).
+- **Kaldığı yerden sürme:** Durdurulan ya da yarıda kalan video listede "Yarım kalan videolar" altında görünür; hazır görüntüler ve sahneler yeniden üretilmez.
 - **Biçim ve dil:** dikey, yatay ya da ikisi; Türkçe, İngilizce ya da ikisi. Aynı görüntüler iki dilde de kullanılır.
 - **Atıf:** Çekenlerin adı ve gereken lisans atıfları yayın açıklamasına kendiliğinden eklenir.
 - Dosyalar: `data/real/<kullanıcı>/`.

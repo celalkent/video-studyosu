@@ -2097,7 +2097,11 @@
       "indir": "Görüntüler indiriliyor",
       "uc": "3B sahne çiziliyor",
       "render": "Film birleştiriliyor",
-      "sahne": "3B sahneler kuruluyor"
+      "sahne": "3B sahneler kuruluyor",
+      "resim": "Resimler üretiliyor",
+      "secim": "Resimler seçiliyor",
+      "hareket": "Sahneler hareketleniyor",
+      "kontrol": "Sahneler denetleniyor"
     },
     "stageHint": {
       "plan": "Claude sahneleri kuruyor. Genellikle birkaç dakika sürer.",
@@ -2107,7 +2111,11 @@
       "indir": "Klipler indirilip video biçimine göre kesiliyor.",
       "uc": "Işık gerçekteki gibi hesaplandığı için bu adım uzun sürer.",
       "render": "Renkler eşitleniyor; ses, müzik ve yazılar ekleniyor.",
-      "sahne": "Senaryodaki nesneler için modeller aranıyor; Claude her sahnenin deneme karesine bakıp yalnız inandırıcı olanları kabul ediyor."
+      "sahne": "Senaryodaki nesneler için modeller aranıyor; Claude her sahnenin deneme karesine bakıp yalnız inandırıcı olanları kabul ediyor.",
+      "resim": "Her sahne için iki aday resim bu bilgisayarın ekran kartında üretiliyor.",
+      "secim": "Claude adaylara bakıp döneme uyanı seçiyor; uygun yoksa yeniden ürettiriyor.",
+      "hareket": "Resimler 6 saniyelik çekimlere dönüşüyor. En uzun adım budur.",
+      "kontrol": "Claude çekimlere bakıyor; bozuk olan yeniden üretiliyor."
     },
     "left": "yaklaşık {n} dk kaldı",
     "progress": "Gerçekçi video ilerlemesi",
@@ -2134,7 +2142,47 @@
     "threeMore": "Daha çok nesne bulunabilmesi için Ayarlar'dan ücretsiz Sketchfab anahtarı eklenebilir.",
     "half": "Yarım kalan videolar",
     "halfText": "Durdurulan ya da yarıda kalan videolar kaldığı yerden sürer; çizilmiş 3B sahneler yeniden çizilmez.",
-    "resume": "Devam et"
+    "resume": "Devam et",
+    "source": "Görüntüler",
+    "sourceOf": {
+      "stok": "Yalnız stok",
+      "karisik": "Karışık",
+      "uretim": "Yalnız kendi üretimimiz"
+    },
+    "sourceHint": {
+      "stok": "Bütün sahneler gerçek kamera çekimidir. En hızlı seçenek.",
+      "karisik": "Her sahnenin yolunu Claude seçer: stokta bulunmayan anlar (tarih, eski gemiler, özel atmosfer) bu bilgisayarda üretilir, en çok {n} sahne; ötekiler gerçek çekimdir.",
+      "uretim": "Stok görüntü kullanılmaz; yaklaşık {n} sahnenin hepsi bu bilgisayarda sıfırdan üretilir. Yazı ve ince ayrıntı bozuk çıkabilir."
+    },
+    "sourceTime": "Süreyi yaklaşık {min} dakika uzatır; durdurursanız kaldığı yerden sürer.",
+    "sourceOff": "Kendi üretimimiz için bu bilgisayarda \"npm run resim:setup\" kurulumu gerekir.",
+    "rightsOwn": "Üretilen sahneler ücretsizdir. Yayın açıklamasına yapay zekâ notu ve stok görüntüleri çekenlerin adı eklenir.",
+    "make": {
+      "title": "Kendi üretimimiz",
+      "wish": "İsteğiniz (isteğe bağlı)",
+      "placeholder": "Örneğin: gece olsun, deniz daha dalgalı",
+      "use": "Ürettiğimiz sahneyi kullan",
+      "again": "Yeniden üret",
+      "first": "Bu sahneyi kendimiz üretelim",
+      "queued": "çizerken üretilecek",
+      "badge": "kendi üretimimiz",
+      "warn": "Denetim notu: {text}"
+    },
+    "edit": {
+      "open": "Oynama",
+      "tone": "Renk",
+      "tones": {
+        "dogal": "Doğal",
+        "sicak": "Sıcak",
+        "soguk": "Soğuk",
+        "siyahbeyaz": "Siyah beyaz",
+        "eski": "Eski film"
+      },
+      "zoom": "Yakınlık",
+      "speed": "Hız",
+      "x": "Odak: soldan sağa",
+      "y": "Odak: yukarıdan aşağı"
+    }
   },
   "witness": {
     "description": "Konuyu yazın; tarihin anlarına bir kapı aralığından bakar gibi, konuşmasız ve gerçekçi sahneler hazırlayalım. Ekranda yalnız yer adı ve yıl görünür.",
