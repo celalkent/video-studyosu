@@ -1,3 +1,4 @@
+require('./src/childConsole'); // ilk satır kalmalı: sonraki bütün modüllerin başlattığı programlar için
 require('dotenv').config({ quiet: true });
 const path = require('path');
 const fs = require('fs');
