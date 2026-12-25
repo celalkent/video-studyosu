@@ -5,15 +5,16 @@ import { fmtDate } from '../lib/options';
 import { toast, useAppStore } from '../store/useAppStore';
 import { Button } from '../components/ui/Button';
 import { Badge, Callout, Card, CardHeader, Skeleton } from '../components/ui/Card';
-import { Field, Input, Segmented } from '../components/ui/Form';
+import { Field, Input, Segmented, Switch } from '../components/ui/Form';
 import { ProgressBar } from '../components/ui/Feedback';
 import { ConfirmDialog, Modal } from '../components/ui/Modal';
 import { PageHeader, SectionHeader } from '../components/layout/PageHeader';
 import { cn } from '../lib/cn';
 import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
-import { LANG_LABEL, useJob } from './InkPage';
+import { LANG_LABEL, SourcePicker, VoicePicker, ofSource, useJob } from './InkPage';
 
-// Tarih Tanığı: konu → Claude'un sahneleri → ekran kartında üretilen resim ve hareket → yer adı, yıl ve ortam sesi.
+// Tarih Tanığı: konu → Claude'un sahneleri → ekran kartında üretilen resim ve hareket → yer adı, yıl, ortam sesi; istenirse anlatım ve müzik.
+const DEFAULT_VOICES = { tr: 'ahmet', en: 'andrew' };
 const FORMATS = ['dikey', 'yatay'], LANGS = ['tr', 'en'], IDEAS = ['anadolu', 'istanbul', 'misir', 'ipekyolu', 'icatlar', 'denizciler'];
 const fileUrl = (v, kind, key, extra = '') => `/api/witness/${v.id}/${kind}?f=${key}&v=${encodeURIComponent(v.updated_at)}${extra}`;
 const label = (key) => `${key.slice(0, 2).toUpperCase()} · ${t(`brand.format.${key.slice(3)}`)}`;
@@ -24,7 +25,7 @@ export function WitnessPage({ id }) {
 
 function Progress({ job, onCancel }) {
   useT();
-  const open = ['plan', 'secim', 'kontrol'].includes(job.status), min = job.kalan == null ? null : Math.max(1, Math.ceil(job.kalan / 60));
+  const open = ['plan', 'secim', 'kontrol', 'ses'].includes(job.status), min = job.kalan == null ? null : Math.max(1, Math.ceil(job.kalan / 60));
   return (
     <div className="space-y-4" aria-busy="true">
       <div aria-live="polite">
@@ -83,9 +84,31 @@ function Overview() {
   );
 }
 
+// Sesli anlatım ve müzik anahtarları; ses seçimi yalnız anlatım açıkken görünür. value: { anlatim, muzik, sesler: { tr, en } }
+function SoundOptions({ voices, langs, value, onChange }) {
+  useT();
+  const source = voices[langs[0]].find((x) => x.id === value.sesler[langs[0]])?.kaynak || 'edge';
+  const setSource = (k) => onChange({ sesler: Object.fromEntries(LANGS.map((l) => { const list = ofSource(voices[l], k); return [l, (list.find((x) => x.id === DEFAULT_VOICES[l]) || list[0]).id]; })) });
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Switch checked={value.anlatim} onChange={(anlatim) => onChange({ anlatim })} label={t('ink.narration')} description={t(value.anlatim ? 'witness.narrationOn' : 'witness.narrationOff')} />
+        <Switch checked={value.muzik} onChange={(muzik) => onChange({ muzik })} label={t('ink.music')} description={t('witness.musicDesc')} />
+      </div>
+      {value.anlatim && <SourcePicker value={source} onChange={setSource} />}
+      {value.anlatim && langs.map((l) => (
+        <div key={l} className="space-y-2">
+          <p className="text-[13px] font-medium">{t('ink.voiceOf', { lang: LANG_LABEL[l] })}</p>
+          <VoicePicker lang={l} voices={ofSource(voices[l], source)} value={value.sesler[l]} onChange={(id) => onChange({ sesler: { ...value.sesler, [l]: id } })} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Creator({ data, onStart }) {
   useT();
-  const [v, setV] = useState({ konu: '', not: '', sure: 42, dil: 'ikisi', format: 'dikey' }), set = (patch) => setV((x) => ({ ...x, ...patch }));
+  const [v, setV] = useState({ konu: '', not: '', sure: 42, dil: 'ikisi', format: 'dikey', anlatim: false, muzik: false, sesler: DEFAULT_VOICES }), set = (patch) => setV((x) => ({ ...x, ...patch }));
   const ok = v.konu.trim().length > 2 && !!data?.hazir, n = { 30: 5, 42: 7, 60: 10 }[v.sure], min = Math.round((n * 3.4 + 5) * (v.format === 'ikisi' ? 2 : 1) / 5) * 5;
   return (
     <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ ...v, konu: v.konu.trim(), not: v.not.trim() }); }}>
@@ -100,6 +123,7 @@ function Creator({ data, onStart }) {
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('brand.formatTitle')}</p><Segmented label={t('brand.formatTitle')} value={v.format} onChange={(format) => set({ format })} options={[...FORMATS, 'ikisi'].map((k) => ({ value: k, label: t(`brand.format.${k}`) }))} /></div>
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('ink.language')}</p><Segmented label={t('ink.language')} value={v.dil} onChange={(dil) => set({ dil })} options={[{ value: 'ikisi', label: t('ink.both') }, { value: 'tr', label: 'Türkçe' }, { value: 'en', label: 'English' }]} /></div>
       </div>
+      {data?.voices && <SoundOptions voices={data.voices} langs={v.dil === 'ikisi' ? LANGS : [v.dil]} value={v} onChange={set} />}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="flex max-w-xl items-start gap-2 text-[12px] text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />{t('witness.free', { n, min })}</p>
         <Button type="submit" size="lg" icon={Wand2} disabled={!ok}>{t('ink.create')}</Button>
@@ -121,19 +145,22 @@ function RedoDialog({ index, scene, lang, onRun, onClose }) {
   );
 }
 
+// Sayfada düzenlenebilen her şey; "Kaydet" yalnız bunlar değişince açılır
+const draftOf = (x) => ({ anlatim: x.anlatim, muzik: x.muzik, sesler: x.sesler, sahneler: x.sahneler.map(({ yer, alt, metin }) => ({ yer, alt, metin })) });
+
 function Detail({ id }) {
   useT();
   const navigate = useAppStore((s) => s.navigate), ui = useLang((s) => s.lang) === 'en' ? 'en' : 'tr';
   const [v, setV] = useState(null), [draft, setDraft] = useState(null), [key, setKey] = useState(''), [lang, setLang] = useState(ui), [loadError, setLoadError] = useState(''), [redo, setRedo] = useState(null);
-  const load = useCallback(() => api(`/api/witness/${id}`).then((x) => { setV(x); setKey((k) => (x.videolar.includes(k) ? k : x.videolar.find((y) => y.startsWith(ui)) || x.videolar[0] || '')); setDraft(x.sahneler.map(({ yer, alt }) => ({ yer, alt }))); }).catch((e) => setLoadError(e.message)), [id, ui]);
+  const load = useCallback(() => api(`/api/witness/${id}`).then((x) => { setV(x); setKey((k) => (x.videolar.includes(k) ? k : x.videolar.find((y) => y.startsWith(ui)) || x.videolar[0] || '')); setDraft(draftOf(x)); }).catch((e) => setLoadError(e.message)), [id, ui]);
   useEffect(() => { load(); }, [load]);
   const { job, error, start, cancel } = useJob(load, 'witness'), busy = !!job;
   useEffect(() => { if (!busy) load(); }, [busy, load]);
   const back = <Button variant="ghost" icon={ArrowLeft} onClick={() => navigate('/witness')}>{t('nav.witness')}</Button>;
   if (loadError) return <div><PageHeader title={t('nav.witness')} action={back} /><Callout tone="danger" icon={AlertTriangle}>{loadError}</Callout></div>;
   if (!v) return <div className="space-y-5"><Skeleton className="h-16 rounded-2xl" /><Skeleton className="h-96 rounded-2xl" /></div>;
-  const run = (body) => start(`/api/witness/${v.id}/render`, body), edit = (i, field, text) => setDraft((d) => d.map((s, k) => (k === i ? { ...s, [field]: { ...s[field], [lang]: text } } : s)));
-  const wide = key.endsWith('yatay'), shown = key ? key.slice(3) : v.istenen.formatlar[0], newLang = LANGS.find((l) => !v.istenen.diller.includes(l)), newFormat = FORMATS.find((f) => !v.istenen.formatlar.includes(f)), dirty = JSON.stringify(draft) !== JSON.stringify(v.sahneler.map(({ yer, alt }) => ({ yer, alt })));
+  const run = (body) => start(`/api/witness/${v.id}/render`, body), edit = (i, field, text) => setDraft((d) => ({ ...d, sahneler: d.sahneler.map((s, k) => (k === i ? { ...s, [field]: { ...s[field], [lang]: text } } : s)) }));
+  const wide = key.endsWith('yatay'), shown = key ? key.slice(3) : v.istenen.formatlar[0], newLang = LANGS.find((l) => !v.istenen.diller.includes(l)), newFormat = FORMATS.find((f) => !v.istenen.formatlar.includes(f)), dirty = JSON.stringify(draft) !== JSON.stringify(draftOf(v));
   const text = v.aciklama[key ? key.slice(0, 2) : ui], copy = async () => { try { await navigator.clipboard.writeText(text); toast(t('ink.copied')); } catch (e) { toast(e.message, { kind: 'error' }); } };
   return (
     <div>
@@ -153,10 +180,12 @@ function Detail({ id }) {
         <Card className="pb-5">
           <CardHeader icon={Pencil} title={t('brand.scenes')} description={t('witness.scenesDesc')} />
           {job ? <div className="p-5"><Progress job={job} onCancel={cancel} /></div> : (
-            <form className="mt-3 px-5" onSubmit={(e) => { e.preventDefault(); run({ sahneler: draft }); }}>
+            <form className="mt-3 px-5" onSubmit={(e) => { e.preventDefault(); run(draft); }}>
+              <div className="mb-5 border-b border-line/70 pb-5"><SoundOptions voices={v.voices} langs={v.istenen.diller} value={draft} onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))} /></div>
               <Segmented label={t('witness.textLang')} value={lang} onChange={setLang} options={LANGS.map((l) => ({ value: l, label: LANG_LABEL[l] }))} />
+              {draft.anlatim && draft.sahneler.some((s) => !s.metin) && <p className="mt-3 text-[13px] text-muted">{t('witness.linesLater')}</p>}
               <ol className="mt-3 divide-y divide-line/70">
-                {draft.map((s, i) => {
+                {draft.sahneler.map((s, i) => {
                   const st = v.sahneler[i].durum[shown];
                   return (
                     <li key={i} className="flex gap-3 py-3">
@@ -164,6 +193,7 @@ function Detail({ id }) {
                       <div className="min-w-0 flex-1 space-y-1.5">
                         <Input aria-label={t('witness.place', { n: i + 1 })} maxLength={v.sinir.yer} value={s.yer[lang]} onChange={(e) => edit(i, 'yer', e.target.value)} className="font-semibold" />
                         <Input aria-label={t('witness.year', { n: i + 1 })} maxLength={v.sinir.alt} value={s.alt[lang]} onChange={(e) => edit(i, 'alt', e.target.value)} />
+                        {draft.anlatim && s.metin && <Input aria-label={t('witness.line', { n: i + 1 })} maxLength={v.sinir.metin} value={s.metin[lang]} placeholder={t('witness.lineEmpty')} onChange={(e) => edit(i, 'metin', e.target.value)} />}
                         {st?.uyari && <p className="flex items-start gap-1.5 text-[12px] text-muted"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />{t('witness.check', { text: st.uyari })}</p>}
                         <Button size="sm" variant="ghost" icon={RefreshCw} aria-label={t('witness.redoTitle', { n: i + 1 })} onClick={() => setRedo(i)}>{t('witness.redo')}</Button>
                       </div>
@@ -171,7 +201,7 @@ function Detail({ id }) {
                   );
                 })}
               </ol>
-              <div className="mt-4 flex justify-end"><Button type="submit" icon={Wand2} disabled={!dirty || draft.some((s) => LANGS.some((l) => !s.yer[l].trim()))}>{t('witness.save')}</Button></div>
+              <div className="mt-4 flex justify-end"><Button type="submit" icon={Wand2} disabled={!dirty || draft.sahneler.some((s) => LANGS.some((l) => !s.yer[l].trim()))}>{t('witness.save')}</Button></div>
             </form>
           )}
         </Card>

@@ -102,3 +102,8 @@ test('uçlar: anahtarlar baştan kapalı; hazır videoda değişiklik görüntü
     quota = 'Hak yok.'; await make({ anlatim: true, muzik: true }); j = await wait(); assert.deepStrictEqual([j.status, j.error, made], ['error', 'Hak yok.', n]);
   } finally { server.close(); }
 });
+
+test('panel: Tarih Tanığı işinin her aşaması "sürüyor" sayılır ve iki dilde adı vardır', () => {
+  const src = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), stages = [...new Set([...`${src('src/witnessVideo.js')}${src('src/sceneMaker.js')}`.matchAll(/(?:stage\((?:job, )?|each\()'(\w+)'/g)].map((m) => m[1]))], running = src('web/src/pages/InkPage.jsx').match(/const RUNNING = \[([^\]]+)\]/)[1];
+  assert.ok(stages.includes('ses') && stages.includes('render'), stages.join()); for (const s of stages) { assert.ok(running.includes(`'${s}'`), `RUNNING: ${s}`); for (const l of ['tr', 'en']) { const w = require(`../web/src/i18n/${l}.json`).witness; assert.ok(w.stage[s] && w.stageHint[s], `${l}: ${s}`); } }
+});

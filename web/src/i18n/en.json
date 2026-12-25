@@ -2185,7 +2185,7 @@
     }
   },
   "witness": {
-    "description": "Enter a topic and get realistic, wordless scenes that peek at moments of history as if through a half-open door. Only the place name and year appear on screen.",
+    "description": "Enter a topic and get realistic scenes that peek at moments of history as if through a half-open door. Only the place name and year appear on screen; add voice narration and music if you like.",
     "topicHint": "A country, city, civilisation, craft or invention; any topic set in the past works.",
     "topicPlaceholder": "For example: If I took a phone back through 11,000 years of Anatolia",
     "notePlaceholder": "For example: include the Black Sea, add a night scene",
@@ -2205,7 +2205,8 @@
       "secim": "Checking the pictures",
       "hareket": "Bringing the scenes to life",
       "kontrol": "Checking the motion",
-      "render": "Putting the video together"
+      "render": "Putting the video together",
+      "ses": "Preparing the narration"
     },
     "stageHint": {
       "plan": "Claude is writing the places, years and picture descriptions. This takes a few minutes.",
@@ -2213,7 +2214,8 @@
       "secim": "Claude looks for details that do not fit the period and picks the best picture.",
       "hareket": "Each scene takes about two minutes. Avoid opening games or 3D programs meanwhile.",
       "kontrol": "Claude looks at the frames; a distorted scene is made again.",
-      "render": "Adding place names, years and ambient sound."
+      "render": "Adding place names, years and sound.",
+      "ses": "The lines are being written, read aloud and fitted to the 6-second scenes."
     },
     "sceneOf": "scene {n}/{total}",
     "left": "about {n} min left in this step",
@@ -2231,7 +2233,7 @@
     "deleteTitle": "Delete this video?",
     "deleteText": "“{name}” and its scenes will be permanently deleted.",
     "factCheck": "AI wrote the places and years, and the footage is an imagined reconstruction. Check the facts before publishing, and say that AI was used.",
-    "scenesDesc": "Edit the texts, or have a scene you do not like made again.",
+    "scenesDesc": "Change the sound and texts, or have a scene you do not like made again. Sound and text changes do not remake the footage.",
     "textLang": "Text language",
     "place": "Place name of scene {n}",
     "year": "Second line of scene {n}",
@@ -2241,7 +2243,13 @@
     "wish": "What should change? (optional)",
     "wishHint": "Leave empty to get a different take of the same scene. Takes about 4 minutes.",
     "wishPlaceholder": "For example: make it night, the man should not look at the camera",
-    "save": "Save texts and rebuild",
-    "addLang": "Also make the {lang} version"
+    "save": "Save and rebuild",
+    "addLang": "Also make the {lang} version",
+    "narrationOn": "One line per scene is read in the voice you choose. It is not shown on screen.",
+    "narrationOff": "No speech; ambient sound is always heard.",
+    "musicDesc": "A calm, documentary-style score is composed and lowered under the narration.",
+    "linesLater": "The narration lines are written when you save; you can edit them here afterwards.",
+    "line": "Narration line of scene {n}",
+    "lineEmpty": "No speech in this scene"
   }
 }

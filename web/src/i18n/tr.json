@@ -2185,7 +2185,7 @@
     }
   },
   "witness": {
-    "description": "Konuyu yazın; tarihin anlarına bir kapı aralığından bakar gibi, konuşmasız ve gerçekçi sahneler hazırlayalım. Ekranda yalnız yer adı ve yıl görünür.",
+    "description": "Konuyu yazın; tarihin anlarına bir kapı aralığından bakar gibi gerçekçi sahneler hazırlayalım. Ekranda yalnız yer adı ve yıl görünür; isterseniz sesli anlatım ve müzik ekleyin.",
     "topicHint": "Bir ülke, şehir, uygarlık, meslek ya da icat; geçmişte geçen her konu olur.",
     "topicPlaceholder": "Örneğin: Elimde bir telefonla Anadolu'nun 11.000 yılına gitseydim",
     "notePlaceholder": "Örneğin: Karadeniz de olsun, gece sahnesi ekle",
@@ -2205,7 +2205,8 @@
       "secim": "Resimler denetleniyor",
       "hareket": "Sahneler hareketlendiriliyor",
       "kontrol": "Hareketler denetleniyor",
-      "render": "Video birleştiriliyor"
+      "render": "Video birleştiriliyor",
+      "ses": "Anlatım hazırlanıyor"
     },
     "stageHint": {
       "plan": "Claude yerleri, yılları ve görüntü tariflerini yazıyor. Birkaç dakika sürer.",
@@ -2213,7 +2214,8 @@
       "secim": "Claude döneme uymayan ayrıntı arıyor ve en iyi resmi seçiyor.",
       "hareket": "Sahne başına yaklaşık iki dakika sürer. Bu sırada oyun ya da 3B programı açmayın.",
       "kontrol": "Claude karelere bakıyor; bozulan sahne yeniden üretilir.",
-      "render": "Yer adları, yıllar ve ortam sesi ekleniyor."
+      "render": "Yer adları, yıllar ve ses ekleniyor.",
+      "ses": "Cümleler yazılıyor, okunuyor ve 6 saniyelik sahnelere sığdırılıyor."
     },
     "sceneOf": "{n}/{total}. sahne",
     "left": "bu adım için yaklaşık {n} dk kaldı",
@@ -2231,7 +2233,7 @@
     "deleteTitle": "Video silinsin mi?",
     "deleteText": "“{name}” videosu ve sahneleri kalıcı olarak silinir.",
     "factCheck": "Yer ve yılları yapay zekâ yazdı, görüntüler temsilî canlandırmadır. Yayınlamadan önce bilgileri kontrol edin; yayında yapay zekâ kullanıldığını belirtin.",
-    "scenesDesc": "Yazıları değiştirebilir ya da beğenmediğiniz sahneyi yeniden ürettirebilirsiniz.",
+    "scenesDesc": "Sesi ve yazıları değiştirebilir ya da beğenmediğiniz sahneyi yeniden ürettirebilirsiniz. Ses ve yazı değişikliği görüntüleri yeniden üretmez.",
     "textLang": "Yazıların dili",
     "place": "{n}. sahnenin yer adı",
     "year": "{n}. sahnenin alt satırı",
@@ -2241,7 +2243,13 @@
     "wish": "Neyi değiştirelim? (isteğe bağlı)",
     "wishHint": "Boş bırakırsanız aynı sahne başka bir görüntüyle üretilir. Yaklaşık 4 dakika sürer.",
     "wishPlaceholder": "Örneğin: gece olsun, adam kameraya bakmasın",
-    "save": "Yazıları kaydet ve birleştir",
-    "addLang": "{lang} sürümü de hazırla"
+    "save": "Kaydet ve yeniden birleştir",
+    "addLang": "{lang} sürümü de hazırla",
+    "narrationOn": "Her sahnede seçtiğiniz sesle bir cümle okunur. Cümle ekranda yazmaz.",
+    "narrationOff": "Konuşma yok; ortam sesi her durumda duyulur.",
+    "musicDesc": "Sakin, belgesel havasında bir müzik bestelenir; anlatım sırasında kısılır.",
+    "linesLater": "Anlatım cümleleri kaydettiğinizde yazılır; sonra burada düzeltebilirsiniz.",
+    "line": "{n}. sahnenin anlatım cümlesi",
+    "lineEmpty": "Bu sahnede konuşma yok"
   }
 }

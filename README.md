@@ -406,7 +406,7 @@ Menüdeki **Marka Stüdyosu** ekranında bir site adresi yazın. Site gezilir; g
 - **Düzeltme:** Ekran yazıları, anlatım, ses, müzik ve altyazı değiştirilip yeniden çizilir. Yazıda `*sözcük*` marka renginde görünür.
 - Dosyalar: `data/brand/<kullanıcı>/`.
 
-### Tarih Tanığı (konuşmasız, gerçekçi tarih sahneleri)
+### Tarih Tanığı (gerçekçi tarih sahneleri)
 Menüdeki **Tarih Tanığı** ekranında bir konu yazın. Her sahnede tarihin bir anına, bulanık bir engelin arkasından gizlice bakılır; kamera yaklaşır, bir olay olur. Ekranda yalnız yer adı ve yıl yazar, ortam sesi duyulur. 30/42/60 saniye (5/7/10 sahne).
 
 - **Kurulum (bir kez):** `npm run resim:setup` (yaklaşık 18 GB iner, kesilirse kaldığı yerden sürer). Windows ve en az 6 GB belleği olan NVIDIA ekran kartı gerekir. Üretim bu bilgisayarda yapılır; kredi ya da ücret harcanmaz.
@@ -415,6 +415,10 @@ Menüdeki **Tarih Tanığı** ekranında bir konu yazın. Her sahnede tarihin bi
 - **Görüntü** (`src/witnessGen.js`): Sahne başına iki resim çizilir (Z-Image Turbo), Claude döneme uymayan ayrıntı arayıp seçer. Seçilen resim 6 saniyelik klibe dönüşür (FastWan 2.2); Claude kareleri denetler, bozulan klip en çok iki kez yeniden üretilir. Yine düzelmezse sahnenin yanında "Kontrol edin" yazar.
 - **Süre:** RTX 4050 ekran kartında resim yaklaşık 26, klip yaklaşık 100 saniye sürer. Biten sahneler kaydedilir; durdurulan ya da yarım kalan video **Devam et** ile sürer. Boş bellek 0,8 GB altına inerse çizim kendini durdurur.
 - **Düzeltme:** Yer adı ve yıl değiştirilir; beğenilmeyen sahne, istenirse bir notla ("gece olsun") yeniden üretilir.
+- **Sesli anlatım ve müzik:** İki ayrı anahtardır, ikisi de baştan kapalı gelir; ortam sesi her durumda duyulur. Hazır videoda da değiştirilebilir: görüntüler yeniden üretilmez, yalnız ses hazırlanıp video tekrar birleştirilir.
+  - Anlatımda Claude her sahneye Türkçe ve İngilizce bir cümle yazar; cümleler video sayfasında düzeltilir, boş bırakılan sahnede konuşma olmaz. Ses kaynağı ücretsiz (varsayılan) ya da ElevenLabs'tir.
+  - Sahne 6 saniye kalır (`src/witnessVoice.js`): sığmayan cümle önce kısaltılır, gerekirse biraz hızlı okunur. Yine sığmazsa hangi sahnenin uzun olduğu yazılır.
+  - Müzik bu bilgisayarda bestelenir, ücretsizdir ve konuşma sırasında kısılır (`src/witnessSound.js`).
 - **Biçim ve dil:** dikey, yatay ya da ikisi; Türkçe, İngilizce ya da ikisi. İki dil aynı görüntüleri kullanır.
 - **Yayın:** Görüntüler yapay zekâ canlandırmasıdır; açıklamaya bunu belirten bir satır eklenir. Yer ve yılları yayından önce doğrulayın.
 - Dosyalar: `data/witness/<kullanıcı>/`.
