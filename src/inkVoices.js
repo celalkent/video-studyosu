@@ -28,6 +28,7 @@ function castOf(story, i) {
   const c = story.cekimler[i], dil = story.dil, v = voiceOf(dil, story.ses);
   if (c.konusan === 'yardimci') return { text: c.metin.toLocaleLowerCase(dil).replace(/^./, (x) => x.toLocaleUpperCase(dil)), voice: palVoiceOf(dil, story.ses).voice, kaynak: v.kaynak, rate: 1, emotion: 'heyecan', pitch: PAL_PITCH, pal: true };
   if (story.gorunum === 'marka') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.97, pitch: v.perde, emotion: null }; // Marka Stüdyosu: düz, güven veren okuma
+  if (story.gorunum === 'tanik') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.93, pitch: v.perde * 0.97, emotion: null }; // Tarih Tanığı: ağır, belgesel okuması
   if (story.gorunum === 'gercek') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.93, pitch: v.perde * 0.97, emotion: null }; // Gerçekçi Video: ağır, belgesel okuması
   if (story.gorunum === 'duello') { const real = ['gercek', 'gercek_yakin', 'son'].includes(c.tip); return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * (real ? 1 : 0.88), pitch: v.perde * (real ? 1.04 : 0.9), emotion: real ? 'neseli' : 'gizem' }; } // fragman sesi; gerçek ortaya çıkınca gündelik
   if (story.gorunum === 'aksiyon') return { text: c.metin, voice: v.voice, kaynak: v.kaynak, rate: v.hiz * 0.96, pitch: v.perde * 0.93, emotion: ['dagilma', 'bitis'].includes(c.tip) ? 'sakin' : ['koridor', 'sirt', 'goz'].includes(c.tip) ? 'gizem' : 'heyecan' }; // gerilimden heyecana

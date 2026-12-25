@@ -3,6 +3,8 @@ const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require
 
 const SCENES = { 30: 5, 42: 7, 60: 10 }, SECONDS = Object.keys(SCENES).map(Number), LANGS = ['tr', 'en'];
 const PLACE_MAX = 30, SUB_MAX = 36, PROMPT_MAX = 1100;
+// Anlatım: 6 saniyelik sahneye sığan cümle. Ölçülen okuma hızı: Türkçe 12-14, İngilizce 15-17 harf/sn. LINE_MAX kesin sınır, LINE_GOAL istenen boy.
+const LINE_MAX = 90, LINE_GOAL = { tr: 64, en: 74 };
 const AMBIENT = { wind: 'rüzgâr', fire: 'ateş çıtırtısı', birds: 'kuşlar', waves: 'dalga', rain: 'yağmur', bubbles: 'su altı', applause: 'kalabalık alkışı' };
 // Hareket modeli orta boy yüzü bozar (ölçüldü). Bu yüzden sahne ya yüzü büyük ve net gösterir ya da hiç göstermez; cümle iki tarifin de başına eklenir.
 const FRAMING = { yakin: 'Medium close-up, chest and head framing, 85mm lens: one person whose face is large in the frame, about one quarter of the picture height, sharply in focus, with clear eyes and natural skin pores. Everything behind is out of focus.', genis: 'Wide shot: every person is seen from behind or as a small distant figure, no face is visible.' };
@@ -22,8 +24,8 @@ function cleanPlan(o, { sure }) {
   });
   return { gorunum: 'tanik', sure: Number(sure), baslik: pair(o.baslik, 90, 'baslik'), aciklama: Object.fromEntries(LANGS.map((l) => [l, String(o.aciklama?.[l] || '').trim().slice(0, 900)])), sahneler };
 }
-// Kullanıcının düzenlemesi: yalnız ekrandaki yer adı ve alt satır
-const withTexts = (story, list) => ({ ...story, sahneler: story.sahneler.map((s, i) => ({ ...s, yer: pair({ ...s.yer, ...list[i]?.yer }, PLACE_MAX, `${i + 1}. sahne yer`), alt: pair({ ...s.alt, ...list[i]?.alt }, SUB_MAX, `${i + 1}. sahne alt`, false) })) });
+// Kullanıcının düzenlemesi: ekrandaki yer adı ve alt satır, bir de anlatım cümlesi (boş bırakılabilir: o sahnede konuşma olmaz)
+const withTexts = (story, list) => ({ ...story, sahneler: story.sahneler.map((s, i) => ({ ...s, ...(list[i]?.metin ? { metin: pair({ ...s.metin, ...list[i].metin }, LINE_MAX, `${i + 1}. sahne anlatım`, false) } : {}), yer: pair({ ...s.yer, ...list[i]?.yer }, PLACE_MAX, `${i + 1}. sahne yer`), alt: pair({ ...s.alt, ...list[i]?.alt }, SUB_MAX, `${i + 1}. sahne alt`, false) })) });
 
 const RULES = `KADRAJ ("kadraj"): her sahne ikisinden biridir, arası yoktur; orta uzaklıktaki yüz bulanık ve bozuk çıkar.
 - "yakin": tek kişi göğüsten yukarı, yüzü kadrajın dörtte biri kadar büyük ve net. Yüzü, gözleri, cildi, saçı, sakalı, başlığı ve yüze düşen ışığı ayrıntılı yaz; bulanık engel yalnız kenarda ince kalsın, yüzü örtmesin; elde küçük eşya ya da karmaşık el işi olmasın. Arkadaki yer bulanık ama tanınır olsun.
@@ -92,4 +94,22 @@ ${RULES}
 YALNIZCA JSON: {"kadraj":"yakin|genis","resim":"...","hareket":"..."}`;
   return requestJson([{ role: 'system', content: system }, { role: 'user', content: `${sceneText(story, i)}\nKullanıcının isteği: ${istek}` }], (x) => ({ kadraj: framing(x.kadraj, 'kadraj'), resim: prompt(x.resim, 'resim'), hareket: prompt(x.hareket, 'hareket') }), { chat: asker(o), maxAttempts: 2 });
 }
-module.exports = { SCENES, SECONDS, LANGS, PLACE_MAX, SUB_MAX, AMBIENT, EVENTS, FRAMING, framed, cleanPlan, withTexts, planMessages, planWitness, pickImages, checkClips, reviseScene };
+// --- sesli anlatım: cümleler plandan ayrı yazılır, böylece eski videolara da sonradan eklenebilir ---
+async function writeLines(story, o = {}) {
+  const system = `Tarih belgeseli metin yazarısın. Hazır sahnelerin üstüne okunacak anlatımı yazıyorsun: her sahneye bir cümle, Türkçe ve İngilizce.
+- Her sahne 6 saniyedir ve cümle içinde bitmelidir: Türkçe en fazla ${LINE_GOAL.tr}, İngilizce en fazla ${LINE_GOAL.en} harf (boşluklar dahil). Kısa cümle iyidir.
+- Cümleler sırayla dinlenince tek bir hikâye gibi aksın: ilk cümle merak uyandırsın, sonuncusu akılda kalsın. Oradaymış gibi, sakin ve sade konuş; süslü ve kalıp sözlerden kaçın.
+- Yer adı ve yıl zaten ekranda yazıyor; yalnız onları tekrarlama, o anda ne olduğunu ya da neden önemli olduğunu söyle.
+- Yalnız belgelenmiş bilgiyi yaz. Emin olmadığın sayı, ad ya da nedeni yazma; tartışmalıysa kesin konuşma. Sahnede görünmeyen bir şeyi görünüyormuş gibi anlatma.
+- İki dil aynı şeyi söylesin ama her biri kendi dilinde doğal olsun, sözcük sözcük çevirme. Kısaltma, emoji ve uzun tire kullanma.
+YALNIZCA JSON: {"cumleler":[{"sahne":1,"tr":"","en":""}]}`;
+  const ids = story.sahneler.map((_, i) => i);
+  try { return (await requestJson([{ role: 'system', content: system }, { role: 'user', content: `Başlık: ${story.baslik.tr}\n${ids.map((i) => sceneText(story, i)).join('\n')}` }], (x) => ({ out: need(x, 'cumleler', ids).map(([i, s]) => pair(s, LINE_MAX, `${i + 1}. sahne anlatım`)) }), { chat: asker(o), maxAttempts: 3 })).out; } catch (e) { throw Object.assign(e, { userMessage: e.userMessage || 'Anlatım cümleleri yazılamadı (Claude yanıt vermedi ya da kullanım sınırı doldu). Biraz sonra tekrar deneyin.' }); }
+}
+// Sahneye sığmayan cümle: aynı anlam, en fazla max harf
+async function shortenLine(story, i, dil, max, o = {}) {
+  const system = `Belgesel anlatımındaki bir cümle sahnesine sığmıyor. Aynı dilde, anlamını ve bilgisini koruyarak, doğal bir cümleyle en fazla ${max} harfe (boşluklar dahil) indir. Yeni bilgi ekleme.
+YALNIZCA JSON: {"metin":""}`, s = story.sahneler[i];
+  return (await requestJson([{ role: 'system', content: system }, { role: 'user', content: `Dil: ${dil === 'tr' ? 'Türkçe' : 'İngilizce'}\nSahne: ${s.yer[dil]}, ${s.alt[dil]}\nCümle: ${s.metin[dil]}` }], (x) => { const metin = line(x.metin, max, 'cümle'); if (!metin) throw new Error('cümle boş olamaz'); return { metin }; }, { chat: asker({ effort: 'low', ...o }), maxAttempts: 2 })).metin;
+}
+module.exports = { LINE_MAX, LINE_GOAL, writeLines, shortenLine, SCENES, SECONDS, LANGS, PLACE_MAX, SUB_MAX, AMBIENT, EVENTS, FRAMING, framed, cleanPlan, withTexts, planMessages, planWitness, pickImages, checkClips, reviseScene };

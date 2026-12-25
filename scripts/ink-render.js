@@ -91,4 +91,4 @@ async function main() {
   } finally { await b.close(); }
 }
 if (require.main === module) { try { process.loadEnvFile(path.join(ROOT, '.env')); } catch { /* .env yoksa ücretsiz ses yine çalışır */ } main().catch((e) => { console.error(e.userMessage ? `KULLANICI ${e.userMessage}` : e.message); process.exit(1); }); }
-module.exports = { plan, speaker, wav };
+module.exports = { plan, speaker, wav, pcm, speed };
