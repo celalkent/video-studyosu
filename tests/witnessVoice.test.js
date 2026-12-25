@@ -64,3 +64,41 @@ test('ses: karışım ayrı süreçte hazırlanır, geçici dosya bırakmaz; hat
     fs.writeFileSync(path.join(dir, 'wind.wav'), 'bozuk'); await assert.rejects(() => makeSoundApart(scenes, out, {}));
   } finally { if (old === undefined) delete process.env.SFX_DIR; else process.env.SFX_DIR = old; }
 });
+
+const users = require('../src/users'), { createApp } = require('../server');
+test('uçlar: anahtarlar baştan kapalı; hazır videoda değişiklik görüntü üretmez, yalnız gereken dil yenilenir', async () => {
+  users.addUser('ayse', 'sifre123'); let made = 0, wrote = 0, quota = null, holdSay = null; const drawn = [], sounds = [], said = [];
+  const app = createApp({ witness: {
+    gen: { status: () => ({ hazir: true, eksik: 0 }), drawImage: async ({ out }) => { made++; fs.writeFileSync(out, 'png'); }, still: (s, o) => { fs.writeFileSync(o, 'jpg'); return o; }, clipStills: () => [], board: async (f, o) => { fs.writeFileSync(o, 'pano'); return o; }, animate: async ({ out }) => { made++; fs.writeFileSync(out, 'klip'); return { sure: 5.92 }; } },
+    chat: async (m) => { const s = m[0].content, ids = [...m[1].content.matchAll(/^Sahne (\d+):/gm)].map((x) => Number(x[1])); if (/metin yazarısın/.test(s)) { wrote++; return JSON.stringify({ cumleler: lines() }); } if (/Tarih danışmanı/.test(s)) return JSON.stringify({ secimler: ids.map((n) => ({ sahne: n, secim: 0 })) }); if (/denetliyorsun/.test(s)) return JSON.stringify({ sonuc: ids.map((n) => ({ sahne: n, uygun: true })) }); return JSON.stringify(plan()); },
+    sound: async (sc, out, o) => { sounds.push([o.lines ? o.lines.length : null, o.seed !== null]); fs.writeFileSync(out, 'ses'); },
+    voiceCheck: async (x) => { if (quota) throw Object.assign(new Error('kota'), { userMessage: quota }); assert.strictEqual(x.gorunum, 'tanik'); },
+    speak: async (story, dil, sures, { check }) => { said.push([dil, story.sesler[dil], story.sahneler[0].metin[dil]]); if (holdSay) await holdSay; check(); return sures.map(() => new Float32Array(10)); },
+    draw: async ({ dil, format, tmp: t }, { onVideo }) => { drawn.push(`${dil}-${format}`); fs.writeFileSync(`${t}.mp4`, 'mp4'); fs.writeFileSync(`${t}.jpg`, 'jpg'); await onVideo(`${t}.mp4`, `${t}.jpg`); },
+  } });
+  const server = app.listen(0); await new Promise((r) => server.once('listening', r)); const base = `http://127.0.0.1:${server.address().port}`; let cookie = '';
+  const call = async (method, url, body) => { const r = await fetch(base + url, { method, headers: { ...LOC, ...(cookie ? { cookie } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, data: await r.json(), headers: r.headers }; };
+  const wait = async () => { for (let i = 0; i < 300; i++) { const { job } = (await call('GET', '/api/witness/job')).data; if (['done', 'error', 'cancelled'].includes(job.status)) return job; await new Promise((r) => setTimeout(r, 15)); } throw new Error('iş bitmedi'); };
+  try {
+    cookie = (await call('POST', '/api/login', { username: 'ayse', password: 'sifre123' })).headers.get('set-cookie').split(';')[0]; const make = (o = {}) => call('POST', '/api/witness', { konu: 'Anadolu', sure: 30, dil: 'ikisi', ...o });
+    // varsayılan: ikisi de kapalı, iki dil tek karışım
+    assert.strictEqual((await make()).status, 202); assert.strictEqual((await wait()).status, 'done'); const L = (await call('GET', '/api/witness')).data; assert.ok(L.voices.tr.length >= 4); const url = `/api/witness/${L.videos[0].id}`, get = async () => (await call('GET', url)).data, put = (b) => call('POST', `${url}/render`, b);
+    let v = await get(); assert.deepStrictEqual([v.anlatim, v.muzik, wrote, sounds, v.sahneler[0].metin], [false, false, 0, [[null, false]], null]); assert.ok(v.voices.en.length >= 4 && v.sinir.metin === P.LINE_MAX);
+    const n = made; drawn.length = sounds.length = 0;
+    // müzik: iki dil de yenilenir, görüntü üretilmez
+    await put({ muzik: true }); assert.strictEqual((await wait()).status, 'done'); assert.deepStrictEqual([made, drawn, sounds], [n, ['tr-dikey', 'en-dikey'], [[null, true]]]);
+    // hak yetmiyor: hazır videolar durur, ayar değişmez
+    quota = 'ElevenLabs karakter hakkınız bu videoya yetmiyor.'; await put({ anlatim: true }); let j = await wait(); assert.deepStrictEqual([j.status, j.error], ['error', quota]); v = await get(); assert.deepStrictEqual([v.videolar, v.anlatim, v.yarim], [['tr-dikey', 'en-dikey'], false, false]); quota = null;
+    // anlatım: cümleler sonradan yazılır, dil başına ayrı karışım
+    const w0 = wrote; drawn.length = sounds.length = 0; await put({ anlatim: true, sesler: { tr: 'emel' } }); assert.strictEqual((await wait()).status, 'done'); v = await get(); assert.deepStrictEqual([v.anlatim, v.muzik, v.sahneler[1].metin, wrote - w0, sounds.length, made], [true, true, { tr: 'Cümle 2.', en: 'Line 2.' }, 1, 2, n]); assert.deepStrictEqual(said, [['tr', 'emel', 'Cümle 1.'], ['en', 'andrew', 'Line 1.']]);
+    // yalnız Türkçe cümle ya da ses değişti
+    const texts = v.sahneler.map(({ yer, alt, metin }) => ({ yer, alt, metin })); texts[0].metin = { ...texts[0].metin, tr: 'Yeni.' }; drawn.length = 0; await put({ sahneler: texts }); await wait(); assert.deepStrictEqual(drawn, ['tr-dikey']); await put({ sesler: { tr: 'ahmet', en: 'andrew' } }); await wait(); assert.deepStrictEqual(drawn, ['tr-dikey', 'tr-dikey']); assert.strictEqual(wrote - w0, 1, 'cümleler bir kez yazılır');
+    assert.strictEqual((await put({ sesler: { tr: 'yok' } })).status, 400); assert.strictEqual((await make({ sesler: { en: 'yok' } })).status, 400); texts[0].metin = { tr: 'x'.repeat(P.LINE_MAX + 1), en: '' }; assert.match((await put({ sahneler: texts })).data.error, /1\. sahne anlatım/);
+    // seslendirme sırasında durdurma, sonra kaldığı yerden
+    let go; holdSay = new Promise((r) => { go = r; }); await put({ sesler: { en: 'ava' } }); await new Promise((r) => setTimeout(r, 80)); assert.strictEqual((await call('GET', '/api/witness/job')).data.job.status, 'ses'); assert.strictEqual((await call('POST', '/api/witness/job/cancel', {})).status, 200); go(); holdSay = null; await new Promise((r) => setTimeout(r, 60)); v = await get(); assert.deepStrictEqual([v.yarim, v.videolar], [true, ['tr-dikey']]); await put({}); assert.strictEqual((await wait()).status, 'done'); assert.strictEqual((await get()).yarim, false);
+    // kapatınca cümleler saklanır, konuşma gider
+    sounds.length = 0; await put({ anlatim: false }); await wait(); v = await get(); assert.deepStrictEqual([sounds, v.sahneler[0].metin.tr, made], [[[null, true]], 'Yeni.', n]);
+    // yeni videoda anlatım: hak yoksa hiçbir görüntü üretilmez
+    quota = 'Hak yok.'; await make({ anlatim: true, muzik: true }); j = await wait(); assert.deepStrictEqual([j.status, j.error, made], ['error', 'Hak yok.', n]);
+  } finally { server.close(); }
+});
