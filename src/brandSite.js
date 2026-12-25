@@ -8,7 +8,7 @@ const net = require('net');
 const { domainToUnicode } = require('url');
 
 const DESK = { width: 1440, height: 900 }, PHONE = { width: 390, height: 844 };
-const MAX_H = 8200, MAX_PAGES = 5, SCALE = 1.5, SLIM = 1024, MAX_LOGO = 3_000_000;
+const MAX_H = 8200, MAX_PAGES = 5, SCALE = 1.5, SLIM = 1024, MAX_LOGO = 3_000_000, MAX_CARDS = 14, CARD_SCALE = 2.5;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const fail = (m, userMessage) => Object.assign(new Error(m), { userMessage });
 
@@ -68,6 +68,17 @@ function readPage(maxH) {
     const s = { baslik: t, x: Math.round((h.getBoundingClientRect().left / W) * 100) / 100, y: Math.max(0, y), h: Math.round(Math.min(r.height, 1300)), metin: clean(box.innerText, 700), alt: [] }; seen.push(s); secs.push(s); if (secs.length >= 14) break;
   }
   secs.sort((a, b) => a.y - b.y);
+  // Kartlar: kendi zemini ya da çerçevesi olan, başlıklı, okunacak boydaki kutular. Yakın çekim sahnesi bunları gösterir
+  const cards = []; for (const h of document.querySelectorAll('h2,h3,h4,h5,strong,b,p,span')) {
+    if (cards.length >= 40 || !vis(h) || h.closest('footer,header,nav')) continue; const t = clean(h.innerText, 70); if (t.length < 3) continue;
+    for (let q = h, n = 0; q && q !== document.body && n < 5; q = q.parentElement, n++) {
+      const r = q.getBoundingClientRect(); if (r.width > W * 0.62 || r.height > 620) break; if (r.width < 200 || r.height < 90 || r.width / r.height > 5.5) continue;
+      const c = getComputedStyle(q), box = (c.backgroundImage !== 'none' || !/^(rgba\(.*, 0\)|transparent)$/.test(c.backgroundColor) || c.boxShadow !== 'none' || parseFloat(c.borderTopWidth) > 0); if (!box) continue;
+      const y = r.top + window.scrollY, x = r.left; if (x < 0 || x + r.width > W + 1 || y + r.height > maxH) break;
+      if (!cards.some((k) => x < k.x + k.w && k.x < x + r.width && y < k.y + k.h && k.y < y + r.height)) cards.push({ baslik: t, x: Math.round(x), y: Math.round(y), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(parseFloat(c.borderTopLeftRadius) || 0) }); break;
+    }
+  }
+  secs.forEach((s, i) => { const to = secs[i + 1]?.y ?? maxH; s.parcalar = cards.filter((k) => k.y + k.h / 2 >= s.y && k.y + k.h / 2 < Math.min(to, s.y + 1400)).slice(0, 5); });
   const meta = (n) => document.querySelector(`meta[name="${n}"],meta[property="${n}"]`)?.content || '';
   const px = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), memo = {}, paint = (c) => { if (c in memo) return memo[c]; px.canvas.width = px.canvas.height = 1; px.fillStyle = c; px.fillRect(0, 0, 1, 1); const d = px.getImageData(0, 0, 1, 1).data; return (memo[c] = d[3] > 150 ? `#${[0, 1, 2].map((i) => d[i].toString(16).padStart(2, '0')).join('')}` : null); }; // lab(), oklch() gibi yazımlar
   const rgb = (c) => { if (!c.startsWith('rgb')) return paint(c); const m = c.match(/rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[,/ ]+([\d.]+))?/); return m && (m[4] === undefined || Number(m[4]) > 0.6) ? `#${[1, 2, 3].map((i) => Math.round(m[i]).toString(16).padStart(2, '0')).join('')}` : null; };
@@ -79,6 +90,12 @@ function readPage(maxH) {
   if (logo) { const { e, r } = logo; let svg = null; if (e.tagName.toLowerCase() === 'svg' && !e.querySelector('use')) { const k = e.cloneNode(true), A = [e, ...e.querySelectorAll('*')], B = [k, ...k.querySelectorAll('*')]; A.forEach((x, i) => { const c = getComputedStyle(x); for (const p of ['fill', 'stroke', 'stroke-width', 'opacity']) B[i].style.setProperty(p, c.getPropertyValue(p)); }); k.setAttribute('width', r.width); k.setAttribute('height', r.height); if (!k.getAttribute('viewBox')) k.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`); svg = new XMLSerializer().serializeToString(k); } logo = { src: e.currentSrc || e.src || null, svg, w: r.width, h: r.height, x: r.left, y: r.top + window.scrollY, zemin: bgOf(e) }; }
   const links = [...document.querySelectorAll('header a[href],nav a[href],footer a[href]')].filter((a) => a.innerText.trim().length > 1).map((a) => ({ ad: clean(a.innerText, 40), url: a.href }));
   return { baslik: clean(document.title, 160), aciklama: clean(meta('description') || meta('og:description'), 400), site: clean(meta('og:site_name'), 60), tema: meta('theme-color'), dil: (document.documentElement.lang || '').slice(0, 2).toLowerCase(), h: document.documentElement.scrollHeight, bolumler: secs, metin: String(document.body.innerText || '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').slice(0, 9000), renkler: Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 30), zemin: bgOf(document.body), logo: logo || null, links, simge: [...document.querySelectorAll('link[rel*=icon]')].map((l) => ({ url: l.href, n: parseInt(l.sizes?.value, 10) || (/apple/.test(l.rel) ? 180 : /svg/.test(l.type) ? 300 : 32) })).sort((a, b) => b.n - a.n)[0]?.url || null };
+}
+
+// Bazı sayfalar ölçümden sonra düzen değiştirir (geç gelen yazı tipi, kapanan şerit): ölç → çek → yeniden ölç; aynıysa bitti
+async function steady(read, shoot, tries = 4) {
+  const key = (r) => [r.h, ...r.bolumler.map((b) => b.y)], same = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= 3);
+  let r = await read(); for (let i = 0; i < tries; i++) { await shoot(r); const n = await read(); if (same(key(r), key(n))) return n; r = n; } await shoot(r); return r;
 }
 
 // Ekranda en çok görünen renk: zemin CSS'ten değil, görüntünün kendisinden ölçülür
@@ -124,20 +141,24 @@ async function collect(raw, dir, { lookup, allowPrivate = false, anahtar = null,
     };
     const go = async (page, u) => { let r; try { r = await page.goto(u, { waitUntil: 'networkidle2', timeout: 40_000 }); } catch (e) { if (!/timeout/i.test(e.message)) throw e; } if (r && r.status() >= 400) throw new Error(`HTTP ${r.status()}`); if (r && !/html/i.test(r.headers()['content-type'] || 'html')) throw new Error('sayfa yerine veri döndü (bot koruması olabilir)'); if (await page.evaluate(() => document.contentType) !== 'text/html') throw new Error('sayfa yerine veri döndü (bot koruması olabilir)'); await page.evaluate(tidy); await page.evaluate(scrollAll, MAX_H); await page.evaluate(tidy); await page.evaluate(() => Promise.race([Promise.all([...document.querySelectorAll('video')].slice(0, 12).map((v) => { v.muted = true; v.preload = 'auto'; v.play?.().catch(() => {}); return v.readyState > 1 ? 0 : new Promise((r) => { v.onloadeddata = v.onerror = r; }); })), new Promise((r) => setTimeout(r, 5000))]).then(() => new Promise((r) => setTimeout(r, 900)))); };
     const shoot = async (page, file, w, h) => page.screenshot({ path: path.join(dir, file), type: 'jpeg', quality: 88, clip: { x: 0, y: 0, width: w, height: h }, captureBeyondViewport: true });
+    const capture = (page, file, w, max, min) => steady(async () => { await page.evaluate(() => Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]).then(() => 0)); return page.evaluate(readPage, max); }, (r) => shoot(page, file, w, Math.min(max, Math.max(r.h, min))));
+    const closeUps = async (page, id, secs) => { // kartların net görüntüsü; alınamayan kart listeden düşer
+      let n = 0; for (const [i, s] of secs.entries()) { const keep = []; for (const k of s.parcalar) { if (n >= MAX_CARDS) break; const dosya = `${id}-k${i}-${keep.length}.jpg`; try { await page.screenshot({ path: path.join(dir, dosya), type: 'jpeg', quality: 90, clip: { x: k.x, y: k.y, width: k.w, height: k.h, scale: CARD_SCALE / SCALE }, captureBeyondViewport: true }); keep.push({ baslik: k.baslik, w: k.w, h: k.h, r: k.r, dosya }); n++; } catch (e) { console.warn(`[marka] kart alınamadı: ${e.message.split('\n')[0]}`); } } s.parcalar = keep; }
+    };
 
     // Dikey videoda okunur olsun diye aynı sayfa dar pencerede de çekilir; bölümler başlıklarıyla eşlenir
     const narrow = async (page, id, secs, max) => {
       try {
         await page.setViewport({ width: SLIM, height: 1100, deviceScaleFactor: 1.4 }); await wait(700); await page.evaluate(tidy); await page.evaluate(scrollAll, max);
-        const r = await page.evaluate(readPage, max), h = Math.min(max, Math.max(r.h, 1100)), used = new Set(); await shoot(page, `${id}-dar.jpg`, SLIM, h);
+        const r = await capture(page, `${id}-dar.jpg`, SLIM, max, 1100), h = Math.min(max, Math.max(r.h, 1100)), used = new Set();
         return { w: SLIM, h, dosya: `${id}-dar.jpg`, bolumler: secs.map((s, i) => { let k = r.bolumler.findIndex((x, j) => !used.has(j) && x.baslik === s.baslik); if (k < 0) k = -1; else used.add(k); const y = r.bolumler[k]?.y ?? Math.round((s.y / (secs[secs.length - 1].y || 1)) * (h * 0.85)); return { x: r.bolumler[k]?.x ?? 0, y: i ? y : r.bolumler[k]?.y ?? 0, h: r.bolumler[k]?.h ?? 700 }; }) };
       } catch (e) { console.warn(`[marka] ${id} dar görünümü alınamadı: ${e.message.split('\n')[0]}`); return null; } finally { await page.setViewport({ ...DESK, deviceScaleFactor: SCALE }); await wait(300); }
     };
 
     const page = await open(DESK, SCALE); onProgress(5);
     try { await go(page, url.href); } catch (e) { throw fail(e.message, 'Site açılamadı. Adresi tarayıcıda deneyin; site otomatik ziyaretleri engelliyor da olabilir.'); }
-    const main = await page.evaluate(readPage, MAX_H), home = new URL(page.url()); if (main.metin.length < 80) throw fail('sayfa boş', 'Sitede okunabilir metin bulunamadı. Site otomatik ziyaretleri engelliyor olabilir.');
-    const H = Math.min(MAX_H, Math.max(main.h, DESK.height)); await shoot(page, 'ana.jpg', DESK.width, H); onProgress(35);
+    const main = await capture(page, 'ana.jpg', DESK.width, MAX_H, DESK.height), home = new URL(page.url()); if (main.metin.length < 80) throw fail('sayfa boş', 'Sitede okunabilir metin bulunamadı. Site otomatik ziyaretleri engelliyor olabilir.');
+    const H = Math.min(MAX_H, Math.max(main.h, DESK.height)); await closeUps(page, 'ana', main.bolumler); onProgress(35);
     const blank = await ctx.newPage(), ground = await blank.evaluate(dominant, await page.screenshot({ type: 'jpeg', quality: 80, encoding: 'base64' })).catch(() => main.zemin); await blank.close();
     const site = { url: home.href, host: home.hostname.replace(/^www\./, ''), baslik: main.baslik, aciklama: main.aciklama, dil: main.dil, renk: palette(main.renkler, main.tema, ground), logo: null, metin: main.metin, sayfalar: [{ id: 'ana', ad: 'Ana sayfa', yol: home.pathname.replace(/\/$/, ''), url: home.href, w: DESK.width, h: H, dosya: 'ana.jpg', bolumler: main.bolumler }], mobil: null, atlanan: [] };
     site.ad = main.site || main.logo?.alt || main.baslik.split(/\s[|–—-]\s|: /).map((s) => s.trim()).filter(Boolean).sort((a, c) => a.length - c.length)[0] || site.host;
@@ -149,12 +170,12 @@ async function collect(raw, dir, { lookup, allowPrivate = false, anahtar = null,
 
     site.sayfalar[0].dar = await narrow(page, 'ana', main.bolumler, MAX_H);
     for (const [i, l] of pickLinks(main.links, home, MAX_PAGES - 1).entries()) { // diğer sayfalar; açılmayan atlanır
-      try { await go(page, l.url); const r = await page.evaluate(readPage, 5000), h = Math.min(5000, Math.max(r.h, DESK.height)); if (r.metin.length > 80 && new URL(page.url()).hostname.replace(/^www\./, '') === site.host) { const id = `s${i + 1}`; await shoot(page, `${id}.jpg`, DESK.width, h); site.sayfalar.push({ id, ad: l.ad, yol: new URL(page.url()).pathname.replace(/\/$/, ''), url: page.url(), w: DESK.width, h, dosya: `${id}.jpg`, bolumler: r.bolumler, dar: await narrow(page, id, r.bolumler, 5000) }); site.metin += `\n\n## ${l.ad}\n${r.metin.slice(0, 4500)}`; } } catch (e) { console.warn(`[marka] ${l.url} atlandı: ${e.message.split('\n')[0]}`); site.atlanan.push(l.ad); }
+      try { await go(page, l.url); const id = `s${i + 1}`, r = await capture(page, `${id}.jpg`, DESK.width, 5000, DESK.height), h = Math.min(5000, Math.max(r.h, DESK.height)); if (r.metin.length > 80 && new URL(page.url()).hostname.replace(/^www\./, '') === site.host) { await closeUps(page, id, r.bolumler); site.sayfalar.push({ id, ad: l.ad, yol: new URL(page.url()).pathname.replace(/\/$/, ''), url: page.url(), w: DESK.width, h, dosya: `${id}.jpg`, bolumler: r.bolumler, dar: await narrow(page, id, r.bolumler, 5000) }); site.metin += `\n\n## ${l.ad}\n${r.metin.slice(0, 4500)}`; } } catch (e) { console.warn(`[marka] ${l.url} atlandı: ${e.message.split('\n')[0]}`); site.atlanan.push(l.ad); }
       onProgress(35 + (i + 1) * 12);
     }
     const phone = await open(PHONE, 2.5, true);
-    try { await phone.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'); await go(phone, home.href); const r = await phone.evaluate(readPage, 6000), h = Math.min(6000, Math.max(r.h, PHONE.height)); await shoot(phone, 'mobil.jpg', PHONE.width, h); site.mobil = { w: PHONE.width, h, dosya: 'mobil.jpg', bolumler: r.bolumler }; } catch (e) { console.warn(`[marka] mobil görünüm alınamadı: ${e.message.split('\n')[0]}`); }
+    try { await phone.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'); await go(phone, home.href); const r = await capture(phone, 'mobil.jpg', PHONE.width, 6000, PHONE.height), h = Math.min(6000, Math.max(r.h, PHONE.height)); site.mobil = { w: PHONE.width, h, dosya: 'mobil.jpg', bolumler: r.bolumler }; } catch (e) { console.warn(`[marka] mobil görünüm alınamadı: ${e.message.split('\n')[0]}`); }
     onProgress(100); site.host = showHost(site.host); return site;
   } finally { await b.close().catch(() => {}); }
 }
-module.exports = { chromePath, KEY_HEADER, collect, parseUrl, showHost, isPrivate, guard, palette, pickLinks };
+module.exports = { chromePath, KEY_HEADER, collect, parseUrl, showHost, isPrivate, guard, palette, pickLinks, steady };

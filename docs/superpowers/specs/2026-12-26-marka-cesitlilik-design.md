@@ -25,3 +25,10 @@ Kullanıcının kendi görünümünü tasarlaması, sahne ekleyip çıkarma, dı
 
 ## Yapana kalan
 Yazı tipleri (açık lisanslı, Türkçe harfli), yerleşim sayıları ve ölçüler; gerçek siteyle çizilip karelere bakılarak seçilir.
+
+## Ek: SEO ve izlenme (kullanıcı 2026-12-26'da istedi)
+İstek: "videolara seo ayarı da lazım … videolar viral olsun". İzlenme garanti edilemez; yapılan, bulunma ve sonuna kadar izlenme şansını artırmaktır.
+- **Yayın paketi:** her marka videosuyla birlikte, videonun dilinde hazırlanır: üç başlık seçeneği, aramada geçen ifadelerle açıklama, etiketler, hashtag'ler, kapak yazısı, sabitlenecek ilk yorum; YouTube, TikTok ve Instagram için kopyalanmaya hazır. Paket yazılamazsa video yine kaydedilir, paket sayfadan yeniden istenir. Mevcut yayın paketi modülü genişletilir.
+- **Kapsam (kullanıcı ekledi):** yayın paketi ve izletme kuralları yalnız marka için değil, panelin ürettiği bütün video türleri içindir.
+- **İzletme kuralları:** ilk cümle en çok 9 kelimedir ve selamlama ya da marka adıyla başlamaz; açılışta sonu açık bir merak kurulur ve cevabı sona yakın verilir; her çekim yeni bir bilgi verir.
+- Yanıltıcı vaat, uydurma sayı ve sahte yorum yine yasaktır.

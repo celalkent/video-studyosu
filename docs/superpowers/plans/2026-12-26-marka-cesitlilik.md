@@ -71,3 +71,9 @@ Yeni `SCENES`: `yakin` (ust 26, baslik 42*; sayfa, bolum, parca), `oncesonra` (u
 
 ### Task 8: Panel (`web/src/pages/BrandPage.jsx`, i18n, önizleme görselleri, README)
 - [ ] Tür ve görünüm seçici, ayrıntıda görünüm değiştirme, yeni sahne adları; `npm run build`; tarayıcıda dene; `npm test`; gerçek siteyle uçtan uca bir video; commit ve push.
+
+### Task 9: SEO ve izletme kuralları, BÜTÜN video türlerinde (marka, mürekkep, piksel, gerçekçi, tanık, normal)
+**Produces:** `createPackage({…, marka: {ad, host}})` → ayrıca `titles: string[3]`, `cover`, `comment`; `v.yayin` kaydı; `POST /api/brand/:id/publish`, `GET /api/brand/:id/publish?format=txt`.
+- [ ] Test: marka paketi alanları denetlenir, marka adı serbesttir, adres açıklamaya kodla eklenir; paket hatası videoyu bozmaz; başka kullanıcı 404; eski genel paket aynı kalır.
+- [ ] Test: 9 kelimeden uzun ya da marka adıyla/selamla başlayan ilk cümle geri çevrilir (yalnız Claude'dan gelen planda).
+- [ ] Yaz → geç → commit.
