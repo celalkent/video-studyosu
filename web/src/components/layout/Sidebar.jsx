@@ -10,6 +10,7 @@ import { useJobStore, isRunning } from '../../store/useJobStore';
 import { STAGES } from '../../lib/options';
 import { cn } from '../../lib/cn';
 import { LOOKS } from '../../lib/looks';
+import { canSee } from '../../lib/access';
 import { t, useT, fmtPercent } from '../../i18n';
 
 // Main menu. `match` lists the routes that light the item up (Projeler covers videos and drafts).
@@ -51,6 +52,10 @@ export function Sidebar({ onLogout, mobile = false }) {
   const route = useAppStore((s) => s.route);
   const navigate = useAppStore((s) => s.navigate);
   const user = useAppStore((s) => s.user);
+  const areas = useAppStore((s) => s.areas);
+  const visible = (items) => items.filter((n) => canSee(areas, n.page));
+  const looks = visible(LOOK_NAV);
+  const studio = visible(STUDIO_NAV);
   const projects = useProjectsStore((s) => s.projects);
   const drafts = useWizardStore((s) => s.drafts);
   const job = useJobStore((s) => s.job);
@@ -76,7 +81,7 @@ export function Sidebar({ onLogout, mobile = false }) {
         )}
       </div>
 
-      <div className={cn('relative px-3 pb-2', collapsed && 'px-2')}>
+      {canSee(areas, 'new') && <div className={cn('relative px-3 pb-2', collapsed && 'px-2')}>
         <button
           type="button"
           onClick={() => navigate('/new')}
@@ -86,19 +91,19 @@ export function Sidebar({ onLogout, mobile = false }) {
         >
           <Plus className="size-4" aria-hidden />{!collapsed && t('nav.new')}
         </button>
-      </div>
+      </div>}
 
       <nav aria-label={t('nav.pages')} className="scrollbar-side relative flex-1 overflow-y-auto px-3 pt-2 pb-4">
-        <NavList items={NAV} route={route} navigate={navigate} collapsed={collapsed} mobile={mobile} counts={counts} />
-        <GroupLabel collapsed={collapsed}>{t('nav.looks')}</GroupLabel>
-        <NavList items={LOOK_NAV} route={route} navigate={navigate} collapsed={collapsed} mobile={mobile} counts={{}} />
-        <WizardSteps collapsed={collapsed} />
-        <GroupLabel collapsed={collapsed}>{t('nav.studio')}</GroupLabel>
-        <NavList items={STUDIO_NAV} route={route} navigate={navigate} collapsed={collapsed} mobile={mobile} counts={{}} />
+        <NavList items={visible(NAV)} route={route} navigate={navigate} collapsed={collapsed} mobile={mobile} counts={counts} />
+        {looks.length > 0 && <GroupLabel collapsed={collapsed}>{t('nav.looks')}</GroupLabel>}
+        <NavList items={looks} route={route} navigate={navigate} collapsed={collapsed} mobile={mobile} counts={{}} />
+        {canSee(areas, 'new') && <WizardSteps collapsed={collapsed} />}
+        {studio.length > 0 && <GroupLabel collapsed={collapsed}>{t('nav.studio')}</GroupLabel>}
+        <NavList items={studio} route={route} navigate={navigate} collapsed={collapsed} mobile={mobile} counts={{}} />
       </nav>
 
       <AnimatePresence>
-        {isRunning(job) && (
+        {canSee(areas, 'new') && isRunning(job) && (
           <motion.button
             type="button"
             initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}

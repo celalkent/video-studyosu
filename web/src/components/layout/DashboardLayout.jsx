@@ -4,6 +4,7 @@ import { Sidebar, pageTitle } from './Sidebar';
 import { LanguageSwitch } from './LanguageSwitch';
 import { useT } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
+import { canSee } from '../../lib/access';
 import { useProjectsStore, latestVersion } from '../../store/useProjectsStore';
 import { Button, IconButton } from '../ui/Button';
 
@@ -54,6 +55,7 @@ function Topbar({ onMenu }) {
   const t = useT();
   const route = useAppStore((s) => s.route);
   const navigate = useAppStore((s) => s.navigate);
+  const areas = useAppStore((s) => s.areas);
   const project = useProjectsStore((s) => (route.id ? s.projects.find((p) => p.projectId === route.id) : null));
   const v = latestVersion(project);
   return (
@@ -71,7 +73,7 @@ function Topbar({ onMenu }) {
         )}
       </nav>
       {/* Pages with their own primary "new video" button (home, wizard, projects) skip this one */}
-      {!['new', 'home', 'videos', 'drafts'].includes(route.page) || route.id ? (
+      {canSee(areas, 'new') && (!['new', 'home', 'videos', 'drafts'].includes(route.page) || route.id) ? (
         <Button size="sm" icon={Plus} onClick={() => navigate('/new')} className="hidden sm:inline-flex">{t('nav.newVideo')}</Button>
       ) : null}
       <LanguageSwitch className="ml-1" />

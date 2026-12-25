@@ -510,6 +510,12 @@ Kenar çubuğundaki **Stil Stüdyosu**, örnek bir videonun görsel tarzını, k
 ```
 npm run add-user -- kullaniciadi sifre
 ```
+Yalnızca Marka Stüdyosu'nu görecek bir kullanıcı için sona `brand` ekleyin:
+```
+npm run add-user -- kullaniciadi sifre brand
+```
+Bu kullanıcı panelde yalnızca Marka Stüdyosu'nu görür; sunucu diğer bölümlerin uçlarını da ona kapatır (HTTP 403).
+
 Şifre en az 8 karakter olmalıdır. Kullanıcılar `data/users.json` dosyasında, şifreler okunamaz biçimde (bcrypt) saklanır.
 
 ### Şifre değiştirmek

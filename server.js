@@ -114,7 +114,7 @@ function createApp(deps = {}) {
     req.session.regenerate((err) => {
       if (err) return res.status(500).json({ error: 'Oturum açılamadı.', code: 'SESSION_FAILED' });
       req.session.user = user;
-      res.json({ user });
+      res.json({ user, areas: users.access(user).areas });
     });
   });
 
@@ -127,11 +127,19 @@ function createApp(deps = {}) {
 
   // Bundan sonraki tüm /api uçları oturum ister.
   app.use('/api', (req, res, next) => {
-    if (!req.session?.user) return res.status(401).json({ error: 'Lütfen önce giriş yapın.', code: 'LOGIN_REQUIRED' });
+    const access = req.session?.user && users.access(req.session.user);
+    if (!access) return res.status(401).json({ error: 'Lütfen önce giriş yapın.', code: 'LOGIN_REQUIRED' });
+    req.areas = access.areas;
     next();
   });
 
-  app.get('/api/me', (req, res) => res.json({ user: req.session.user }));
+  app.get('/api/me', (req, res) => res.json({ user: req.session.user, areas: req.areas }));
+
+  // Kısıtlı kullanıcı (users.json: areas) yalnızca kendi bölümlerinin uçlarını kullanabilir; yeni eklenen uçlar da ona kapalıdır.
+  app.use('/api', (req, res, next) => {
+    if (req.areas && !req.areas.includes(req.path.split('/')[1])) return res.status(403).json({ error: 'Bu bölüm hesabınıza açık değil.', code: 'AREA_FORBIDDEN' });
+    next();
+  });
 
   // Stil Stüdyosu uçları (/api/styles/*): yükleme, analiz, link bilgisi, profil kütüphanesi
   styles.registerStyleRoutes(app, { visionChat: deps.visionChat, fetch: deps.linkFetch });

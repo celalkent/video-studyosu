@@ -55,6 +55,7 @@ function Page({ route }) {
 export function App() {
   useT();
   const user = useAppStore((s) => s.user);
+  const areas = useAppStore((s) => s.areas);
   const route = useAppStore((s) => s.route);
   const setUser = useAppStore((s) => s.setUser);
   const syncRoute = useAppStore((s) => s.syncRoute);
@@ -63,13 +64,13 @@ export function App() {
 
   useEffect(() => {
     setUnauthorizedHandler(() => setUser(null));
-    api('/api/me').then((r) => setUser(r.user)).catch(() => setUser(null));
+    api('/api/me').then((r) => setUser(r.user, r.areas)).catch(() => setUser(null));
     window.addEventListener('hashchange', syncRoute);
     return () => window.removeEventListener('hashchange', syncRoute);
   }, [setUser, syncRoute]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || areas) return; // restricted users have no projects or wizard jobs
     refresh();
     // A job that was running before a page reload: report its real result once it ends
     useJobStore.getState().resume()?.then((v) => {
@@ -79,7 +80,7 @@ export function App() {
       useJobStore.getState().clear();
       if (!e.cancelled) toast(e.message, { kind: 'error', duration: 8000 });
     });
-  }, [user, refresh]);
+  }, [user, areas, refresh]);
 
   const logout = async () => {
     try { await api('/api/logout', { body: {} }); } catch { /* already logged out */ }

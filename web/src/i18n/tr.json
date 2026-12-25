@@ -420,6 +420,7 @@
     "INVALID_CREDENTIALS": "Kullanıcı adı veya şifre hatalı.",
     "SESSION_FAILED": "Oturum açılamadı.",
     "LOGIN_REQUIRED": "Lütfen önce giriş yapın.",
+    "AREA_FORBIDDEN": "Bu bölüm hesabınıza açık değil.",
     "TOPIC_REQUIRED": "Lütfen bir konu yazın.",
     "TOPIC_TOO_LONG": "Konu en fazla 300 karakter olabilir.",
     "INVALID_DURATION": "Süre 15, 30, 45 veya 60 saniye olmalı.",

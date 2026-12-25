@@ -1552,7 +1552,8 @@
     $('loginError').textContent = msg || '';
     requestAnimationFrame(() => $('username').focus());
   }
-  function showChat(name) {
+  function showChat({ user: name, areas }) {
+    if (areas && location.pathname.startsWith('/klasik')) { location.replace('/'); return; } // kısıtlı kullanıcının bölümleri yalnızca yeni panelde var
     me = name;
     $('loginView').hidden = true;
     $('appView').hidden = false;
@@ -1594,7 +1595,7 @@
     try {
       const d = await api('/api/login', { username: f.username.value, password: f.password.value });
       f.password.value = '';
-      showChat(d.user);
+      showChat(d);
     } catch (e) {
       $('loginError').textContent = e.message;
       f.password.setAttribute('aria-invalid', 'true');
@@ -1620,6 +1621,6 @@
   document.title = T.docTitle;
   fetch('/api/me', { credentials: 'same-origin' })
     .then((r) => (r.ok ? r.json() : null))
-    .then((d) => (d ? showChat(d.user) : showLogin()))
+    .then((d) => (d ? showChat(d) : showLogin()))
     .catch(() => showLogin());
 })();

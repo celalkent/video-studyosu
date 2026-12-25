@@ -22,7 +22,7 @@ export function LoginPage({ onLogin }) {
     setError('');
     try {
       const r = await api('/api/login', { body: { username: username.trim(), password } });
-      onLogin(r.user || username.trim());
+      onLogin(r.user || username.trim(), r.areas);
     } catch (err) {
       setError(err.message);
     } finally {

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { allowedRoute } from '../lib/access';
 
 // Hash routes: #/home, #/new, #/videos, #/videos/<id>, #/drafts, #/templates, #/assets, #/analytics,
 // #/styles, #/voices, #/settings. #/media is the old name of #/assets.
@@ -9,24 +10,32 @@ export function parseHash(hash = window.location.hash) {
   return { page, id: parts[1] || null };
 }
 
+// The page to show for a route; an address outside the user's areas is replaced by their own page.
+function resolve(route, areas) {
+  const r = allowedRoute(route, areas);
+  if (r !== route) window.history.replaceState(null, '', `#/${r.page}`);
+  return r;
+}
+
 let toastId = 0;
 
 export const useAppStore = create(
   persist(
     (set, get) => ({
       user: undefined, // undefined = checking, null = logged out
+      areas: null, // pages a restricted user may see; null = all
       route: parseHash(),
       sidebarCollapsed: false,
       mobileNav: false,
       reduceMotion: false,
       toasts: [],
 
-      setUser: (user) => set({ user }),
+      setUser: (user, areas = null) => set({ user, areas, route: resolve(parseHash(), areas) }),
       navigate: (path) => {
         if (`#${path}` !== window.location.hash) window.location.hash = path;
-        set({ route: parseHash(`#${path}`), mobileNav: false });
+        set({ route: resolve(parseHash(`#${path}`), get().areas), mobileNav: false });
       },
-      syncRoute: () => set({ route: parseHash() }),
+      syncRoute: () => set({ route: resolve(parseHash(), get().areas) }),
       toggleSidebar: () => set({ sidebarCollapsed: !get().sidebarCollapsed }),
       setMobileNav: (mobileNav) => set({ mobileNav }),
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),

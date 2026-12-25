@@ -420,6 +420,7 @@
     "INVALID_CREDENTIALS": "Wrong username or password.",
     "SESSION_FAILED": "Could not start the session.",
     "LOGIN_REQUIRED": "Please log in first.",
+    "AREA_FORBIDDEN": "This section is not available to your account.",
     "TOPIC_REQUIRED": "Please enter a topic.",
     "TOPIC_TOO_LONG": "The topic can be at most 300 characters.",
     "INVALID_DURATION": "The duration must be 15, 30, 45 or 60 seconds.",
