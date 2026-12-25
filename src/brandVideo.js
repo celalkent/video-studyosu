@@ -9,8 +9,9 @@ const { KEY_HEADER, collect, parseUrl, showHost } = require('./brandSite');
 const { SECONDS, planBrand, translateBrand, cleanPlan } = require('./brandPlan');
 const { VOICES, panelVoices, voiceOf, sameSource } = require('./inkVoices');
 const { checkVoice } = require('./inkVideo');
+const { access } = require('./users');
 
-const ID_RE = /^mr-[a-f0-9]{16}$/, FORMATS = ['dikey', 'yatay'], MAX_NOTE = 400, SOUND_TIMEOUT_MS = 10 * 60_000;
+const ID_RE = /^mr-[a-f0-9]{16}$/, FORMATS = ['dikey', 'yatay'], MAX_NOTE = 400, MAX_TOPIC = 120, MAX_FEATURE = 600, SOUND_TIMEOUT_MS = 10 * 60_000;
 const LANG_NAME = { tr: 'Türkçe', en: 'İngilizce' }, KEEP_LINE = 'Şu anda bir marka videosu hazırlanıyor. Lütfen bitmesini bekleyin.';
 const root = () => path.join(path.resolve(process.env.DATA_DIR || path.join(__dirname, '..', 'data')), 'brand');
 const dirOf = (user) => path.join(root(), String(user).replace(/[^\w.-]/g, '_'));
@@ -103,11 +104,11 @@ function registerBrandRoutes(app, deps = {}) {
   }
   const ai = (job) => ({ chat: deps.chat, onChild: (c) => { job.child = c; if (job.stopped) c.kill(); } });
   async function translated(job, v, dil, formats, first) {
-    Object.assign(job, { status: 'translate', progress: 0, adim: first }); const site = loadSite(job.user, v.grup), sesler = { ...v.story.sesler, [dil]: sameSource(v.story, dil) }, story = await translateBrand(v.story, site, dil, { ...ai(job), not: v.not }); if (job.stopped) return;
+    Object.assign(job, { status: 'translate', progress: 0, adim: first }); const site = loadSite(job.user, v.grup), sesler = { ...v.story.sesler, [dil]: sameSource(v.story, dil) }, story = await translateBrand(v.story, site, dil, { ...ai(job), not: [v.not, v.konu, v.ozellik].filter(Boolean).join(' ') }); if (job.stopped) return;
     await produce(job, { ...v, id: newId(), formatlar: [], created_at: new Date().toISOString(), updated_at: undefined, story: { ...story, sesler, ses: sesler[dil], muzik: v.story.muzik, altyazi: v.story.altyazi, anlatim: v.story.anlatim } }, formats, first);
   }
 
-  app.get('/api/brand', (req, res) => res.json({ videos: list(req.session.user).map(summary), voices, seconds: SECONDS, sites: publicSites(loadSites(req.session.user)) }));
+  app.get('/api/brand', (req, res) => res.json({ videos: list(req.session.user).map(summary), voices, seconds: SECONDS, sites: publicSites(loadSites(req.session.user)), konuSekmesi: !!access(req.session.user)?.ekler.includes('marka-konu') }));
   app.post('/api/brand/sites', (req, res) => { let url; try { url = parseUrl(req.body?.url); } catch (e) { return err(res, 400, e.userMessage); } res.json({ sites: publicSites(addSite(req.session.user, url.href)) }); });
   app.delete('/api/brand/sites/:site', (req, res) => res.json({ sites: publicSites(saveSites(req.session.user, loadSites(req.session.user).filter((s) => s.id !== req.params.site))) }));
   // Ziyaret anahtarı: kendi sitesinin bot kalkanı stüdyoyu tanısın diye. GET gösterir, POST üretir ya da yeniler, DELETE kaldırır
@@ -117,9 +118,12 @@ function registerBrandRoutes(app, deps = {}) {
   };
   app.get('/api/brand/sites/:site/key', keyRoute()); app.post('/api/brand/sites/:site/key', keyRoute((s) => { s.anahtar = crypto.randomBytes(24).toString('hex'); })); app.delete('/api/brand/sites/:site/key', keyRoute((s) => { delete s.anahtar; }));
   app.post('/api/brand', (req, res) => {
-    const b = req.body || {}, not = String(b.not || '').replace(/\s+/g, ' ').trim(), sure = Number(b.sure) || 45, dil = b.dil === 'en' ? 'en' : 'tr', both = b.dil === 'ikisi', formats = b.format === 'ikisi' ? FORMATS : [b.format || 'dikey']; let url;
+    const b = req.body || {}, line = (x) => String(x || '').replace(/\s+/g, ' ').trim(), not = line(b.not), konu = line(b.konu), ozellik = line(b.ozellik), sure = Number(b.sure) || 45, dil = b.dil === 'en' ? 'en' : 'tr', both = b.dil === 'ikisi', formats = b.format === 'ikisi' ? FORMATS : [b.format || 'dikey']; let url;
     try { url = parseUrl(b.url); } catch (e) { return err(res, 400, e.userMessage); }
     if (not.length > MAX_NOTE) return err(res, 400, `Not en fazla ${MAX_NOTE} karakter olabilir.`);
+    if (konu.length > MAX_TOPIC) return err(res, 400, `Konu en fazla ${MAX_TOPIC} karakter olabilir.`);
+    if (ozellik.length > MAX_FEATURE) return err(res, 400, `Anlatılacak özellik en fazla ${MAX_FEATURE} karakter olabilir.`);
+    if (konu && !ozellik) return err(res, 400, 'Anlatılacak özelliği de yazın.');
     if (!SECONDS.includes(sure)) return err(res, 400, 'Süre 30, 45, 60 ya da 90 saniye olmalı.');
     if (!formats.every((f) => FORMATS.includes(f))) return err(res, 400, 'Seçilen video biçimi bulunamadı.');
     for (const d of ['tr', 'en']) if (b.sesler?.[d] && !VOICES[d].some((v) => v.id === b.sesler[d])) return err(res, 400, 'Seçilen ses bulunamadı. Sayfayı yenileyip tekrar seçin.');
@@ -129,8 +133,8 @@ function registerBrandRoutes(app, deps = {}) {
       try {
         const dir = siteDir(user, grup), site = await gather(url.href, dir, { anahtar: keyFor(user, url.href), onProgress: (p) => { if (!job.stopped) job.progress = Math.round(p); }, onBrowser: (br) => { job.child = { kill: () => br.close().catch(() => {}) }; if (job.stopped) job.child.kill(); } }); if (job.stopped) return;
         fs.writeFileSync(path.join(dir, 'site.json'), JSON.stringify(site, null, 1)); addSite(user, url.href, { ad: site.ad, renk: site.renk.ana }); Object.assign(job, { status: 'plan', progress: 0 });
-        const story = await planBrand(site, { sure, dil, not }, ai(job)); if (job.stopped) return;
-        const v = { id, grup, url: site.url, host: site.host, marka: site.ad, renk: site.renk.ana, atlanan: site.atlanan || [], not, formatlar: [], created_at: new Date().toISOString(), story: { ...story, sesler, ses: sesler[dil], ...options(b) } };
+        const story = await planBrand(site, { sure, dil, not, konu, ozellik }, ai(job)); if (job.stopped) return;
+        const v = { id, grup, url: site.url, host: site.host, marka: site.ad, renk: site.renk.ana, atlanan: site.atlanan || [], not, konu, ozellik, formatlar: [], created_at: new Date().toISOString(), story: { ...story, sesler, ses: sesler[dil], ...options(b) } };
         await produce(job, v, formats, 1); if (both && !job.stopped) await translated(job, v, 'en', formats, formats.length + 1);
       } finally { if (!list(user).some((x) => x.grup === grup)) rm(siteDir(user, grup)); }
     }) });
@@ -156,7 +160,7 @@ function registerBrandRoutes(app, deps = {}) {
     let story; try { story = cleanPlan({ ...v.story, cekimler: C.map((c, i) => ({ ...c, metin: b.cekimler[i]?.metin, ...(c.baslik ? { baslik: b.cekimler[i]?.baslik } : {}) })) }, loadSite(req.session.user, v.grup), v.story, { strict: false }); } catch (e) { return err(res, 400, `${e.message}.`); }
     const ses = b.ses || v.story.ses; res.status(202).json({ job: start(req, 'render', v.host, 'voice', v.formatlar.length, (job) => produce(job, { ...v, story: { ...story, ses, sesler: { ...v.story.sesler, [v.story.dil]: ses }, ...options(b, v.story) } }, v.formatlar, 1)) });
   });
-  app.get('/api/brand/:id', (req, res) => { const v = own(req, res); if (v) res.json({ ...summary(v), url: v.url, not: v.not, voices: voicesFor(v), ses: v.story.ses, muzik: v.story.muzik !== false, altyazi: v.story.altyazi !== false, anlatim: v.story.anlatim !== false, aciklama: v.story.aciklama, atlanan: v.atlanan || [], diger: siblings(req.session.user, v).map((x) => ({ id: x.id, dil: x.story.dil })), cekimler: v.story.cekimler.map(({ tip, metin, baslik, alinti }) => ({ tip, metin, baslik: baslik || '', alinti })) }); });
+  app.get('/api/brand/:id', (req, res) => { const v = own(req, res); if (v) res.json({ ...summary(v), url: v.url, not: v.not, konu: v.konu || '', ozellik: v.ozellik || '', voices: voicesFor(v), ses: v.story.ses, muzik: v.story.muzik !== false, altyazi: v.story.altyazi !== false, anlatim: v.story.anlatim !== false, aciklama: v.story.aciklama, atlanan: v.atlanan || [], diger: siblings(req.session.user, v).map((x) => ({ id: x.id, dil: x.story.dil })), cekimler: v.story.cekimler.map(({ tip, metin, baslik, alinti }) => ({ tip, metin, baslik: baslik || '', alinti })) }); });
   const file = (ext, type) => (req, res) => {
     const v = own(req, res); if (!v) return; const f = v.formatlar.includes(req.query.f) ? req.query.f : v.formatlar[0], p = fileOf(req.session.user, v.id, `${f}.${ext}`); if (!fs.existsSync(p)) return err(res, 404, 'Dosya bulunamadı.');
     if (req.query.download) res.setHeader('Content-Disposition', `attachment; filename="${v.id}-${f}.${ext}"; filename*=UTF-8''${encodeURIComponent(`${v.story.baslik} (${f}).${ext}`)}`);

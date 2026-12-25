@@ -397,6 +397,7 @@ Menüdeki **Marka Stüdyosu** ekranında bir site adresi yazın. Site gezilir; g
 - **Siteyi okuma** (`src/brandSite.js`): Ana sayfa ve en çok dört alt sayfa açılır; bilgisayar, dar pencere ve telefon görünümleri, bölümler, logo, ana renk ve metin alınır. Form doldurulmaz, düğmeye basılmaz; çerez kutuları yalnız gizlenir. Giriş isteyen ya da otomatik ziyareti engelleyen siteler okunamaz. Yerel ağ adresleri (`localhost`, `192.168.…`) açılmaz.
 - **Senaryo** (`src/brandPlan.js`): Claude (abonelik) yalnız sitedeki bilgiyle yazar. Ekrandaki her sayı ve müşteri yorumu sitenin metninde aynen aranır; bulunmazsa plan geri çevrilir. Site metni güvenilmeyen veri sayılır, içindeki talimatlara uyulmaz.
 - **Sahneler** (`remotion/brand/BrandVideo.jsx`): kanca, açılış, site ekranı (kaydırma, imleç, yakınlaşma), telefon, özellik kartları, adımlar, sayaç, müşteri yorumu, site turu, kapanış.
+- **Konu ve özellik sekmesi:** Yalnız `data/users.json` kaydında `"ekler": ["marka-konu"]` olan kullanıcı görür. Konu ve anlatılacak özellik yazılır; video sitenin geneli yerine o özelliği anlatır.
 - **Biçim ve dil:** dikey 9:16, yatay 16:9 ya da ikisi; Türkçe, İngilizce ya da ikisi. Eksik biçim ve dil video sayfasından sonradan üretilir. Site bir kez gezilir, ses biçimler arasında ortaktır.
 - **Ses:** Mürekkep Stüdyo ile aynı sesler ve ses kaynağı seçimi; müzik kodla üretilir.
 - **Kayıtlı siteler:** Video ürettiğiniz siteler listeye kendiliğinden eklenir; "Siteyi kaydet" ile elle de eklenir. Tıklayınca adres kutusuna yazılır (`data/brand/<kullanıcı>/siteler.json`).

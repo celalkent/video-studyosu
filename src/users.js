@@ -45,10 +45,11 @@ function setPassword(username, password) {
   save(users);
 }
 
-// Oturumdaki kullanıcının güncel kaydı: areas null ise kısıt yok. Hesap silinmişse null döner.
+// Oturumdaki kullanıcının güncel kaydı: areas null ise kısıt yok. ekler: yalnız bu hesaba açılan ek özellikler
+// (ör. 'marka-konu': Marka Stüdyosu'nda konu ve özellik sekmesi). Hesap silinmişse null döner.
 function access(username) {
   const user = load().find((u) => u.username === username);
-  return user ? { areas: user.areas || null } : null;
+  return user ? { areas: user.areas || null, ekler: user.ekler || [] } : null;
 }
 
 // İlk kullanıcı ADMIN_USER / ADMIN_PASSWORD ortam değişkenlerinden oluşturulur.

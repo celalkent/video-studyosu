@@ -30,9 +30,9 @@ const cut = (v, max, what) => { const s = String(v ?? '').replace(/\p{Extended_P
 const star = (s) => ((s.match(/\*/g) || []).length === 2 && /(^|\s)\*\S[^*]*\S?\*/.test(s) ? s : s.replace(/\*/g, ''));
 
 // strict: Claude'dan gelen plan. Kullanıcının kendi düzenlemesinde sayı denetimi yapılmaz; bilgi ona aittir.
-function cleanPlan(o, site, { sure, dil, not = '' }, { strict = true } = {}) {
+function cleanPlan(o, site, { sure, dil, not = '', konu = '', ozellik = '' }, { strict = true } = {}) {
   if (!o || !Array.isArray(o.cekimler)) throw new Error('"cekimler" listesi yok');
-  const [mn, mx] = LIMIT[sure], src = checker(`${site.metin}\n${site.baslik}\n${site.aciklama}\n${site.host}\n${not}`), used = new Set(), count = {};
+  const [mn, mx] = LIMIT[sure], src = checker(`${site.metin}\n${site.baslik}\n${site.aciklama}\n${site.host}\n${not}\n${konu}\n${ozellik}`), used = new Set(), count = {};
   if (o.cekimler.length < mn || o.cekimler.length > mx) throw new Error(`çekim sayısı ${mn}-${mx} olmalı, ${o.cekimler.length} geldi`);
   const cekimler = o.cekimler.map((c, i) => {
     const at = `${i + 1}. çekim (${c?.tip})`, S = Object.hasOwn(SCENES, c?.tip) && SCENES[c.tip]; if (!S) throw new Error(`${i + 1}. çekimin tipi bilinmiyor: ${c?.tip}`);
@@ -58,7 +58,7 @@ function cleanPlan(o, site, { sure, dil, not = '' }, { strict = true } = {}) {
 }
 
 const list = (p) => p.bolumler.map((b, i) => `  ${i}: ${b.baslik}${b.metin ? ` | ${b.metin.slice(0, 170)}` : ''}`).join('\n');
-function planMessages(site, { sure, dil, not = '' }) {
+function planMessages(site, { sure, dil, not = '', konu = '', ozellik = '' }) {
   const [mn, mx] = LIMIT[sure], [a, b] = WORDS[dil][sure], L = LANG_NAME[dil], skip = [!site.mobil && 'mobil', site.sayfalar.length < 3 && 'tur'].filter(Boolean);
   const system = `Dünyanın en iyi ürün tanıtım videolarını yazan kreatif yönetmen ve metin yazarısın. Bir web sitesinin profesyonel tanıtım videosunu planlıyorsun: gerçek ekran görüntüleri, hareketli yazılar ve anlatıcı sesi.
 
@@ -71,7 +71,13 @@ HİKÂYE
 4. Anlatım ekrandaki yazıyı okumaz, tamamlar. Ekran yazısı kısa ve vurucu; anlatım açıklar.
 5. YALNIZ sitede yazan bilgiyi kullan. Sayı, fiyat, ödül, müşteri adı, yorum uydurma; sitede kanıtı yoksa "en iyi", "bir numara", "garantili" deme. Sayılar ekranda sitedeki gibi yazılsın; "metin" içinde okunduğu gibi yazıyla yaz (iki milyondan fazla).
 6. Rakip adı verme, kötüleme. Emoji, uzun tire kullanma. Başlıklarda bir sözcüğü *yıldızla* vurgulayabilirsin.
-
+${ozellik ? `
+ODAK: Bu video sitenin genel tanıtımı DEĞİL; kullanıcının verdiği tek özelliği anlatır.
+- Kanca, verilen konudaki derdi ya da merakı söyler; sonraki her sahne bu özelliğin ne olduğunu, nasıl kullanıldığını ya da ne kazandırdığını gösterir. Başka özellikleri anlatma.
+- Kullanıcının konu ve özellik metnindeki bilgiler de site metni gibi kaynaktır; ikisinde de olmayan ayrıntıyı uydurma.
+- "ekran" sahnelerinde bu özelliği gösteren bölümleri seç; yoksa en yakın bölümü kullan ama ekranda görünmeyen şeyi görünüyormuş gibi anlatma.
+- Markayı yalnız açılışta ve kapanışta kısaca tanıt; çağrı bu özelliği denemeye yöneltsin.
+` : ''}
 SAHNE TİPLERİ (alanlar ve en çok harf sayısı)
 ${Object.entries(SCENES).filter(([k]) => !skip.includes(k)).map(([k, s]) => `- ${k}: ${s.d}. ${s.f.map(([n, m, r]) => `${n}${r ? '' : ' (isteğe bağlı)'} ≤${m}`).join(', ')}`).join('\n')}
 Maddelerde baslik ≤26, metin ≤62 harf. ikon: ${Object.entries(ICONS).map(([k, v]) => `${k} (${v[1]})`).join(', ')}.
@@ -88,7 +94,7 @@ Site yasa dışı ürün, yetişkin içeriği, kumar, dolandırıcılık ya da n
 
 ${sure} saniye: ${mn}-${mx} çekim, "metin" toplamı ${a}-${b} kelime. YALNIZCA şu JSON'u döndür:
 {"uygunluk":"tam|yok","not":"yok ise kısa Türkçe açıklama","baslik":"video başlığı (en fazla 80 harf)","aciklama":"yayın için 2 cümle ve 3-5 etiket (#)","cekimler":[{"tip":"...","metin":"anlatıcının sözü","<alan>":"..."}]}`;
-  const user = `${not ? `Kullanıcının isteği: ${not}\n\n` : ''}<site>
+  const user = `${ozellik ? `${konu ? `Videonun konusu: ${konu}\n` : ''}Anlatılacak özellik: ${ozellik}\n\n` : ''}${not ? `Kullanıcının isteği: ${not}\n\n` : ''}<site>
 Adres: ${site.host}
 Ad: ${site.ad}
 Sayfa başlığı: ${site.baslik}

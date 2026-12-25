@@ -5,7 +5,7 @@ import { fmtDate } from '../lib/options';
 import { toast, useAppStore } from '../store/useAppStore';
 import { Button } from '../components/ui/Button';
 import { Badge, Callout, Card, CardHeader, Skeleton } from '../components/ui/Card';
-import { Field, Input, Segmented, Switch } from '../components/ui/Form';
+import { Counter, Field, Input, Segmented, Switch, Textarea } from '../components/ui/Form';
 import { ProgressBar } from '../components/ui/Feedback';
 import { ConfirmDialog, Modal } from '../components/ui/Modal';
 import { PageHeader, SectionHeader } from '../components/layout/PageHeader';
@@ -57,7 +57,7 @@ function Overview() {
     <div>
       <PageHeader title={t('nav.brand')} description={t('brand.description')} />
       {problem && <Callout tone="danger" icon={AlertTriangle} className="mb-6">{problem}</Callout>}
-      <Card className="p-5 sm:p-6">{job ? <Progress job={job} onCancel={cancel} /> : <Creator voices={data?.voices} seconds={data?.seconds || [30, 45, 60, 90]} sites={data?.sites} onSites={(sites) => setData((d) => ({ ...d, sites }))} onStart={(body) => start('/api/brand', body)} />}</Card>
+      <Card className="p-5 sm:p-6">{job ? <Progress job={job} onCancel={cancel} /> : <Creator topicTab={!!data?.konuSekmesi} voices={data?.voices} seconds={data?.seconds || [30, 45, 60, 90]} sites={data?.sites} onSites={(sites) => setData((d) => ({ ...d, sites }))} onStart={(body) => start('/api/brand', body)} />}</Card>
       <section className="mt-10">
         <SectionHeader title={t('brand.library')} />
         {!data ? !loadError && <Skeleton className="h-56 rounded-2xl" /> : !data.videos.length ? <p className="text-sm text-muted">{t('brand.empty')}</p> : (
@@ -154,18 +154,26 @@ function SavedSites({ sites, url, onPick, onSites }) {
   );
 }
 
-function Creator({ seconds, voices, sites, onSites, onStart }) {
+const MAX_TOPIC = 120, MAX_FEATURE = 600;
+function Creator({ topicTab, seconds, voices, sites, onSites, onStart }) {
   useT();
   const uiLang = useLang((s) => s.lang);
-  const [v, setV] = useState({ url: '', not: '', sure: 45, dil: 'ikisi', format: 'dikey', muzik: true, anlatim: true, altyazi: true, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'andrew' }, elevenlabs: { tr: 'fusun', en: 'christina' } } });
+  const [v, setV] = useState({ tur: 'genel', konu: '', ozellik: '', url: '', not: '', sure: 45, dil: 'ikisi', format: 'dikey', muzik: true, anlatim: true, altyazi: true, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'andrew' }, elevenlabs: { tr: 'fusun', en: 'christina' } } });
   const set = (patch) => setV((x) => ({ ...x, ...patch }));
-  const ok = /^\S+\.\S{2,}$/.test(v.url.trim());
+  const focused = topicTab && v.tur === 'konu'; // sekme yalnız bu özelliğin açık olduğu hesaplarda görünür
+  const ok = /^\S+\.\S{2,}$/.test(v.url.trim()) && (!focused || !!v.ozellik.trim());
   const langs = v.dil === 'ikisi' ? (uiLang === 'en' ? ['en', 'tr'] : ['tr', 'en']) : [v.dil];
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ url: v.url.trim(), not: v.not.trim(), sure: v.sure, dil: v.dil, format: v.format, muzik: v.muzik, anlatim: v.anlatim, altyazi: v.altyazi, sesler: v.sesler[v.kaynak] }); }}>
+    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ url: v.url.trim(), ...(focused ? { konu: v.konu.trim(), ozellik: v.ozellik.trim() } : { not: v.not.trim() }), sure: v.sure, dil: v.dil, format: v.format, muzik: v.muzik, anlatim: v.anlatim, altyazi: v.altyazi, sesler: v.sesler[v.kaynak] }); }}>
+      {topicTab && <Segmented label={t('brand.mode.label')} value={v.tur} onChange={(tur) => set({ tur })} options={['genel', 'konu'].map((k) => ({ value: k, label: t(`brand.mode.${k}`) }))} />}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Field id="brand-url" label={t('brand.url')} hint={t('brand.urlHint')}><Input id="brand-url" inputMode="url" autoComplete="url" maxLength={500} value={v.url} placeholder="www.ornek.com" onChange={(e) => set({ url: e.target.value })} /></Field>
-        <Field id="brand-note" label={t('brand.note')} hint={t('brand.noteHint')}><Input id="brand-note" maxLength={400} value={v.not} placeholder={t('brand.notePlaceholder')} onChange={(e) => set({ not: e.target.value })} /></Field>
+        <Field id="brand-url" label={t('brand.url')} hint={t(focused ? 'brand.topic.urlHint' : 'brand.urlHint')}><Input id="brand-url" inputMode="url" autoComplete="url" maxLength={500} value={v.url} placeholder="www.ornek.com" onChange={(e) => set({ url: e.target.value })} /></Field>
+        {focused ? (
+          <>
+            <Field id="brand-topic" label={t('brand.topic.topic')} hint={t('brand.topic.topicHint')}><Input id="brand-topic" maxLength={MAX_TOPIC} value={v.konu} placeholder={t('brand.topic.topicPlaceholder')} onChange={(e) => set({ konu: e.target.value })} /></Field>
+            <Field id="brand-feature" className="lg:col-span-2" label={t('brand.topic.feature')} hint={t('brand.topic.featureHint')} counter={<Counter value={v.ozellik.length} max={MAX_FEATURE} />}><Textarea id="brand-feature" rows={3} required maxLength={MAX_FEATURE} value={v.ozellik} placeholder={t('brand.topic.featurePlaceholder')} onChange={(e) => set({ ozellik: e.target.value })} /></Field>
+          </>
+        ) : <Field id="brand-note" label={t('brand.note')} hint={t('brand.noteHint')}><Input id="brand-note" maxLength={400} value={v.not} placeholder={t('brand.notePlaceholder')} onChange={(e) => set({ not: e.target.value })} /></Field>}
       </div>
       {sites && <SavedSites sites={sites} url={v.url} onPick={(url) => set({ url })} onSites={onSites} />}
       <div className="flex flex-wrap gap-x-8 gap-y-4">
@@ -215,7 +223,7 @@ function Detail({ id }) {
   const copy = async () => { try { await navigator.clipboard.writeText(v.aciklama); toast(t('ink.copied')); } catch (e) { toast(e.message, { kind: 'error' }); } };
   return (
     <div>
-      <PageHeader title={v.baslik} description={v.host} action={back} />
+      <PageHeader title={v.baslik} description={[v.host, v.konu || v.ozellik].filter(Boolean).join(' · ')} action={back} />
       {error && <Callout tone="danger" icon={AlertTriangle} className="mb-4">{error}</Callout>}
       <Callout tone="warn" icon={AlertTriangle} className="mb-6">{t('brand.factCheck')}</Callout>
       {v.atlanan.length > 0 && <Callout tone="warn" icon={KeyRound} className="mb-6">{t('brand.key.skipped', { pages: v.atlanan.join(', ') })}</Callout>}
