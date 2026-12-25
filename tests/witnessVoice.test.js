@@ -42,3 +42,25 @@ test('anlatım: hızlandırma süreyi kısaltır, sesin perdesini değiştirmez'
   const a = Float32Array.from({ length: SR * 2 }, (_, i) => 0.4 * Math.sin((i * 2 * Math.PI * 220) / SR)), b = V.stretch(a, 1.25); assert.ok(Math.abs(b.length / SR - 1.6) < 0.06, String(b.length / SR));
   let z = 0; for (let i = SR >> 1; i < SR; i++) if (b[i - 1] < 0 && b[i] >= 0) z++; assert.ok(Math.abs(z * 2 - 220) < 8, String(z * 2));
 });
+
+const { mixScenes, score, makeSoundApart } = require('../src/witnessSound');
+const scenes = [0, 1, 2].map((k) => ({ from: k * 5.92, sure: 5.92, ortam: ['wind'], olay: '', olaySn: 3 })), noise = Float32Array.from({ length: SR * 3 }, (_, i) => 0.2 * Math.sin(i / 15)), bank = (t) => (t === 'wind' ? noise : null);
+const lvl = (a, from, to) => { let s = 0; const x = Math.round(from * SR), y = Math.round(to * SR); for (let i = x; i < y; i++) s += a[i] ** 2; return Math.sqrt(s / (y - x)); }, dB = (r) => 20 * Math.log10(r);
+test('ses: seçenek yoksa çıktı bugünküyle aynıdır; müzik eklenince her sahnede duyulur ve taşmaz', () => {
+  const plain = mixScenes(scenes, bank), none = mixScenes(scenes, bank, { lines: null, music: null }); assert.deepStrictEqual(none[0], plain[0]); assert.ok(plain[0].some((v) => v), 'ortam sesi var');
+  const m = score(scenes, 7), out = mixScenes(scenes, () => null, { music: m }); assert.strictEqual(m[0].length, plain[0].length); for (const s of scenes) assert.ok(lvl(out[0], s.from + 1, s.from + 5) > 0.02, `sahne ${s.from}`); for (const c of mixScenes(scenes, bank, { music: m })) for (const v of c) assert.ok(Number.isFinite(v) && Math.abs(v) < 0.98);
+  assert.notDeepStrictEqual(score(scenes, 8)[0].slice(0, SR * 3), m[0].slice(0, SR * 3), 'her videonun müziği farklı');
+});
+test('ses: konuşma sahne açıldıktan sonra başlar, konuşurken arka plan kısılır, sonra geri açılır', () => {
+  const talk = Float32Array.from({ length: SR * 3 }, (_, i) => 0.3 * Math.sin((i * 2 * Math.PI * 3000) / SR)), music = score(scenes, 7), base = mixScenes(scenes, bank, { music }), out = mixScenes(scenes, bank, { music, lines: [null, talk, null] });
+  const low = (a) => { let y = 0, z = 0; return a.map((v) => { y += 0.05 * (v - y); z += 0.05 * (y - z); return z; }); }, A = low(base[0]), B = low(out[0]), at = 5.92 + V.START; // alçak geçiren: 3 kHz'lik "konuşma" elenir, arka plan kalır
+  assert.ok(dB(lvl(B, at + 0.8, at + 2.6) / lvl(A, at + 0.8, at + 2.6)) < -4, 'arka plan kısılır'); assert.ok(Math.abs(dB(lvl(B, 1, 5) / lvl(A, 1, 5))) < 1, 'konuşmasız sahne aynı kalır'); assert.ok(dB(lvl(B, 14, 16.5) / lvl(A, 14, 16.5)) > -1.5, 'sonra geri açılır');
+  assert.ok(lvl(out[0], at + 0.5, at + 2.5) > lvl(base[0], at + 0.5, at + 2.5) * 1.5, 'konuşma öne çıkar'); assert.ok(Math.abs(dB(lvl(out[0], 5.92, at - 0.02) / lvl(base[0], 5.92, at - 0.02))) < 0.5, 'konuşma erken başlamaz'); assert.ok(out[0].every((v) => Math.abs(v) < 0.98));
+});
+test('ses: karışım ayrı süreçte hazırlanır, geçici dosya bırakmaz; hata bildirilir', async () => {
+  const dir = path.join(tmp, 'sesler'), out = path.join(tmp, 'karisim.wav'), old = process.env.SFX_DIR; fs.mkdirSync(dir); fs.writeFileSync(path.join(dir, 'wind.wav'), require('../scripts/ink-render').wav(noise, noise)); process.env.SFX_DIR = dir;
+  try {
+    let child = null; await makeSoundApart(scenes, out, { lines: [null, noise, null], seed: 7, onChild: (c) => { child = c; } }); assert.ok(child.pid); assert.strictEqual(fs.statSync(out).size, 44 + Math.round(17.76 * SR) * 4); assert.deepStrictEqual(fs.readdirSync(tmp).filter((f) => f.startsWith('karisim.wav')), ['karisim.wav']);
+    fs.writeFileSync(path.join(dir, 'wind.wav'), 'bozuk'); await assert.rejects(() => makeSoundApart(scenes, out, {}));
+  } finally { if (old === undefined) delete process.env.SFX_DIR; else process.env.SFX_DIR = old; }
+});
