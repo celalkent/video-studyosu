@@ -46,7 +46,7 @@ export function useJob(onDone, area = 'ink') {
         if (RUNNING.includes(j.status)) { setJob(j); return; }
         setJob(null);
         if (j.status === 'error') setError(j.error);
-        if (j.status === 'done') { toast(t(`${area}.ready`), { kind: 'success' }); onDone(j.videoId); }
+        if (j.status === 'done') { toast(t(`${area}.${j.hazir || 'ready'}`), { kind: 'success' }); onDone(j.videoId); }
       } catch { /* geçici bağlantı sorunu: sonraki turda yeniden denenir */ }
     }, 1500);
     return () => { alive = false; clearInterval(timer); };

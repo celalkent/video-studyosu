@@ -108,9 +108,9 @@ function registerWitnessRoutes(app, deps = {}) {
   const own = (req, res) => { const v = load(req.session.user, req.params.id); if (!v) err(res, 404, 'Video bulunamadı.'); return v; };
   // Taslağı kullanıcının isteğiyle baştan yazar
   app.post('/api/witness/:id/taslak', (req, res) => {
-    const v = own(req, res); if (!v) return; const istek = one(req.body?.istek); if (!v.taslak) return err(res, 409, NOT_DRAFT); if (istek.length < 3 || istek.length > MAX_NOTE) return err(res, 400, `İstek 3-${MAX_NOTE} karakter olmalı.`); if (busy(res)) return;
+    const v = own(req, res); if (!v) return; const istek = one(req.body?.istek); if (!v.taslak) return err(res, 409, NOT_DRAFT); if (istek.length < 3 || istek.length > MAX_NOTE) return err(res, 400, `İstek 3-${MAX_NOTE} karakter olmalı.`); let onceki; try { onceki = edited(v, req.body); } catch (e) { return err(res, 400, e.message); } if (busy(res)) return;
     res.status(202).json({ job: start(req, v.konu, 'plan', async (job) => {
-      const { konu, not, cevaplar } = v, { tur, sure, anlatim, muzik, sesler } = v.story, story = Object.assign(await planWitness({ konu, not, cevaplar, tur, sure, onceki: v.story, istek }, ai(job)), { anlatim, muzik, sesler }); check(job); await prepare(job, story, v.istenen.diller); v.story = story; v.updated_at = new Date().toISOString(); save(job.user, v); job.hazir = 'draftReady';
+      const { konu, not, cevaplar } = v, { tur, sure, anlatim, muzik, sesler } = onceki, story = Object.assign(await planWitness({ konu, not, cevaplar, tur, sure, onceki, istek }, ai(job)), { anlatim, muzik, sesler }); check(job); await prepare(job, story, v.istenen.diller); v.story = story; v.updated_at = new Date().toISOString(); save(job.user, v); job.hazir = 'draftReady';
     }, v.id) });
   });
   app.post('/api/witness/:id/onay', (req, res) => {

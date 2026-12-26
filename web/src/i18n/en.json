@@ -2240,7 +2240,7 @@
     }
   },
   "witness": {
-    "description": "Enter a topic and get realistic scenes that peek at moments of history as if through a half-open door. Only the place name and year appear on screen; add voice narration and music if you like.",
+    "description": "Pick a type and enter a topic. We ask a few questions and write a scene-by-scene draft; once you approve it, film-quality footage is made on this computer.",
     "topicHint": "A country, city, civilisation, craft or invention; any topic set in the past works.",
     "topicPlaceholder": "For example: If I took a phone back through 11,000 years of Anatolia",
     "notePlaceholder": "For example: include the Black Sea, add a night scene",
@@ -2252,8 +2252,8 @@
       "icatlar": "The first day of world-changing inventions",
       "denizciler": "The days sailors set out for the unknown"
     },
-    "free": "The footage is made on this computer’s graphics card, with no credits or fees. {n} scenes take about {min} minutes.",
-    "notReady": "Footage generation is not installed on this computer. It needs Windows and an NVIDIA graphics card. To install it, run \"npm run resim:setup\" in the project folder (downloads about 18 GB).",
+    "free": "Footage is made on this computer's graphics card; no credits or fees are spent. You see the draft first. After you approve it, {n} scenes take about {time}.",
+    "notReady": "Footage generation is not installed on this computer. It needs Windows and an NVIDIA graphics card. To install it, run \"npm run resim:setup\" in the project folder (downloads about 37 GB).",
     "stage": {
       "plan": "Writing the scenes",
       "resim": "Drawing the pictures",
@@ -2268,10 +2268,10 @@
       "plan": "Claude is writing the places, years and picture descriptions. This takes a few minutes.",
       "resim": "Two candidates are drawn for each scene.",
       "secim": "Claude looks for details that do not fit the period and picks the best picture.",
-      "hareket": "Each scene takes about two minutes. Avoid opening games or 3D programs meanwhile.",
+      "hareket": "About 15 minutes per scene: motion, upscaling and smoothing. Please don't open games or 3D programs meanwhile.",
       "kontrol": "Claude looks at the frames; a distorted scene is made again.",
       "render": "Adding place names, years and sound.",
-      "ses": "The lines are being written, read aloud and fitted to the 6-second scenes.",
+      "ses": "The lines are being written, read aloud and fitted to the scenes.",
       "paket": "The video is ready; writing the title, description and tags. Usually takes a minute."
     },
     "sceneOf": "scene {n}/{total}",
@@ -2298,7 +2298,7 @@
     "redo": "Make again",
     "redoTitle": "Make scene {n} again",
     "wish": "What should change? (optional)",
-    "wishHint": "Leave empty to get a different take of the same scene. Takes about 4 minutes.",
+    "wishHint": "Leave it empty to make the same scene with different footage. Takes about 17 minutes.",
     "wishPlaceholder": "For example: make it night, the man should not look at the camera",
     "save": "Save and rebuild",
     "addLang": "Also make the {lang} version",
@@ -2307,6 +2307,65 @@
     "musicDesc": "A calm, documentary-style score is composed and lowered under the narration.",
     "linesLater": "The narration lines are written when you save; you can edit them here afterwards.",
     "line": "Narration line of scene {n}",
-    "lineEmpty": "No speech in this scene"
+    "lineEmpty": "No speech in this scene",
+    "minutes": "{m} minutes",
+    "hours": "{h} h",
+    "hoursMinutes": "{h} h {m} min",
+    "typeTitle": "How should we tell it?",
+    "type": {
+      "gizli": {
+        "name": "Hidden camera",
+        "desc": "Through a door gap, from behind a curtain. Slow and tense."
+      },
+      "halk": {
+        "name": "Through people's eyes",
+        "desc": "An ordinary person who lived there tells it. The narrator is dramatised."
+      },
+      "olay": {
+        "name": "Eyewitness",
+        "desc": "One event, building hour by hour to its climax."
+      },
+      "gun": {
+        "name": "A day in the life",
+        "desc": "One person's day, from dawn to night."
+      },
+      "yer": {
+        "name": "Same place, other ages",
+        "desc": "The camera stays put while centuries pass."
+      }
+    },
+    "next": "Continue",
+    "asking": "Preparing questions",
+    "skipQuestions": "Skip the questions and write the draft",
+    "questionsTitle": "A few questions",
+    "questionsDesc": "Your answers shape the scenes. Leave anything you're unsure about to us.",
+    "youDecide": "You decide",
+    "ownAnswer": "I'll write my own",
+    "ownAnswerPlaceholder": "Type your answer",
+    "back": "Back",
+    "makeDraft": "Write the draft",
+    "narrationAlways": "A person tells the story in this type, so narration is always on.",
+    "draft": "Waiting for approval",
+    "needsYou": "Needs your decision",
+    "draftReady": "The draft is ready to read and approve",
+    "askReady": "Some scenes need your decision",
+    "makingTitle": "Approved",
+    "makingDesc": "The scenes are being made one by one.",
+    "draftTitle": "Draft",
+    "draftDesc": "No footage has been made yet. Edit the text, ask for changes or approve it.",
+    "climax": "climax",
+    "seen": "What we'll see",
+    "why": "Why viewers stay",
+    "changeTitle": "What should we change in the draft?",
+    "changeHint": "The draft is rewritten to match your request.",
+    "changePlaceholder": "For example: move scene two to night, include a woman",
+    "rewrite": "Rewrite draft",
+    "approve": "Approve and make",
+    "approveHint": "{n} scenes take about {time}. Keep the computer on and don't run games or 3D programs.",
+    "askTitle": "We couldn't fix these scenes",
+    "askDesc": "Three attempts didn't pass our checks. Decide, then the video is put together.",
+    "askChoice": "Decision for scene {n}",
+    "keepScene": "Keep it as is",
+    "askApply": "Apply and continue"
   }
 }

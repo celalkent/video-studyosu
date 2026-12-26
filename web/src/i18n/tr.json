@@ -2240,7 +2240,7 @@
     }
   },
   "witness": {
-    "description": "Konuyu yazın; tarihin anlarına bir kapı aralığından bakar gibi gerçekçi sahneler hazırlayalım. Ekranda yalnız yer adı ve yıl görünür; isterseniz sesli anlatım ve müzik ekleyin.",
+    "description": "Türü seçin, konuyu yazın. Birkaç soru sorarız, sahne sahne bir taslak çıkarırız; siz onaylayınca film kalitesinde görüntüler bu bilgisayarda üretilir.",
     "topicHint": "Bir ülke, şehir, uygarlık, meslek ya da icat; geçmişte geçen her konu olur.",
     "topicPlaceholder": "Örneğin: Elimde bir telefonla Anadolu'nun 11.000 yılına gitseydim",
     "notePlaceholder": "Örneğin: Karadeniz de olsun, gece sahnesi ekle",
@@ -2252,8 +2252,8 @@
       "icatlar": "Dünyayı değiştiren icatların ilk günü",
       "denizciler": "Denizcilerin bilinmeyene çıktığı günler"
     },
-    "free": "Görüntüler bu bilgisayarın ekran kartında üretilir; kredi ya da ücret harcanmaz. {n} sahne yaklaşık {min} dakika sürer.",
-    "notReady": "Görüntü üretimi bu bilgisayarda kurulu değil. Windows ve NVIDIA ekran kartı gerekir. Kurmak için proje klasöründe \"npm run resim:setup\" komutunu çalıştırın (yaklaşık 18 GB iner).",
+    "free": "Görüntüler bu bilgisayarın ekran kartında üretilir; kredi ya da ücret harcanmaz. Önce taslağı görürsünüz. Onaydan sonra {n} sahne yaklaşık {time} sürer.",
+    "notReady": "Görüntü üretimi bu bilgisayarda kurulu değil. Windows ve NVIDIA ekran kartı gerekir. Kurmak için proje klasöründe \"npm run resim:setup\" komutunu çalıştırın (yaklaşık 37 GB iner).",
     "stage": {
       "plan": "Sahneler yazılıyor",
       "resim": "Resimler çiziliyor",
@@ -2268,10 +2268,10 @@
       "plan": "Claude yerleri, yılları ve görüntü tariflerini yazıyor. Birkaç dakika sürer.",
       "resim": "Her sahne için iki aday çiziliyor.",
       "secim": "Claude döneme uymayan ayrıntı arıyor ve en iyi resmi seçiyor.",
-      "hareket": "Sahne başına yaklaşık iki dakika sürer. Bu sırada oyun ya da 3B programı açmayın.",
+      "hareket": "Sahne başına yaklaşık 15 dakika sürer: hareket, büyütme ve akıcılık. Bu sırada oyun ya da 3B programı açmayın.",
       "kontrol": "Claude karelere bakıyor; bozulan sahne yeniden üretilir.",
       "render": "Yer adları, yıllar ve ses ekleniyor.",
-      "ses": "Cümleler yazılıyor, okunuyor ve 6 saniyelik sahnelere sığdırılıyor.",
+      "ses": "Cümleler yazılıyor, okunuyor ve sahnelere sığdırılıyor.",
       "paket": "Video hazır; başlık, açıklama ve etiketler yazılıyor. Genellikle bir dakika sürer."
     },
     "sceneOf": "{n}/{total}. sahne",
@@ -2298,7 +2298,7 @@
     "redo": "Yeniden üret",
     "redoTitle": "{n}. sahneyi yeniden üret",
     "wish": "Neyi değiştirelim? (isteğe bağlı)",
-    "wishHint": "Boş bırakırsanız aynı sahne başka bir görüntüyle üretilir. Yaklaşık 4 dakika sürer.",
+    "wishHint": "Boş bırakırsanız aynı sahne başka bir görüntüyle üretilir. Yaklaşık 17 dakika sürer.",
     "wishPlaceholder": "Örneğin: gece olsun, adam kameraya bakmasın",
     "save": "Kaydet ve yeniden birleştir",
     "addLang": "{lang} sürümü de hazırla",
@@ -2307,6 +2307,65 @@
     "musicDesc": "Sakin, belgesel havasında bir müzik bestelenir; anlatım sırasında kısılır.",
     "linesLater": "Anlatım cümleleri kaydettiğinizde yazılır; sonra burada düzeltebilirsiniz.",
     "line": "{n}. sahnenin anlatım cümlesi",
-    "lineEmpty": "Bu sahnede konuşma yok"
+    "lineEmpty": "Bu sahnede konuşma yok",
+    "minutes": "{m} dakika",
+    "hours": "{h} saat",
+    "hoursMinutes": "{h} saat {m} dakika",
+    "typeTitle": "Nasıl anlatalım?",
+    "type": {
+      "gizli": {
+        "name": "Gizli çekim",
+        "desc": "Kapı aralığından, perde arkasından. Ağır ve gergin."
+      },
+      "halk": {
+        "name": "Halkın gözünden",
+        "desc": "Orada yaşayan sıradan biri anlatır. Anlatım temsilîdir."
+      },
+      "olay": {
+        "name": "Olaya tanıklık",
+        "desc": "Tek bir olay, saat saat doruğa çıkar."
+      },
+      "gun": {
+        "name": "Bir günlük hayat",
+        "desc": "Bir kişinin sabahtan geceye bir günü."
+      },
+      "yer": {
+        "name": "Aynı yer, farklı çağ",
+        "desc": "Kamera aynı noktada, yüzyıllar değişir."
+      }
+    },
+    "next": "Devam",
+    "asking": "Sorular hazırlanıyor",
+    "skipQuestions": "Soruları atla, taslağı hazırla",
+    "questionsTitle": "Birkaç soru",
+    "questionsDesc": "Cevaplarınız sahneleri belirler. Emin olmadığınızı bize bırakın.",
+    "youDecide": "Sen karar ver",
+    "ownAnswer": "Kendim yazayım",
+    "ownAnswerPlaceholder": "Cevabınızı yazın",
+    "back": "Geri",
+    "makeDraft": "Taslağı hazırla",
+    "narrationAlways": "Bu türde hikâyeyi bir kişi anlatır; konuşma her zaman açıktır.",
+    "draft": "Onay bekliyor",
+    "needsYou": "Kararınızı bekliyor",
+    "draftReady": "Taslak hazır, okuyup onaylayın",
+    "askReady": "Bazı sahneler için kararınız gerekiyor",
+    "makingTitle": "Onaylandı",
+    "makingDesc": "Sahneler sırayla hazırlanıyor.",
+    "draftTitle": "Taslak",
+    "draftDesc": "Henüz hiçbir görüntü üretilmedi. Yazıları düzeltin, değişiklik isteyin ya da onaylayın.",
+    "climax": "doruk",
+    "seen": "Ne görünecek",
+    "why": "İzleyici neden kalacak",
+    "changeTitle": "Taslakta neyi değiştirelim?",
+    "changeHint": "Taslak isteğinize göre baştan yazılır.",
+    "changePlaceholder": "Örneğin: ikinci sahne geceye alınsın, bir kadın da olsun",
+    "rewrite": "Taslağı yenile",
+    "approve": "Onayla ve üret",
+    "approveHint": "{n} sahne yaklaşık {time} sürer. Bilgisayar açık kalsın; oyun ya da 3B programı çalıştırmayın.",
+    "askTitle": "Bu sahneleri düzeltemedik",
+    "askDesc": "Üç kez denedik ama denetimden geçmedi. Karar verin, sonra video birleşsin.",
+    "askChoice": "{n}. sahne için karar",
+    "keepScene": "Böyle kalsın",
+    "askApply": "Uygula ve sürdür"
   }
 }

@@ -416,17 +416,20 @@ Menüdeki **Marka Stüdyosu** ekranında bir site adresi yazın. Site gezilir; g
 - Dosyalar: `data/brand/<kullanıcı>/`.
 
 ### Tarih Tanığı (gerçekçi tarih sahneleri)
-Menüdeki **Tarih Tanığı** ekranında bir konu yazın. Her sahnede tarihin bir anına, bulanık bir engelin arkasından gizlice bakılır; kamera yaklaşır, bir olay olur. Ekranda yalnız yer adı ve yıl yazar, ortam sesi duyulur. 30/42/60 saniye (5/7/10 sahne).
+Menüdeki **Tarih Tanığı** ekranında bir tür seçip konu yazın. Konuya özel birkaç soru sorulur, sahne sahne bir taslak hazırlanır; **siz onaylamadan hiçbir görüntü üretilmez**. Ekranda yalnız yer adı ve yıl yazar, ortam sesi duyulur. Yaklaşık 30/42/60 saniye (5/6/9 sahne).
 
-- **Kurulum (bir kez):** `npm run resim:setup` (yaklaşık 18 GB iner, kesilirse kaldığı yerden sürer). Windows ve en az 6 GB belleği olan NVIDIA ekran kartı gerekir. Üretim bu bilgisayarda yapılır; kredi ya da ücret harcanmaz.
+- **Türler** (`src/witnessTypes.js`): Gizli çekim, Halkın gözünden (anlatım hep açık, "temsilî" notu görünür), Olaya tanıklık (doruk sahnesi biraz hızlı akar), Bir günlük hayat, Aynı yer farklı çağ.
+- **Taslak:** Her sahnede ne görüneceği ve izleyicinin neden kalacağı yazar. Yazılar elle düzeltilir ya da "şunu değiştir" denip taslak yeniden yazdırılır.
+
+- **Kurulum (bir kez):** `npm run resim:setup` (yaklaşık 37 GB iner, kesilirse kaldığı yerden sürer). Windows ve en az 6 GB belleği olan NVIDIA ekran kartı gerekir. Üretim bu bilgisayarda yapılır; kredi ya da ücret harcanmaz.
 - **Senaryo** (`src/witnessPlan.js`): Claude (abonelik) yerleri, yılları, İngilizce resim ve hareket tariflerini ve sesleri yazar.
 - **Yüzler:** Hareket modeli küçük yüzü bozduğu için her sahne ya **yakın** (yüz büyük ve net) ya da **geniş** (insanlar arkadan ya da uzakta) çekilir; arası kullanılmaz.
-- **Görüntü** (`src/witnessGen.js`): Sahne başına iki resim çizilir (Z-Image Turbo), Claude döneme uymayan ayrıntı arayıp seçer. Seçilen resim 6 saniyelik klibe dönüşür (FastWan 2.2); Claude kareleri denetler, bozulan klip en çok iki kez yeniden üretilir. Yine düzelmezse sahnenin yanında "Kontrol edin" yazar.
-- **Süre:** RTX 4050 ekran kartında resim yaklaşık 26, klip yaklaşık 100 saniye sürer. Biten sahneler kaydedilir; durdurulan ya da yarım kalan video **Devam et** ile sürer. Boş bellek 0,8 GB altına inerse çizim kendini durdurur.
+- **Görüntü** (`src/witnessMotion.js`): Sahne başına iki resim çizilir (Z-Image Turbo), Claude döneme uymayan ayrıntı arayıp seçer. Seçilen resim iki parçada hareketlenir (Wan2.2 A14B), büyütülür (Real-ESRGAN) ve akıcılaştırılır (RIFE); sahne yaklaşık 6,8 saniyedir. Claude sekiz kareye bakar, bozulan klip en çok iki kez yeniden üretilir. Yine düzelmezse video birleşmeden önce size sorulur: böyle kalsın ya da yeniden üretilsin.
+- **Süre:** RTX 4050 ekran kartında bir sahnenin hareketi ve büyütmesi yaklaşık 15 dakika sürer; 6 sahne resimlerle birlikte yaklaşık 2 saattir. Biten sahneler kaydedilir; durdurulan ya da yarım kalan video **Devam et** ile sürer. Boş bellek 0,8 GB altına inerse çizim kendini durdurur.
 - **Düzeltme:** Yer adı ve yıl değiştirilir; beğenilmeyen sahne, istenirse bir notla ("gece olsun") yeniden üretilir.
 - **Sesli anlatım ve müzik:** İki ayrı anahtardır, ikisi de baştan kapalı gelir; ortam sesi her durumda duyulur. Hazır videoda da değiştirilebilir: görüntüler yeniden üretilmez, yalnız ses hazırlanıp video tekrar birleştirilir.
   - Anlatımda Claude her sahneye Türkçe ve İngilizce bir cümle yazar; cümleler video sayfasında düzeltilir, boş bırakılan sahnede konuşma olmaz. Ses kaynağı ücretsiz (varsayılan) ya da ElevenLabs'tir.
-  - Sahne 6 saniye kalır (`src/witnessVoice.js`): sığmayan cümle önce kısaltılır, gerekirse biraz hızlı okunur. Yine sığmazsa hangi sahnenin uzun olduğu yazılır.
+  - Sahnenin süresi değişmez (`src/witnessVoice.js`): sığmayan cümle önce kısaltılır, gerekirse biraz hızlı okunur. Yine sığmazsa hangi sahnenin uzun olduğu yazılır.
   - Müzik bu bilgisayarda bestelenir, ücretsizdir ve konuşma sırasında kısılır (`src/witnessSound.js`).
 - **Biçim ve dil:** dikey, yatay ya da ikisi; Türkçe, İngilizce ya da ikisi. İki dil aynı görüntüleri kullanır.
 - **Yayın:** Görüntüler yapay zekâ canlandırmasıdır; açıklamaya bunu belirten bir satır eklenir. Yer ve yılları yayından önce doğrulayın.
