@@ -256,7 +256,7 @@ function Decide({ v, ui, onRun }) {
       <ul className="mt-4 grid gap-5 lg:grid-cols-2">
         {v.karar.map((i) => (
           <li key={i} className="flex gap-4">
-            {v.istenen.formatlar.filter((f) => v.sahneler[i].durum[f]?.kotu).slice(0, 1).map((f) => { const s = v.sahneler[i].durum[f], img = `/api/witness/${v.id}/scene/${i}?f=${f}&r=${s.resim}`, box = cn('shrink-0 self-start rounded-xl bg-black object-cover', f === 'yatay' ? 'aspect-video w-52' : 'aspect-[9/16] w-32'); return s.klip ? <video key={f} src={`/api/witness/${v.id}/clip/${i}?f=${f}&r=${s.klip}`} poster={img} controls muted playsInline className={box} /> : <img key={f} src={img} alt="" className={box} />; })}
+            {v.istenen.formatlar.filter((f) => v.sahneler[i].durum[f]?.kotu).map((f) => { const s = v.sahneler[i].durum[f], img = `/api/witness/${v.id}/scene/${i}?f=${f}&r=${s.resim}`, box = cn('shrink-0 self-start rounded-xl bg-black object-cover', f === 'yatay' ? 'aspect-video w-52' : 'aspect-[9/16] w-32'); return s.klip ? <video key={f} src={`/api/witness/${v.id}/clip/${i}?f=${f}&r=${s.klip}`} poster={img} controls muted playsInline className={box} /> : <img key={f} src={img} alt="" className={box} />; })}
             <div className="min-w-0 flex-1 space-y-2.5">
               <p className="text-[14px] font-semibold">{i + 1}. {v.sahneler[i].yer[ui]}</p>
               <p className="text-[13px] text-muted">{Object.values(v.sahneler[i].durum).find((s) => s.kotu)?.uyari}</p>
