@@ -21,11 +21,13 @@ const turned = (list, n) => list.map((_, i) => list[(i + n) % list.length]);
 
 const pickLook = (host, gecmis) => oldest(turned(TARZLAR, hash(host) % TARZLAR.length), gecmis.map((s) => s.tarz || 'enerjik'));
 const pickOpening = (tur, site, gecmis) => oldest(TURLER[tur].ilk.filter((t) => usable(t, site)), gecmis.map((s) => s.cekimler[0]?.tip));
+// Tek tek gösterilen özellikler (yerleşim 1) üçten fazlaysa her birine okunacak süre kalmaz
+const fits = (c, d) => !(c.tip === 'ozellikler' && d === 1 && c.maddeler?.length > 3);
 function withLayouts(cekimler, host, gecmis) {
   const next = {};
   return cekimler.map((c) => {
     const n = DUZEN[c.tip]; if (!(c.tip in next)) { const last = gecmis.map((s) => s.cekimler.filter((x) => x.tip === c.tip).pop()).find(Boolean); next[c.tip] = last ? (last.duzen || 0) + 1 : hash(host + c.tip); }
-    return { ...c, duzen: next[c.tip]++ % n };
+    while (!fits(c, next[c.tip] % n)) next[c.tip]++; return { ...c, duzen: next[c.tip]++ % n };
   });
 }
 module.exports = { TURLER, TARZLAR, usable, pickLook, pickOpening, withLayouts };

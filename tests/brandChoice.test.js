@@ -1,6 +1,6 @@
 // Marka Stüdyosu: aynı sitenin videoları birbirine benzemesin diye yapılan seçimler.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
-const { TARZLAR, LOOKS, DUZEN } = require('../remotion/brand/looks');
+const { TARZLAR, LOOKS, DUZEN, upper } = require('../remotion/brand/looks');
 const { TURLER, usable, pickLook, pickOpening, withLayouts } = require('../src/brandChoice');
 
 const site = (o = {}) => ({ sayfalar: ['ana', 's1', 's2'].map((id) => ({ id, bolumler: [{ baslik: 'A', parcalar: [{ baslik: 'Kart' }] }] })), mobil: { bolumler: [] }, ...o });
@@ -29,4 +29,15 @@ test('seçim: yerleşimler video içinde ve videodan videoya değişir', () => {
 test('seçim: her görünümün yazı tipi dosyası, müziği ve geçişi vardır', () => {
   for (const t of TARZLAR) { const L = LOOKS[t]; for (const f of [L.bas, L.govde]) assert.ok(fs.existsSync(path.join(__dirname, '../remotion/public/fonts', f.dosya)), f.dosya); assert.ok(L.muzik && L.gecis.length, t); }
   assert.strictEqual(new Set(TARZLAR.map((t) => LOOKS[t].bas.dosya)).size, 4); assert.strictEqual(new Set(TARZLAR.map((t) => LOOKS[t].muzik)).size, 4);
+});
+
+test('seçim: dört özellik tek tek gösterilmez, her birine okunacak süre kalmaz', () => {
+  const dort = { tip: 'ozellikler', maddeler: [1, 2, 3, 4] }, uc = { tip: 'ozellikler', maddeler: [1, 2, 3] };
+  const seen = (c) => new Set(Array.from({ length: 12 }, (_, i) => withLayouts([c], `site${i}.com`, [])[0].duzen));
+  assert.deepStrictEqual([...seen(dort)].sort(), [0, 2]); assert.deepStrictEqual([...seen(uc)].sort(), [0, 1, 2]);
+  const v = withLayouts([dort, dort], 'a.com', [{ cekimler: [{ ...dort, duzen: 0 }] }]).map((c) => c.duzen); assert.deepStrictEqual(v, [2, 0], 'atlanan yerleşimden sonra da tekrar etmez');
+});
+
+test('görünüm: büyük harf dile göre çevrilir', () => {
+  assert.strictEqual(upper('istanbul ışık', 'tr'), 'İSTANBUL IŞIK'); assert.strictEqual(upper('in time', 'en'), 'IN TIME');
 });

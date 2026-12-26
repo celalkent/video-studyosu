@@ -82,6 +82,13 @@ test('marka: çeviri türü, görünümü, yerleşimi ve yeni alanları korur; t
   const k = await translateBrand(cleanPlan(swap(5, { tip: 'karsilastirma', ...NEW.karsilastirma }), site(), req), site(), 'en', { chat }); assert.deepStrictEqual([k.cekimler[5].maddeler[0].yeni, k.cekimler[5].maddeler[1].eski], ['Same day', 'Marketten']);
   const old = cleanPlan(plan(), site(), req); delete old.tur; delete old.tarz; assert.strictEqual((await translateBrand(old, site(), 'en', { chat })).dil, 'en');
 });
+test('marka: ses efektleri sahnenin yerleşimine uyar', () => {
+  const cue = (c) => soundOf({ baslik: 'x', dil: 'tr', tarz: 'enerjik', cekimler: [{ tip: 'kanca', metin: 'a' }, { metin: 'b', ...c }] }).CUES[1].slice(1), M = [1, 2, 3];
+  assert.deepStrictEqual([0, 1, 2].map((duzen) => cue({ tip: 'ekran', duzen }).length), [1, 1, 0], 'imleci olmayan ekranda tıklama sesi yok');
+  assert.deepStrictEqual(cue({ tip: 'ozellikler', maddeler: M }).map((x) => x[0]), [0.5, 1, 1.5]);
+  const tek = cue({ tip: 'ozellikler', duzen: 1, maddeler: M }); assert.deepStrictEqual(tek.map((x) => x[0].toFixed(2)), ['0.02', '0.33', '0.67']); assert.ok(tek.every((x) => x.length === 3), 'an, sahnenin oranıdır');
+});
+
 test('marka: ElevenLabs reklam sesleri yalnız burada görünür; çeviride de reklam sesi seçilir', () => {
   for (const dil of ['tr', 'en']) {
     const paid = panelVoices(true)[dil].filter((v) => v.kaynak === 'elevenlabs'); assert.deepStrictEqual(paid.map((v) => v.cins).sort(), ['erkek', 'erkek', 'kadin', 'kadin']); assert.ok(paid.every((v) => !panelVoices(false)[dil].some((x) => x.id === v.id)));
@@ -117,10 +124,11 @@ test('marka: site gezilir; bölümler, renk, logo, iç sayfa ve telefon görün�
 });
 
 test('marka uçları: iki dil ve iki biçimde üret → düzenle → sil; başka kullanıcı göremez', async () => {
-  users.addUser('ayse', 'sifre123'); users.addUser('baska', 'sifre123'); let drawn = [], hold = null, visits = 0; const keys = [];
+  users.addUser('ayse', 'sifre123'); users.addUser('baska', 'sifre123'); let drawn = [], hold = null, visits = 0; const keys = [], prompts = [];
+  const opened = (sys) => { const p = plan(), t = sys.match(/MUTLAKA "(\w+)"/)[1]; if (t !== 'kanca') p.cekimler[0] = { tip: t, metin: talk, baslik: 'Taze kahve' }; if (t === 'acilis') p.cekimler[1] = { tip: 'tur', metin: talk, baslik: 'Site' }; return p; };
   const app = createApp({
     brandCollect: async (url, dir, o) => { visits++; keys.push(o.anahtar); fs.mkdirSync(dir, { recursive: true }); return site(); },
-    brandChat: async (m) => (/uyarlarsın/.test(m[0].content) ? m[1].content : JSON.stringify({ uygunluk: 'tam', ...plan() })),
+    brandChat: async (m) => (/uyarlarsın/.test(m[0].content) ? m[1].content : (prompts.push(m[1].content), JSON.stringify({ uygunluk: 'tam', ...opened(m[0].content) }))),
     brandRender: async ({ story, tmp: t, formats }, { onVideo, stopped }) => { if (hold) await hold; for (const f of formats) { if (stopped()) return; drawn.push([story.dil, f, story.ses]); fs.writeFileSync(`${t}.${f}.mp4`, `mp4-${f}`); fs.writeFileSync(`${t}.${f}.jpg`, 'jpg'); await onVideo(f, `${t}.${f}.mp4`, `${t}.${f}.jpg`); } },
   });
   const server = app.listen(0); await new Promise((r) => server.once('listening', r)); const base = `http://127.0.0.1:${server.address().port}`;
@@ -129,7 +137,7 @@ test('marka uçları: iki dil ve iki biçimde üret → düzenle → sil; başka
   const wait = async (c) => { for (let i = 0; i < 200; i++) { const { job } = (await call('GET', '/api/brand/job', null, c)).data; if (!['site', 'plan', 'translate', 'voice', 'render'].includes(job.status)) return job; await new Promise((r) => setTimeout(r, 20)); } throw new Error('iş bitmedi'); };
   try {
     assert.strictEqual((await call('GET', '/api/brand')).status, 401); const a = await login('ayse'), b = await login('baska');
-    for (const x of [{ url: 'kahve' }, { url: 'ornek.com', sure: 31 }, { url: 'ornek.com', format: 'daire' }, { url: 'ornek.com', sesler: { tr: 'yok' } }, { url: 'ornek.com', not: 'x'.repeat(401) }, { url: 'ornek.com', konu: 'yalnız konu' }, { url: 'ornek.com', ozellik: 'x'.repeat(601) }]) assert.strictEqual((await call('POST', '/api/brand', x, a)).status, 400, JSON.stringify(x).slice(0, 60));
+    for (const x of [{ url: 'kahve' }, { url: 'ornek.com', sure: 31 }, { url: 'ornek.com', format: 'daire' }, { url: 'ornek.com', sesler: { tr: 'yok' } }, { url: 'ornek.com', not: 'x'.repeat(401) }, { url: 'ornek.com', konu: 'yalnız konu' }, { url: 'ornek.com', ozellik: 'x'.repeat(601) }, { url: 'ornek.com', tur: 'yok' }, { url: 'ornek.com', tarz: 'yok' }, { url: 'ornek.com', tur: 'constructor' }, { url: 'ornek.com', tur: 'ozellik' }]) assert.strictEqual((await call('POST', '/api/brand', x, a)).status, 400, JSON.stringify(x).slice(0, 60));
     assert.strictEqual((await call('POST', '/api/brand', { url: 'ornek.com', sure: 45, dil: 'ikisi', format: 'ikisi', sesler: { tr: 'emel', en: 'ava' }, altyazi: false, konu: 'Sabah', ozellik: 'Abonelik' }, a)).status, 202); const job = await wait(a);
     assert.deepStrictEqual([job.status, job.adimlar, visits], ['done', 4, 1], job.error); assert.deepStrictEqual(drawn, [['tr', 'dikey', 'emel'], ['tr', 'yatay', 'emel'], ['en', 'dikey', 'ava'], ['en', 'yatay', 'ava']]);
     const S = async (c) => (await call('GET', '/api/brand', null, c)).data.sites, saved = await S(a); assert.deepStrictEqual(saved.map((s) => [s.host, s.ad, s.renk]), [['ornek.com', 'Örnek Kahve', '#c8412c']], 'video üretilen site kaydedilir'); assert.deepStrictEqual(await S(b), []);
@@ -142,8 +150,10 @@ test('marka uçları: iki dil ve iki biçimde üret → düzenle → sil; başka
     const url = `/api/brand/${job.videoId}`, v = (await call('GET', url, null, a)).data; assert.deepStrictEqual([v.konu, v.ozellik], ['Sabah', 'Abonelik']); assert.deepStrictEqual([v.dil, v.formatlar, v.altyazi, v.diger[0].dil], ['tr', ['dikey', 'yatay'], false, 'en']); assert.strictEqual((await call('GET', `${url}/video?f=yatay`, null, a)).data, 'mp4-yatay');
     for (const u of [url, `${url}/video`, `${url}/poster`]) assert.strictEqual((await call('GET', u, null, b)).status, 404); assert.strictEqual((await call('DELETE', url, null, b)).status, 404); assert.strictEqual((await call('POST', `${url}/translate`, {}, a)).status, 409); assert.strictEqual((await call('POST', `${url}/format`, { format: 'yatay' }, a)).status, 409);
     const cekimler = v.cekimler.map(({ metin, baslik }) => ({ metin, baslik })); cekimler[0] = { metin: 'Yeni cümle, 77 gün', baslik: 'Yeni *yazı*' }; assert.strictEqual((await call('POST', `${url}/render`, { cekimler: [] }, a)).status, 400);
-    let go; hold = new Promise((r) => { go = r; }); assert.strictEqual((await call('POST', `${url}/render`, { cekimler, altyazi: true }, a)).status, 202); assert.strictEqual((await call('POST', '/api/brand', { url: 'ornek.com' }, b)).status, 409); assert.strictEqual((await call('DELETE', url, null, a)).status, 409); go(); hold = null; assert.strictEqual((await wait(a)).status, 'done');
-    const w = (await call('GET', url, null, a)).data; assert.deepStrictEqual([w.cekimler[0].baslik, w.altyazi], ['Yeni *yazı*', true]);
+    let go; hold = new Promise((r) => { go = r; }); assert.strictEqual((await call('POST', `${url}/render`, { cekimler, altyazi: true, tarz: 'yok' }, a)).status, 400); assert.strictEqual((await call('POST', `${url}/render`, { cekimler, altyazi: true, tarz: 'afis' }, a)).status, 202); assert.strictEqual((await call('POST', '/api/brand', { url: 'ornek.com' }, b)).status, 409); assert.strictEqual((await call('DELETE', url, null, a)).status, 409); go(); hold = null; assert.strictEqual((await wait(a)).status, 'done');
+    const w = (await call('GET', url, null, a)).data; assert.deepStrictEqual([w.cekimler[0].baslik, w.altyazi, w.tarz, w.tur], ['Yeni *yazı*', true, 'afis', 'ozellik']); assert.deepStrictEqual(w.cekimler.map((c) => c.tip), v.cekimler.map((c) => c.tip));
+    const en = (await call('GET', `/api/brand/${v.diger[0].id}`, null, a)).data; assert.strictEqual(en.tarz, v.tarz, 'iki dil aynı görünümle çıkar'); const G = (await call('GET', '/api/brand', null, a)).data; assert.deepStrictEqual([G.tarzlar.length, G.turler], [4, ['tanitim', 'dert', 'nasil', 'ozellik', 'sss']]);
+    const more = []; for (let i = 0; i < 2; i++) { assert.strictEqual((await call('POST', '/api/brand', { url: i ? 'https://www.ornek.com' : 'ornek.com', tur: 'tanitim', dil: 'tr' }, b)).status, 202); const j = await wait(b); assert.strictEqual(j.status, 'done', j.error); more.push((await call('GET', `/api/brand/${j.videoId}`, null, b)).data); } assert.notStrictEqual(more[0].tarz, more[1].tarz, 'aynı siteye ikinci video farklı görünümle'); assert.match(prompts.at(-1), /Kahveniz ne kadar taze/); assert.strictEqual(more[0].tur, 'tanitim');
     const dir = path.join(tmp, 'data', 'brand', 'ayse'); assert.strictEqual((await call('DELETE', url, null, a)).status, 200); assert.ok(fs.readdirSync(dir).some((f) => f.startsWith('site-')), 'diğer dil hâlâ kullanıyor'); assert.strictEqual((await call('DELETE', `/api/brand/${v.diger[0].id}`, null, a)).status, 200); assert.deepStrictEqual(fs.readdirSync(dir), ['siteler.json'], 'kayıtlı siteler video silinince kalır');
   } finally { server.close(); }
 });
