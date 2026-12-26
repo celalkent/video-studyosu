@@ -76,8 +76,8 @@ async function animate({ image, prompt, format, seed, out }, o = {}) {
 // --- Claude'un bakacağı panolar: yan yana, soldan sağa numaralı ---
 const still = (src, out, { at = 0, height = 720 } = {}) => { execFileSync(ff(), ['-v', 'error', '-y', ...(at ? ['-ss', at.toFixed(2)] : []), '-i', src, '-frames:v', '1', '-vf', `scale=-2:${height}`, '-c:v', 'mjpeg', '-q:v', '3', '-f', 'image2', '-update', '1', out], { windowsHide: true }); return out; };
 const clipStills = (clip, sure, base) => [0.05, 0.27, 0.5, 0.73, 0.95].map((u, k) => still(clip, `${base}-${k}.jpg`, { at: u * sure }));
-async function board(files, out, { yatay = false, onBrowser, cols = yatay ? Math.min(3, files.length) : files.length } = {}) {
-  const pp = require('puppeteer-core'), { chromePath } = require('./brandSite'), exe = chromePath() || (await require('@remotion/renderer').ensureBrowser()).path, b = await pp.launch({ executablePath: exe, headless: 'shell' }), w = yatay ? 620 : 380; onBrowser?.(b);
+async function board(files, out, { yatay = false, onBrowser, cols = yatay ? Math.min(3, files.length) : files.length, w = yatay ? 620 : 380 } = {}) {
+  const pp = require('puppeteer-core'), { chromePath } = require('./brandSite'), exe = chromePath() || (await require('@remotion/renderer').ensureBrowser()).path, b = await pp.launch({ executablePath: exe, headless: 'shell' }); onBrowser?.(b);
   try {
     const page = await b.newPage(), html = files.map((f, k) => `<figure><img src="data:image/jpeg;base64,${fs.readFileSync(f).toString('base64')}"><b>${k}</b></figure>`).join('');
     await page.setViewport({ width: cols * w + 8, height: 300 }); await page.setContent(`<style>*{margin:0;box-sizing:border-box}body{background:#111;padding:4px;font:700 22px sans-serif;color:#fff;display:flex;flex-wrap:wrap}figure{position:relative;width:${w}px;padding:4px}img{width:100%;display:block}b{position:absolute;left:4px;top:4px;background:#000;padding:3px 10px}</style>${html}`, { waitUntil: 'load' });

@@ -46,5 +46,6 @@ async function animate({ image, prompt, devam, tempo = TEMPO, format, seed, out 
 const drawImage = (o, more) => GEN.drawImage({ ...o, prompt: `${FILM} ${o.prompt}` }, more);
 // Yüz klibin tamamında denetlenir: 8 kare, iki sıra
 const clipStills = (clip, sure, base) => Array.from({ length: 8 }, (_, k) => GEN.still(clip, `${base}-${k}.jpg`, { at: Math.max(0.05, (0.02 + (0.95 * k) / 7) * sure) }));
-const board = (files, out, o = {}) => GEN.board(files, out, { ...o, cols: Math.min(files.length, o.yatay ? 3 : 5) });
-module.exports = { TOOLS, NEEDS, TEMPO, status, frameCount, partArgs, animate, drawImage, clipStills, board };
+const board = (files, out, o = {}) => GEN.board(files, out, { ...o, cols: Math.min(files.length, o.yatay ? 3 : 5), ...(files.length < 3 ? { w: o.yatay ? 900 : 700 } : {}) }); // resim adayları büyük gösterilir: çağ hatası küçük ayrıntıda saklanır
+const still = (src, out, o = {}) => GEN.still(src, out, { height: 1240, ...o });
+module.exports = { TOOLS, NEEDS, TEMPO, status, frameCount, partArgs, animate, drawImage, still, clipStills, board };

@@ -30,6 +30,10 @@ test('sorular: konuya özel 3-5 soru, her birinde 2-4 seçenek; bozuk yanıt yen
   const q = (n, m = 3) => ({ sorular: Array.from({ length: n }, (_, i) => ({ soru: `Soru ${i + 1}?`, secenekler: Array.from({ length: m }, (_, k) => `Seçenek ${k + 1}`) })) }), A = [q(2), q(4, 1), q(4)]; let n = 0, sys = '';
   const out = await P.askQuestions({ konu: 'Fetih', sure: 42, tur: 'halk', dil: 'en' }, { chat: async (m) => { sys = m[0].content; return JSON.stringify(A[n++]); } }); assert.strictEqual(n, 3); assert.deepStrictEqual([out.length, out[3]], [4, { soru: 'Soru 4?', secenekler: ['Seçenek 1', 'Seçenek 2', 'Seçenek 3'] }]); assert.match(sys, /İngilizce/); assert.ok(sys.includes(T.TYPES.halk.kural));
 });
+test('resim denetimi: ağır kusurlu aday seçilemez; anlatılan şey ve cümle denetime gider', async () => {
+  const s = clean(plan()); s.sahneler[1].metin = { tr: 'Gemiler karadan geldi.', en: 'x' }; const A = [{ sahne: 2, kusurlar: 'mavi duman', agir: true, secim: 0 }, { sahne: 2, kusurlar: 'mavi duman', agir: true, secim: -1, resim: long }]; let n = 0, m0 = null;
+  assert.deepStrictEqual(await P.pickImages(s, [{ i: 1, n: 2 }], { chat: async (m) => { m0 = m; return JSON.stringify({ secimler: [A[n++]] }); } }), [{ i: 1, k: -1, resim: long }]); assert.strictEqual(n, 2); assert.match(m0[1].content, /Taş 2 kalkıyor/); assert.match(m0[1].content, /Gemiler karadan geldi/);
+});
 test('anlatım: cümleler türün ağzıyla istenir; eski videoda ek kural yoktur', async () => {
   const s = clean(edit((p) => { p.sahneler[0].sabit = p.sahneler[1].sabit = true; }), 'halk'), ask = async (story) => { let sys = ''; await P.writeLines(story, { chat: async (m) => { sys = m[0].content; return JSON.stringify({ cumleler: story.sahneler.map((_, i) => ({ sahne: i + 1, tr: `Cümle ${i}.`, en: `Line ${i}.` })) }); } }); return sys; };
   assert.ok((await ask(s)).includes(T.TYPES.halk.soz)); const { tur, ...old } = s; assert.ok(!(await ask(old)).includes('AĞIZ')); assert.ok(tur);
