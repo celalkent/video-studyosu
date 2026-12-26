@@ -9,6 +9,7 @@ import { Counter, Field, Input, Segmented, Switch, Textarea } from '../component
 import { ProgressBar } from '../components/ui/Feedback';
 import { ConfirmDialog, Modal } from '../components/ui/Modal';
 import { PageHeader, SectionHeader } from '../components/layout/PageHeader';
+import { StudioPackage } from '../features/video/StudioPackage';
 import { cn } from '../lib/cn';
 import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
 import { LANG_LABEL, Narration, SourcePicker, VoicePicker, ofSource, useJob } from './InkPage';
@@ -23,7 +24,7 @@ export function BrandPage({ id }) {
 
 function Progress({ job, onCancel }) {
   useT();
-  const open = ['plan', 'translate'].includes(job.status);
+  const open = ['plan', 'translate', 'paket'].includes(job.status);
   return (
     <div className="space-y-4" aria-busy="true">
       <div aria-live="polite">
@@ -241,7 +242,6 @@ function Detail({ id }) {
   const source = v.voices.find((x) => x.id === draft.ses)?.kaynak || 'edge';
   const missing = FORMATS.find((f) => !v.formatlar.includes(f));
   const edit = (i, patch) => setDraft((d) => ({ ...d, cekimler: d.cekimler.map((c, k) => (k === i ? { ...c, ...patch } : c)) }));
-  const copy = async () => { try { await navigator.clipboard.writeText(v.aciklama); toast(t('ink.copied')); } catch (e) { toast(e.message, { kind: 'error' }); } };
   return (
     <div>
       <PageHeader title={v.baslik} description={[v.host, t(`brand.kind.${v.tur}`), v.konu || v.ozellik].filter(Boolean).join(' · ')} action={back} />
@@ -259,12 +259,7 @@ function Detail({ id }) {
           {missing && <Button variant="secondary" className="w-full" icon={MonitorSmartphone} disabled={!!job} onClick={() => start(`/api/brand/${v.id}/format`, { format: missing })}>{t(`brand.make.${missing}`)}</Button>}
           {v.diger.map((x) => <Button key={x.id} variant="secondary" className="w-full" icon={Languages} onClick={() => navigate(`/brand/${x.id}`)}>{t('ink.openLang', { lang: LANG_LABEL[x.dil] })}</Button>)}
           {!v.diger.length && <Button variant="secondary" className="w-full" icon={Languages} disabled={!!job} onClick={() => start(`/api/brand/${v.id}/translate`, {})}>{t(v.dil === 'tr' ? 'ink.makeEn' : 'ink.makeTr')}</Button>}
-          {v.aciklama && (
-            <Card className="p-4">
-              <div className="flex items-center justify-between gap-2"><h2 className="text-[14px] font-semibold">{t('ink.descriptionTitle')}</h2><Button size="sm" variant="ghost" icon={Copy} onClick={copy}>{t('ink.copy')}</Button></div>
-              <p className="mt-1 text-[13px] whitespace-pre-line text-muted">{v.aciklama}</p>
-            </Card>
-          )}
+          <StudioPackage base={`/api/brand/${v.id}`} lang={v.dil} format={format} text={v.aciklama} busy={!!job} />
         </div>
         <Card className="pb-5">
           <CardHeader icon={Pencil} title={t('brand.scenes')} description={t('brand.scenesDesc')} />

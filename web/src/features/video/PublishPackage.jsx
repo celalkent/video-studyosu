@@ -33,7 +33,6 @@ function CopyField({ label, value, multiline }) {
 export function PublishPackage({ version }) {
   const t = useT();
   const [pkg, setPkg] = useState(version.publish || null);
-  const [tab, setTab] = useState('youtube');
   const [busy, setBusy] = useState(false);
   const make = async () => {
     setBusy(true);
@@ -48,13 +47,26 @@ export function PublishPackage({ version }) {
     }
   };
   const base = `/api/videos/${version.projectId}/v/${version.version}`;
+  return <PackageCard pkg={pkg} busy={busy} onMake={make} textUrl={`${base}/publish?format=txt`} cover={<a href={`${base}/scenes/0/thumb`} download={`kapak_v${version.version}.jpg`} className={LINK}><Download className="size-4" aria-hidden />{t('publish.downloadCover')}</a>} />;
+}
+
+const LINK = 'inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[13px] font-medium hover:bg-surface-2';
+
+// Paketin görünümü; stüdyo sayfaları da kullanır (StudioPackage). fallback: paket yokken gösterilecek kısa açıklama
+export function PackageCard({ pkg, busy, onMake: make, textUrl, cover = null, fallback = '' }) {
+  const t = useT();
+  const [tab, setTab] = useState('youtube');
+  const titles = pkg?.platforms.youtube.titles || (pkg ? [pkg.platforms.youtube.title] : []);
   return (
     <Card>
       <CardHeader icon={Megaphone} title={t('publish.title')} description={t('publish.description')}
         action={pkg && <button type="button" onClick={make} disabled={busy} title={t('publish.regenerate')} aria-label={t('publish.regenerate')} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-ink disabled:opacity-50"><RefreshCw className={cn('size-4', busy && 'animate-spin')} aria-hidden /></button>} />
       <div className="p-5 pt-4">
         {!pkg ? (
-          <Button icon={Sparkles} loading={busy} onClick={make} className="w-full">{t('publish.create')}</Button>
+          <div className="space-y-3">
+            {fallback && <CopyField label={t('publish.fieldDescription')} value={fallback} multiline />}
+            <Button icon={Sparkles} loading={busy} onClick={make} className="w-full">{t('publish.create')}</Button>
+          </div>
         ) : (
           <div className="space-y-3">
             <div role="tablist" className="flex gap-1 rounded-xl bg-surface-2 p-1">
@@ -64,16 +76,18 @@ export function PublishPackage({ version }) {
             </div>
             {tab === 'youtube' && (
               <>
-                <CopyField label={t('publish.fieldTitle')} value={pkg.platforms.youtube.title} />
+                {titles.map((x, i) => <CopyField key={x} label={i ? t('publish.fieldTitleOther', { n: i + 1 }) : t('publish.fieldTitle')} value={x} />)}
                 <CopyField label={t('publish.fieldDescription')} value={pkg.platforms.youtube.description} multiline />
                 <CopyField label={t('publish.fieldTags')} value={pkg.platforms.youtube.tags} />
               </>
             )}
             {tab === 'tiktok' && <CopyField label={t('publish.fieldCaption')} value={pkg.platforms.tiktok.caption} multiline />}
             {tab === 'instagram' && <CopyField label={t('publish.fieldCaption')} value={pkg.platforms.instagram.caption} multiline />}
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <a href={`${base}/publish?format=txt`} download className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[13px] font-medium hover:bg-surface-2"><Download className="size-4" aria-hidden />{t('publish.downloadText')}</a>
-              <a href={`${base}/scenes/0/thumb`} download={`kapak_v${version.version}.jpg`} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[13px] font-medium hover:bg-surface-2"><Download className="size-4" aria-hidden />{t('publish.downloadCover')}</a>
+            {pkg.cover && <CopyField label={t('publish.fieldCover')} value={pkg.cover} />}
+            {pkg.comment && <CopyField label={t('publish.fieldComment')} value={pkg.comment} />}
+            <div className={cn('grid gap-2 pt-1', cover && 'grid-cols-2')}>
+              <a href={textUrl} download className={LINK}><Download className="size-4" aria-hidden />{t('publish.downloadText')}</a>
+              {cover}
             </div>
             <p className="text-[12px] text-muted">{t('publish.note')}</p>
           </div>

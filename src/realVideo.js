@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), { 
 const FOOTAGE = require('./realFootage'), THREE = require('./realThree'), ARCHIVE = require('./modelArchive');
 const { SECONDS, LINE_MAX, TEXT_MAX, UC_MAX, URET_MAX, GORUNTU, LIMIT, cleanQuery, planReal, translateReal, pickClips, cleanPlan } = require('./realPlan');
 const { serve, makeSound } = require('./brandVideo'), { VOICES, panelVoices, voiceOf, sameSource } = require('./inkVoices'), { checkVoice } = require('./inkVideo');
-const { updateEnv, maskSecret } = require('./envFile');
+const { updateEnv, maskSecret } = require('./envFile'), { studioPublish } = require('./studioPublish');
 const GEN = require('./witnessGen'), OWN = require('./realGen'), { makeScenes, stepper } = require('./sceneMaker'), LOCK = require('./gpuLock'), { placeMarks } = require('./realMarks'), { rateOf } = require('../remotion/real/look');
 
 const ID_RE = /^gr-[a-f0-9]{16}$/, FORMATS = ['dikey', 'yatay'], MAX_TOPIC = 300, MAX_NOTE = 400, MARGIN = 1.5, FALLBACK = ['nature landscape', 'sky clouds', 'light bokeh'];
@@ -136,14 +136,23 @@ function registerRealRoutes(app, deps = {}) {
   }
   async function translated(job, v, dil, formats, first) {
     stage(job, 'translate', 0, { adim: first }); const sesler = { ...v.story.sesler, [dil]: sameSource(v.story, dil) }, story = await translateReal(v.story, dil, ai(job)); check(job);
-    await produce(job, { ...v, id: newId(), formatlar: [], created_at: new Date().toISOString(), updated_at: undefined, story: { ...story, sesler, ses: sesler[dil], muzik: v.story.muzik, altyazi: v.story.altyazi, anlatim: v.story.anlatim, ortam: v.story.ortam } }, formats, first);
+    const next = { ...v, id: newId(), formatlar: [], created_at: new Date().toISOString(), updated_at: undefined, story: { ...story, sesler, ses: sesler[dil], muzik: v.story.muzik, altyazi: v.story.altyazi, anlatim: v.story.anlatim, ortam: v.story.ortam } };
+    await produce(job, next, formats, first); await yayin.pack(job, next);
   }
   // Senaryosu ve modelleri hazır videoyu bitirir. Taslak ilk iş bitene kadar durur; durdurulan ya da hata veren video buradan sürer.
   async function finish(job, { v, formats, both }) {
     writeJson(draftFile(job.user, v.grup), { v, formats, both }); let P = null; try { P = loadShots(job.user, v.grup); } catch { /* klipler henüz seçilmedi */ }
     if (!P || !formats.every((f) => v.story.cekimler.every((c, i) => c.uc || c.uret || P.sahneler[i][f]))) await choose(job, v, formats);
-    await produce(job, v, formats, 1); if (both) { check(job); await translated(job, v, 'en', formats, formats.length + 1); } rm(draftFile(job.user, v.grup));
+    await produce(job, v, formats, 1); await yayin.pack(job, v); if (both) { check(job); await translated(job, v, 'en', formats, formats.length + 1); } rm(draftFile(job.user, v.grup));
   }
+  // Yayın metnine girmesi gereken satırlar: üretilmiş görüntü notu, klip sahipleri, 3B model lisansları
+  function credits(user, v) {
+    let P; try { P = loadShots(user, v.grup); } catch { P = { sahneler: v.story.cekimler.map(() => ({})) }; }
+    const made = loadOwn(user, v.grup), klip = P.sahneler.map((s) => Object.fromEntries(v.formatlar.map((f) => [f, chosen(s, f)]))), used = klip.flatMap((k) => Object.values(k)).filter(Boolean);
+    const kaynak = [...['Pexels', 'Pixabay'].map((ad) => { const K = [...new Set(used.filter((c) => (c.kaynak || 'Pexels') === ad).map((c) => c.kisi).filter(Boolean))]; return K.length && `${v.story.dil === 'en' ? 'Footage' : 'Görüntüler'}: ${ad} (${K.join(', ')})`; }), ...T.credits(v.story.cekimler.map((c, i) => (c.uc && v.formatlar.some((f) => !klip[i][f]) ? c.uc : null)).filter(Boolean))].filter(Boolean).join('\n');
+    return [v.story.cekimler.some((c, i) => c.uret && v.formatlar.some((f) => !klip[i][f] && made[f]?.[i]?.klip)) ? AI_NOTE[v.story.dil] : '', kaynak].filter(Boolean).join('\n\n');
+  }
+  const yayin = studioPublish(app, '/api/real', { load, fileOf, chat: deps.publishChat || deps.chat, source: (v, dil, user) => ({ topic: v.konu, title: v.story.baslik, narration: v.story.cekimler.map((c) => c.metin).join(' '), format: v.formatlar[0], ek: credits(user, v) }) });
   const busy = (res, gpu) => (running ? err(res, 409, KEEP_LINE) : gpu && LOCK.busy() ? err(res, 409, LOCK.line()) : null);
   const ready = () => !!(require('./realFootage').active().length || deps.footage);
 
@@ -206,8 +215,8 @@ function registerRealRoutes(app, deps = {}) {
   });
   app.get('/api/real/:id', (req, res) => {
     const v = own(req, res); if (!v) return; let P; try { P = loadShots(req.session.user, v.grup); } catch { P = { sahneler: v.story.cekimler.map(() => ({})) }; }
-    const made = loadOwn(req.session.user, v.grup), klip = P.sahneler.map((s) => Object.fromEntries(v.formatlar.map((f) => [f, thumb(chosen(s, f))]))), used = klip.flatMap((k) => Object.values(k)).filter(Boolean), kaynak = [...['Pexels', 'Pixabay'].map((ad) => { const K = [...new Set(used.filter((c) => c.kaynak === ad).map((c) => c.kisi).filter(Boolean))]; return K.length && `${v.story.dil === 'en' ? 'Footage' : 'Görüntüler'}: ${ad} (${K.join(', ')})`; }), ...T.credits(v.story.cekimler.map((c, i) => (c.uc && v.formatlar.some((f) => !klip[i][f]) ? c.uc : null)).filter(Boolean))].filter(Boolean).join('\n');
-    res.json({ ...summary(v), not: v.not, uretim: W.status().hazir, voices: voices[v.story.dil], ses: v.story.ses, muzik: v.story.muzik !== false, altyazi: v.story.altyazi !== false, anlatim: v.story.anlatim !== false, ortam: v.story.ortam === true, aciklama: [v.story.aciklama, v.story.cekimler.some((c, i) => c.uret && v.formatlar.some((f) => !klip[i][f] && made[f]?.[i]?.klip)) ? AI_NOTE[v.story.dil] : '', kaynak].filter(Boolean).join('\n\n'), sinir: { metin: LINE_MAX, yazi: TEXT_MAX }, diger: siblings(req.session.user, v).map((x) => ({ id: x.id, dil: x.story.dil })), cekimler: v.story.cekimler.map((c, i) => ({ metin: c.metin, yazi: c.yazi || '', tarif: c.tarif, arama: c.arama?.[0] || '', uc: c.uc ? { ad: T.asScene(c.uc).nesneler.map((n) => n.ad).join(', ') } : null, uret: c.uret ? Object.fromEntries(v.formatlar.map((f) => [f, { var: !!made[f]?.[i]?.klip, uyari: made[f]?.[i]?.uyari || '' }])) : null, isaret: c.isaret || null, oynama: c.oynama || null, klip: klip[i], adaylar: Object.fromEntries(v.formatlar.map((f) => [f, (P.sahneler[i][f]?.adaylar || []).slice(0, 12).map(thumb)])) })) });
+    const made = loadOwn(req.session.user, v.grup), klip = P.sahneler.map((s) => Object.fromEntries(v.formatlar.map((f) => [f, thumb(chosen(s, f))])));
+    res.json({ ...summary(v), not: v.not, uretim: W.status().hazir, voices: voices[v.story.dil], ses: v.story.ses, muzik: v.story.muzik !== false, altyazi: v.story.altyazi !== false, anlatim: v.story.anlatim !== false, ortam: v.story.ortam === true, aciklama: [v.story.aciklama, credits(req.session.user, v)].filter(Boolean).join('\n\n'), sinir: { metin: LINE_MAX, yazi: TEXT_MAX }, diger: siblings(req.session.user, v).map((x) => ({ id: x.id, dil: x.story.dil })), cekimler: v.story.cekimler.map((c, i) => ({ metin: c.metin, yazi: c.yazi || '', tarif: c.tarif, arama: c.arama?.[0] || '', uc: c.uc ? { ad: T.asScene(c.uc).nesneler.map((n) => n.ad).join(', ') } : null, uret: c.uret ? Object.fromEntries(v.formatlar.map((f) => [f, { var: !!made[f]?.[i]?.klip, uyari: made[f]?.[i]?.uyari || '' }])) : null, isaret: c.isaret || null, oynama: c.oynama || null, klip: klip[i], adaylar: Object.fromEntries(v.formatlar.map((f) => [f, (P.sahneler[i][f]?.adaylar || []).slice(0, 12).map(thumb)])) })) });
   });
   app.get('/api/real/:id/scene/:n', (req, res) => { const v = own(req, res); if (!v) return; const s = loadOwn(req.session.user, v.grup)[req.query.f === 'yatay' ? 'yatay' : 'dikey']?.[Number(req.params.n)], p = s?.resim && path.join(clipDir(req.session.user, v.grup), path.basename(s.resim)); if (!p || !fs.existsSync(p)) return err(res, 404, 'Resim bulunamadı.'); res.type('image/png').sendFile(p, { headers: { 'Cache-Control': 'private, no-cache' } }); });
   const file = (ext, type) => (req, res) => {
@@ -217,7 +226,7 @@ function registerRealRoutes(app, deps = {}) {
   app.get('/api/real/:id/video', file('mp4', 'video/mp4')); app.get('/api/real/:id/poster', file('jpg', 'image/jpeg'));
   app.delete('/api/real/:id', (req, res) => {
     const v = own(req, res), user = req.session.user; if (!v) return; if (running && running.user === user) return err(res, 409, 'Şu anda bir video hazırlanıyor; önce işi durdurun ya da bitmesini bekleyin.');
-    rm(fileOf(user, v.id)); for (const f of FORMATS) for (const e of ['mp4', 'jpg']) rm(fileOf(user, v.id, `${f}.${e}`)); if (!siblings(user, v).length) rm(clipDir(user, v.grup)); res.json({ ok: true });
+    rm(fileOf(user, v.id)); yayin.drop(user, v.id); for (const f of FORMATS) for (const e of ['mp4', 'jpg']) rm(fileOf(user, v.id, `${f}.${e}`)); if (!siblings(user, v).length) rm(clipDir(user, v.grup)); res.json({ ok: true });
   });
 }
 module.exports = { registerRealRoutes, drawReal, load, list };

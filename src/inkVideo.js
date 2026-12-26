@@ -11,6 +11,7 @@ const G = globalThis.InkGuide, F = globalThis.InkLantern, K = globalThis.InkClay
 const { VOICES, voiceOf, panelVoices, sameSource, castOf } = require('./inkVoices');
 const { getProvider, isCached } = require('./audio');
 const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script');
+const { studioPublish } = require('./studioPublish'), { requestPlan, withWatch } = require('./hook');
 
 const ID_RE = /^mk-[a-f0-9]{16}$/;
 const MAX_TOPIC = 300;
@@ -570,11 +571,11 @@ const wordCount = (s) => s.cekimler.reduce((n, c) => n + c.metin.split(/\s+/).le
 const fits = (dil, sure) => (story) => { const max = Number(wordsOf(dil, sure, story.gorunum).split('-')[1]), n = wordCount(story); if (n > max * 1.1) throw new Error(`metin çok uzun: toplam ${n} kelime, en fazla ${max} olmalı; cümleleri kısalt`); return story; };
 async function planStory(req, { chat, onChild } = {}) {
   const fit = fits(req.dil, req.sure);
-  const r = await requestJson(planMessages(req), (o) => {
+  const r = await requestPlan(withWatch(planMessages(req)), (o) => {
     if (o.uygunluk === 'yok') return { unfit: String(o.not || '').slice(0, 300) };
     const story = G.cleanStory({ ...o, gorunum: req.gorunum }, req);
     return { story: fit(story), note: '' };
-  }, { chat: asker(chat, onChild), maxAttempts: 3 });
+  }, (x) => x.story?.cekimler[0].metin, { chat: asker(chat, onChild), maxAttempts: 3 });
   if (r.unfit !== undefined) throw Object.assign(new Error('konu uygun değil'), { userMessage: `Bu konu için video hazırlanamıyor. ${r.unfit}`.trim() });
   return r;
 }
@@ -640,13 +641,15 @@ function registerInkRoutes(app, deps = {}) {
   const pickVoices = (b, old = {}) => ({ tr: voiceOf('tr', b?.tr || old.tr).id, en: voiceOf('en', b?.en || old.en).id });
   const siblings = (user, v) => list(user).filter((x) => x.id !== v.id && (x.grup || x.id) === (v.grup || v.id));
 
+  const yayin = studioPublish(app, '/api/ink', { load, fileOf, chat: deps.publishChat || deps.chat, source: (v) => ({ topic: v.konu, title: v.story.baslik, narration: v.story.cekimler.map((c) => c.metin).join(' '), format: 'dikey' }) });
+
   // İki dilli üretimde adımlar sırayla işlenir; ikinci dil yarıda kalsa da biten video kayıtlı kalır
   async function run(job, steps) {
-    for (const [i, s] of steps.entries()) { Object.assign(job, { videoTarget: s.id, adim: i + 1, status: s.status, progress: 0 }); if (!(await runStep(job, s.work))) break; }
+    for (const [i, s] of steps.entries()) { Object.assign(job, { videoTarget: s.id, adim: i + 1, status: s.status, progress: 0 }); if (!(await runStep(job, s))) break; }
     if (!job.stopped && job.status !== 'error') Object.assign(job, { status: 'done', progress: 100 });
     if (running === job) running = null;
   }
-  async function runStep(job, work) {
+  async function runStep(job, { work, status }) {
     const id = job.videoTarget, dir = path.dirname(fileOf(job.user, id)), tmp = path.join(dir, `${id}.yeni.mp4`), png = path.join(dir, `${id}.yeni.png`);
     const onChild = (c) => { job.child = c; if (job.stopped) c.kill(); };
     const check = () => { if (job.stopped) throw new Error('durduruldu'); };
@@ -663,6 +666,7 @@ function registerInkRoutes(app, deps = {}) {
       if (fs.existsSync(png)) fs.renameSync(png, fileOf(job.user, id, 'png'));
       save(job.user, v);
       job.videoId = job.videoId || id;
+      if (['plan', 'translate'].includes(status)) await yayin.pack(job, v); // yalnız yeni video; yeniden çizimde paket kalır
       return true;
     } catch (e) {
       if (!job.stopped) {
@@ -745,6 +749,7 @@ function registerInkRoutes(app, deps = {}) {
     if (!v) return err(res, 404, 'Video bulunamadı.');
     if (running && running.videoTarget === v.id) return err(res, 409, 'Bu video şu anda çiziliyor; önce işi durdurun.');
     for (const e of ['json', 'mp4', 'png']) rm(fileOf(req.session.user, v.id, e));
+    yayin.drop(req.session.user, v.id);
     res.json({ ok: true });
   });
 }

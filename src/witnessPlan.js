@@ -1,5 +1,5 @@
 // Tarih Tanığı senaryosu: konu → Claude'un yazdığı sahneler (yer, yıl, resim ve hareket tarifi, ses) → denetim; resim ve klip kontrolü.
-const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script');
+const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script'), { requestPlan, withWatch } = require('./hook');
 
 const SCENES = { 30: 5, 42: 7, 60: 10 }, SECONDS = Object.keys(SCENES).map(Number), LANGS = ['tr', 'en'];
 const PLACE_MAX = 30, SUB_MAX = 36, PROMPT_MAX = 1100;
@@ -64,7 +64,7 @@ YALNIZCA şu JSON'u döndür:
 }
 const asker = ({ chat, onChild, images = [], effort }) => chat || ((m) => (claudeCodeAvailable() ? claudeCodeChat(m, { onChild, images, ...(effort ? { effort } : {}) }) : writerChat(m)));
 async function planWitness(req, o = {}) {
-  const r = await requestJson(planMessages(req), (x) => (x.uygunluk === 'yok' ? { unfit: String(x.not || '').slice(0, 300) } : { story: cleanPlan(x, req) }), { chat: asker(o), maxAttempts: 3 });
+  const r = await requestJson(withWatch(planMessages(req), { sessiz: true }), (x) => (x.uygunluk === 'yok' ? { unfit: String(x.not || '').slice(0, 300) } : { story: cleanPlan(x, req) }), { chat: asker(o), maxAttempts: 3 });
   if (r.unfit !== undefined) throw Object.assign(new Error('konu uygun değil'), { userMessage: `Bu konu için video hazırlanamıyor. ${r.unfit}`.trim() }); return r.story;
 }
 
@@ -104,7 +104,7 @@ async function writeLines(story, o = {}) {
 - İki dil aynı şeyi söylesin ama her biri kendi dilinde doğal olsun, sözcük sözcük çevirme. Kısaltma, emoji ve uzun tire kullanma.
 YALNIZCA JSON: {"cumleler":[{"sahne":1,"tr":"","en":""}]}`;
   const ids = story.sahneler.map((_, i) => i);
-  try { return (await requestJson([{ role: 'system', content: system }, { role: 'user', content: `Başlık: ${story.baslik.tr}\n${ids.map((i) => sceneText(story, i)).join('\n')}` }], (x) => ({ out: need(x, 'cumleler', ids).map(([i, s]) => pair(s, LINE_MAX, `${i + 1}. sahne anlatım`)) }), { chat: asker(o), maxAttempts: 3 })).out; } catch (e) { throw Object.assign(e, { userMessage: e.userMessage || 'Anlatım cümleleri yazılamadı (Claude yanıt vermedi ya da kullanım sınırı doldu). Biraz sonra tekrar deneyin.' }); }
+  try { return (await requestPlan(withWatch([{ role: 'system', content: system }, { role: 'user', content: `Başlık: ${story.baslik.tr}\n${ids.map((i) => sceneText(story, i)).join('\n')}` }]), (x) => ({ out: need(x, 'cumleler', ids).map(([i, s]) => pair(s, LINE_MAX, `${i + 1}. sahne anlatım`)) }), (r) => Object.values(r.out[0]), { chat: asker(o), maxAttempts: 3 })).out; } catch (e) { throw Object.assign(e, { userMessage: e.userMessage || 'Anlatım cümleleri yazılamadı (Claude yanıt vermedi ya da kullanım sınırı doldu). Biraz sonra tekrar deneyin.' }); }
 }
 // Sahneye sığmayan cümle: aynı anlam, en fazla max harf
 async function shortenLine(story, i, dil, max, o = {}) {

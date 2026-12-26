@@ -3,7 +3,7 @@
 const ICONS = require('../remotion/brand/iconNames');
 const { LOOKS } = require('../remotion/brand/looks');
 const { TURLER, usable } = require('./brandChoice');
-const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script');
+const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script'), { requestPlan, withWatch } = require('./hook');
 
 const SECONDS = [30, 45, 60, 90];
 const LIMIT = { 30: [5, 7], 45: [7, 9], 60: [9, 12], 90: [12, 17] };
@@ -133,7 +133,7 @@ ${site.metin.slice(0, 24000).replace(/<\/?site>/gi, '')}
 }
 const asker = (chat, onChild) => chat || ((m) => (claudeCodeAvailable() ? claudeCodeChat(m, { onChild }) : writerChat(m)));
 async function planBrand(site, req, { chat, onChild } = {}) {
-  const r = await requestJson(planMessages(site, req), (o) => (o.uygunluk === 'yok' ? { unfit: String(o.not || '').slice(0, 300) } : { story: cleanPlan(o, site, req) }), { chat: asker(chat, onChild), maxAttempts: 3 });
+  const r = await requestPlan(withWatch(planMessages(site, req), { marka: true }), (o) => (o.uygunluk === 'yok' ? { unfit: String(o.not || '').slice(0, 300) } : { story: cleanPlan(o, site, req) }), (x) => x.story?.cekimler[0].metin, { ad: site.ad, chat: asker(chat, onChild), maxAttempts: 3 });
   if (r.unfit !== undefined) throw Object.assign(new Error('site uygun değil'), { userMessage: `Bu site için video hazırlanamıyor. ${r.unfit}`.trim() });
   return r.story;
 }

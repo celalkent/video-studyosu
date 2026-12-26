@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Copy, Download, Languages, Lightbulb, Pencil, Play, Square, Trash2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Download, Languages, Lightbulb, Pencil, Play, Square, Trash2, Wand2, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { fmtDate } from '../lib/options';
 import { toast, useAppStore } from '../store/useAppStore';
@@ -9,6 +9,7 @@ import { Field, Input, Segmented, Switch } from '../components/ui/Form';
 import { ProgressBar } from '../components/ui/Feedback';
 import { ConfirmDialog } from '../components/ui/Modal';
 import { PageHeader, SectionHeader } from '../components/layout/PageHeader';
+import { StudioPackage } from '../features/video/StudioPackage';
 import { cn } from '../lib/cn';
 import { lookOf } from '../lib/looks';
 import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
@@ -17,7 +18,7 @@ import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
 // Her tarz kendi sekmesinde açılır (lib/looks.js); sayfa aynıdır, yalnız o tarzın konuları ve videoları görünür.
 const kindOf = (v) => (v.gorunum === 'murekkep' ? t(`ink.creatures.${v.yaratik || 'yok'}`) : t(`ink.look.${v.gorunum}`));
 const SOURCES = ['edge', 'elevenlabs'];
-const RUNNING = ['site', 'sahne', 'klip', 'indir', 'uc', 'plan', 'translate', 'voice', 'render', 'resim', 'secim', 'hareket', 'kontrol', 'ses'];
+const RUNNING = ['site', 'sahne', 'klip', 'indir', 'uc', 'plan', 'translate', 'voice', 'render', 'resim', 'secim', 'hareket', 'kontrol', 'ses', 'paket'];
 export const LANG_LABEL = { tr: 'Türkçe', en: 'English' };
 const videoUrl = (v, extra = '') => `/api/ink/${v.id}/video?v=${encodeURIComponent(v.updated_at)}${extra}`;
 
@@ -237,7 +238,6 @@ function Detail({ id, style }) {
   if (!v) return <div className="space-y-5"><Skeleton className="h-16 rounded-2xl" /><Skeleton className="h-96 rounded-2xl" /></div>;
   const source = v.voices.find((x) => x.id === draft.ses)?.kaynak || 'edge';
   const edit = (i, metin) => setDraft((d) => ({ ...d, metinler: d.metinler.map((m, k) => (k === i ? metin : m)) }));
-  const copy = async () => { try { await navigator.clipboard.writeText(v.aciklama); toast(t('ink.copied')); } catch (e) { toast(e.message, { kind: 'error' }); } };
   return (
     <div>
       <PageHeader title={v.baslik || v.konu} description={v.konu} action={back} />
@@ -252,12 +252,7 @@ function Detail({ id, style }) {
           </div>
           {v.diger.map((x) => <Button key={x.id} variant="secondary" className="w-full" icon={Languages} onClick={() => navigate(`/${style.page}/${x.id}`)}>{t('ink.openLang', { lang: LANG_LABEL[x.dil] })}</Button>)}
           {!v.diger.length && <Button variant="secondary" className="w-full" icon={Languages} disabled={!!job} onClick={() => start(`/api/ink/${v.id}/translate`, {})}>{t(v.dil === 'tr' ? 'ink.makeEn' : 'ink.makeTr')}</Button>}
-          {v.aciklama && (
-            <Card className="p-4">
-              <div className="flex items-center justify-between gap-2"><h2 className="text-[14px] font-semibold">{t('ink.descriptionTitle')}</h2><Button size="sm" variant="ghost" icon={Copy} onClick={copy}>{t('ink.copy')}</Button></div>
-              <p className="mt-1 text-[13px] whitespace-pre-line text-muted">{v.aciklama}</p>
-            </Card>
-          )}
+          <StudioPackage base={`/api/ink/${v.id}`} lang={v.dil} text={v.aciklama} busy={!!job} />
         </div>
         <Card className="pb-5">
           <CardHeader icon={Pencil} title={t('ink.scenes')} description={t('ink.scenesDesc')} />

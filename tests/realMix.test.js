@@ -10,7 +10,7 @@ const clip = (id) => ({ id: String(id), ad: `klip ${id}`, sure: 12, kapak: 'http
 
 async function studio(o = {}) {
   const s = { drew: [], moved: [], downloads: [], drawn: [], chats: [], own: [1, 3], ready: true, onDraw: () => {}, onMove: () => {}, look: () => true, ...o }, sent = (m) => m[0].content, ids = (m) => [...m[1].content.matchAll(/^Sahne (\d+):/gm)].map((x) => Number(x[1]));
-  const app = createApp({ real: {
+  const app = createApp({ publishChat: async () => { throw new Error('paket kapalı'); }, real: {
     bekle: 1, three: { status: async () => ({ hazir: true }) },
     gen: { status: () => ({ hazir: s.ready, eksik: 0 }), drawImage: async ({ prompt, format, out }, { onChild }) => { s.drew.push([prompt, format]); await s.onDraw(s.drew.length, prompt, onChild); fs.writeFileSync(out, 'png'); }, animate: async ({ image, prompt, out }, { onChild }) => { assert.ok(fs.existsSync(image)); s.moved.push(prompt); await s.onMove(s.moved.length, onChild); fs.writeFileSync(out, 'klip'); return { sure: 5.92 }; }, still: (a, b) => { fs.writeFileSync(b, 'jpg'); return b; }, clipStills: () => [], board: async (f, b) => { fs.writeFileSync(b, 'pano'); return b; } },
     ...(s.noStock ? {} : { footage: { search: async () => [], sheets: async () => [], candidates: async ([q]) => (q === 'latte art' ? [clip(90)] : Array.from({ length: 14 }, (_, i) => clip(i + 1))), download: async (url, file) => { s.downloads.push(url); fs.writeFileSync(file, 'ham'); }, prepare: async (src, out, f, need) => { assert.ok(fs.existsSync(src)); fs.writeFileSync(out, 'kesik'); return { sure: need, lum: 0.4, sat: 0.3 }; } } }),

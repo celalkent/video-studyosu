@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Copy, Download, Eye, ImageOff, Languages, MonitorSmartphone, Pencil, Play, RefreshCw, ShieldCheck, Trash2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Download, Eye, ImageOff, Languages, MonitorSmartphone, Pencil, Play, RefreshCw, ShieldCheck, Trash2, Wand2, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { fmtDate } from '../lib/options';
 import { toast, useAppStore } from '../store/useAppStore';
@@ -9,6 +9,7 @@ import { Field, Input, Segmented, Switch } from '../components/ui/Form';
 import { ProgressBar } from '../components/ui/Feedback';
 import { ConfirmDialog, Modal } from '../components/ui/Modal';
 import { PageHeader, SectionHeader } from '../components/layout/PageHeader';
+import { StudioPackage } from '../features/video/StudioPackage';
 import { cn } from '../lib/cn';
 import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
 import { LANG_LABEL, SourcePicker, VoicePicker, ofSource, useJob } from './InkPage';
@@ -25,7 +26,7 @@ export function WitnessPage({ id }) {
 
 function Progress({ job, onCancel }) {
   useT();
-  const open = ['plan', 'secim', 'kontrol', 'ses'].includes(job.status), min = job.kalan == null ? null : Math.max(1, Math.ceil(job.kalan / 60));
+  const open = ['plan', 'secim', 'kontrol', 'ses', 'paket'].includes(job.status), min = job.kalan == null ? null : Math.max(1, Math.ceil(job.kalan / 60));
   return (
     <div className="space-y-4" aria-busy="true">
       <div aria-live="polite">
@@ -161,7 +162,6 @@ function Detail({ id }) {
   if (!v) return <div className="space-y-5"><Skeleton className="h-16 rounded-2xl" /><Skeleton className="h-96 rounded-2xl" /></div>;
   const run = (body) => start(`/api/witness/${v.id}/render`, body), edit = (i, field, text) => setDraft((d) => ({ ...d, sahneler: d.sahneler.map((s, k) => (k === i ? { ...s, [field]: { ...s[field], [lang]: text } } : s)) }));
   const wide = key.endsWith('yatay'), shown = key ? key.slice(3) : v.istenen.formatlar[0], newLang = LANGS.find((l) => !v.istenen.diller.includes(l)), newFormat = FORMATS.find((f) => !v.istenen.formatlar.includes(f)), dirty = JSON.stringify(draft) !== JSON.stringify(draftOf(v));
-  const text = v.aciklama[key ? key.slice(0, 2) : ui], copy = async () => { try { await navigator.clipboard.writeText(text); toast(t('ink.copied')); } catch (e) { toast(e.message, { kind: 'error' }); } };
   return (
     <div>
       <PageHeader title={v.baslik[ui]} description={v.konu} action={back} />
@@ -175,7 +175,7 @@ function Detail({ id }) {
           {v.yarim && !job && <Callout tone="info" icon={Play}><p>{t('witness.partialText')}</p><Button className="mt-3" size="sm" icon={Play} onClick={() => run({})}>{t('witness.resume')}</Button></Callout>}
           {newLang && <Button variant="secondary" className="w-full" icon={Languages} disabled={!!job} onClick={() => run({ dil: newLang })}>{t('witness.addLang', { lang: LANG_LABEL[newLang] })}</Button>}
           {newFormat && <Button variant="secondary" className="w-full" icon={MonitorSmartphone} disabled={!!job} onClick={() => run({ format: newFormat })}>{t(`brand.make.${newFormat}`)}</Button>}
-          {text && <Card className="p-4"><div className="flex items-center justify-between gap-2"><h2 className="text-[14px] font-semibold">{t('ink.descriptionTitle')}</h2><Button size="sm" variant="ghost" icon={Copy} onClick={copy}>{t('ink.copy')}</Button></div><p className="mt-1 text-[13px] whitespace-pre-line text-muted">{text}</p></Card>}
+          {key && <StudioPackage base={`/api/witness/${v.id}`} lang={key.slice(0, 2)} format={key.slice(3)} text={v.aciklama[key.slice(0, 2)]} busy={!!job} />}
         </div>
         <Card className="pb-5">
           <CardHeader icon={Pencil} title={t('brand.scenes')} description={t('witness.scenesDesc')} />

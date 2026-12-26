@@ -183,6 +183,13 @@ test('editör: uzun taslak hedefe kısaltılır (duygulu okuma süreyi aşmasın
   assert.strictEqual(r.scenes[0].narration, short.scenes[0].narration);
 });
 
+test('senarist: uzun ya da selamlı açılış yeniden yazdırılır; düzelmezse metin yine kullanılır', async () => {
+  const slow = { ...STORY, scenes: [{ ...STORY.scenes[0], narration: 'Merhaba, bugün kedilerin masadan neden eşya düşürdüğüne bakacağız.' }, ...STORY.scenes.slice(1)] };
+  const run = async (drafts) => { let n = 0; const sent = []; const r = await S.writeStory({ topic: 'Kedi', audience: 'Herkes', duration: 45, language: 'tr', sceneCount: 8 }, { log: quiet, chat: async (m) => { if (/TEK TEK/.test(m[0].content)) return '{"fixes": []}'; if (/editörüsün/.test(m[0].content)) return 'bozuk'; sent.push(m); return JSON.stringify(drafts[Math.min(n++, drafts.length - 1)]); } }); return { r, sent }; };
+  const a = await run([slow, STORY]); assert.strictEqual(a.r.scenes[0].narration, STORY.scenes[0].narration); assert.match(a.sent[0][0].content, /en çok 9 kelime/); assert.match(a.sent[1].at(-1).content, /selamlama/);
+  const b = await run([slow]); assert.strictEqual(b.r.scenes[0].narration, slow.scenes[0].narration);
+});
+
 test('mekân: senaristin görsel notundaki yer mekânı belirler; kurala uymazsa plan modelininki kalır', async () => {
   const places = ['Çiçek bahçesi', 'Kovanın içi', 'Lavanta tarlası', 'Kovanın içi', 'Çiçek bahçesi', 'Arı kovanı önü', 'Lavanta tarlası', 'Kovanın içi'];
   const story = { ...STORY, scenes: STORY.scenes.map((s, i) => (i % 2 ? { ...s, visual: `${places[i]}: arılar çalışıyor` } : { ...s, place: places[i], visual: 'arılar çalışıyor' })) };

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Copy, Download, Grid3x3, Languages, Lightbulb, Pencil, Trash2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Download, Grid3x3, Languages, Lightbulb, Pencil, Trash2, Wand2, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { fmtDate } from '../lib/options';
 import { toast, useAppStore } from '../store/useAppStore';
@@ -9,12 +9,13 @@ import { Field, Input, OptionGroup, Segmented, Switch } from '../components/ui/F
 import { ProgressBar } from '../components/ui/Feedback';
 import { ConfirmDialog } from '../components/ui/Modal';
 import { PageHeader, SectionHeader } from '../components/layout/PageHeader';
+import { StudioPackage } from '../features/video/StudioPackage';
 import { cn } from '../lib/cn';
 import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
 
 // Piksel Stüdyo: konu → sahne planı (Claude) → piksel çizim + üretilmiş müzik. Bir videonun yazıları düzeltilip yeniden çizilebilir.
 const WORLDS = ['anatomi', 'geometri', 'tarih', 'uzay'];
-const RUNNING = ['plan', 'translate', 'render'];
+const RUNNING = ['plan', 'translate', 'render', 'paket'];
 const LANG_LABEL = { tr: 'Türkçe', en: 'English' };
 const videoUrl = (v, extra = '') => `/api/pixel/${v.id}/video?v=${encodeURIComponent(v.updated_at)}${extra}`;
 
@@ -180,7 +181,6 @@ function Detail({ id }) {
   if (loadError) return <div><PageHeader title={t('nav.pixel')} action={back} /><Callout tone="danger" icon={AlertTriangle}>{loadError}</Callout></div>;
   if (!v) return <div className="space-y-5"><Skeleton className="h-16 rounded-2xl" /><Skeleton className="h-96 rounded-2xl" /></div>;
   const edit = (i, patch) => setDraft((d) => ({ ...d, sahneler: d.sahneler.map((s, k) => (k === i ? { ...s, ...patch } : s)) }));
-  const copy = async () => { try { await navigator.clipboard.writeText(v.aciklama); toast(t('pixel.copied')); } catch (e) { toast(e.message, { kind: 'error' }); } };
   return (
     <div>
       <PageHeader title={v.baslik || v.konu} description={v.konu} action={back} />
@@ -195,12 +195,7 @@ function Detail({ id }) {
           </div>
           {v.diger.map((x) => <Button key={x.id} variant="secondary" className="w-full" icon={Languages} onClick={() => navigate(`/pixel/${x.id}`)}>{t('pixel.openLang', { lang: LANG_LABEL[x.dil] })}</Button>)}
           {!v.diger.length && <Button variant="secondary" className="w-full" icon={Languages} disabled={!!job} onClick={() => start(`/api/pixel/${v.id}/translate`, {})}>{t(v.dil === 'tr' ? 'pixel.makeEn' : 'pixel.makeTr')}</Button>}
-          {v.aciklama && (
-            <Card className="p-4">
-              <div className="flex items-center justify-between gap-2"><h2 className="text-[14px] font-semibold">{t('pixel.descriptionTitle')}</h2><Button size="sm" variant="ghost" icon={Copy} onClick={copy}>{t('pixel.copy')}</Button></div>
-              <p className="mt-1 text-[13px] whitespace-pre-line text-muted">{v.aciklama}</p>
-            </Card>
-          )}
+          <StudioPackage base={`/api/pixel/${v.id}`} lang={v.dil} text={v.aciklama} busy={!!job} />
         </div>
         <Card className="pb-5">
           <CardHeader icon={Pencil} title={t('pixel.scenes')} description={t('pixel.scenesDesc')} />

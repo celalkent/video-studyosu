@@ -1418,7 +1418,10 @@
     "fieldCaption": "Açıklama metni",
     "downloadText": "Metin olarak indir",
     "downloadCover": "Kapak görseli",
-    "note": "Yapay zekâ önerisidir; yayınlamadan önce okuyun. Dikey videolarda YouTube başlığına #Shorts eklenir."
+    "note": "Yapay zekâ önerisidir; yayınlamadan önce okuyun. Dikey videolarda YouTube başlığına #Shorts eklenir.",
+    "fieldTitleOther": "{n}. başlık seçeneği",
+    "fieldCover": "Kapak yazısı",
+    "fieldComment": "Sabitlenecek ilk yorum"
   },
   "usage": {
     "title": "Kullanım ve depolama",
@@ -1582,7 +1585,8 @@
     "stage": {
       "plan": "Sahneler yazılıyor",
       "render": "Kareler çiziliyor",
-      "translate": "Yazılar çevriliyor"
+      "translate": "Yazılar çevriliyor",
+      "paket": "Yayın metinleri yazılıyor"
     },
     "planHint": "Claude konuyu sahnelere bölüyor. Genellikle bir dakika kadar sürer.",
     "renderHint": "Kareler çiziliyor, müzik ve efektler ekleniyor.",
@@ -1607,14 +1611,14 @@
     "line1": "{n}. sahne, etiketin ilk satırı",
     "line2": "{n}. sahne, etiketin ikinci satırı",
     "rerender": "Yazıları uygula ve yeniden çiz",
-    "descriptionTitle": "Yayın açıklaması",
     "copy": "Kopyala",
     "copied": "Açıklama kopyalandı",
     "both": "Türkçe + English",
     "translateHint": "Sahneler aynı kalır; yalnızca yazılar diğer dile uyarlanıyor.",
     "openLang": "{lang} sürümünü aç",
     "makeEn": "İngilizcesini üret",
-    "makeTr": "Türkçesini üret"
+    "makeTr": "Türkçesini üret",
+    "paketHint": "Video hazır; başlık, açıklama ve etiketler yazılıyor. Genellikle bir dakika sürer."
   },
   "ink": {
     "topic": "Konu",
@@ -1773,7 +1777,8 @@
       "plan": "Senaryo yazılıyor",
       "translate": "Diğer dile uyarlanıyor",
       "voice": "Seslendiriliyor",
-      "render": "Kareler çiziliyor"
+      "render": "Kareler çiziliyor",
+      "paket": "Yayın metinleri yazılıyor"
     },
     "planHint": "Claude senaryoyu yazıyor, konunun nesnelerini tasarlıyor ve çekimlere bölüyor. Genellikle birkaç dakika sürer.",
     "translateHint": "Sahneler aynı kalır; anlatım diğer dile uyarlanıyor.",
@@ -1795,7 +1800,6 @@
     "scenesDesc": "Cümleleri, sesi ya da müziği değiştirip videoyu yeniden çizdirebilirsiniz. Yalnız değişen cümleler yeniden seslendirilir.",
     "line": "{n}. cümle",
     "rerender": "Uygula ve yeniden çiz",
-    "descriptionTitle": "Yayın açıklaması",
     "copy": "Kopyala",
     "copied": "Açıklama kopyalandı",
     "openLang": "{lang} sürümünü aç",
@@ -1966,7 +1970,8 @@
     },
     "narration": "Sesli anlatım",
     "narrationOn": "Metinler seçtiğiniz sesle okunur.",
-    "narrationOff": "Seslendirme yok: müzik ve video sesleri çalar, metin ekranda yazıyla gösterilir."
+    "narrationOff": "Seslendirme yok: müzik ve video sesleri çalar, metin ekranda yazıyla gösterilir.",
+    "paketHint": "Video hazır; başlık, açıklama ve etiketler yazılıyor. Genellikle bir dakika sürer."
   },
   "brand": {
     "description": "Bir site adresi yazın; siteyi gezelim, gerçek ekran görüntüleri, logosu ve renkleriyle profesyonel bir tanıtım videosu hazırlayalım.",
@@ -2033,14 +2038,16 @@
       "plan": "Senaryo yazılıyor",
       "translate": "Diğer dile uyarlanıyor",
       "voice": "Seslendiriliyor",
-      "render": "Video çiziliyor"
+      "render": "Video çiziliyor",
+      "paket": "Yayın metinleri yazılıyor"
     },
     "stageHint": {
       "site": "Sayfalar açılıyor, ekran görüntüleri, logo ve renkler alınıyor.",
       "plan": "Claude siteyi okuyor ve sahneleri kuruyor. Genellikle birkaç dakika sürer.",
       "translate": "Sahneler aynı kalır; anlatım ve ekran yazıları uyarlanıyor.",
       "voice": "Yalnız yeni ya da değişen cümleler seslendirilir.",
-      "render": "Sahneler kare kare çiziliyor."
+      "render": "Sahneler kare kare çiziliyor.",
+      "paket": "Video hazır; başlık, açıklama ve etiketler yazılıyor. Genellikle bir dakika sürer."
     },
     "progress": "Marka videosu ilerlemesi",
     "ready": "Marka videonuz hazır",
@@ -2147,7 +2154,8 @@
       "resim": "Resimler üretiliyor",
       "secim": "Resimler seçiliyor",
       "hareket": "Sahneler hareketleniyor",
-      "kontrol": "Sahneler denetleniyor"
+      "kontrol": "Sahneler denetleniyor",
+      "paket": "Yayın metinleri yazılıyor"
     },
     "stageHint": {
       "plan": "Claude sahneleri kuruyor. Genellikle birkaç dakika sürer.",
@@ -2161,7 +2169,8 @@
       "resim": "Her sahne için iki aday resim bu bilgisayarın ekran kartında üretiliyor.",
       "secim": "Claude adaylara bakıp döneme uyanı seçiyor; uygun yoksa yeniden ürettiriyor.",
       "hareket": "Resimler 6 saniyelik çekimlere dönüşüyor. En uzun adım budur.",
-      "kontrol": "Claude çekimlere bakıyor; bozuk olan yeniden üretiliyor."
+      "kontrol": "Claude çekimlere bakıyor; bozuk olan yeniden üretiliyor.",
+      "paket": "Video hazır; başlık, açıklama ve etiketler yazılıyor. Genellikle bir dakika sürer."
     },
     "left": "yaklaşık {n} dk kaldı",
     "progress": "Gerçekçi video ilerlemesi",
@@ -2252,7 +2261,8 @@
       "hareket": "Sahneler hareketlendiriliyor",
       "kontrol": "Hareketler denetleniyor",
       "render": "Video birleştiriliyor",
-      "ses": "Anlatım hazırlanıyor"
+      "ses": "Anlatım hazırlanıyor",
+      "paket": "Yayın metinleri yazılıyor"
     },
     "stageHint": {
       "plan": "Claude yerleri, yılları ve görüntü tariflerini yazıyor. Birkaç dakika sürer.",
@@ -2261,7 +2271,8 @@
       "hareket": "Sahne başına yaklaşık iki dakika sürer. Bu sırada oyun ya da 3B programı açmayın.",
       "kontrol": "Claude karelere bakıyor; bozulan sahne yeniden üretilir.",
       "render": "Yer adları, yıllar ve ses ekleniyor.",
-      "ses": "Cümleler yazılıyor, okunuyor ve 6 saniyelik sahnelere sığdırılıyor."
+      "ses": "Cümleler yazılıyor, okunuyor ve 6 saniyelik sahnelere sığdırılıyor.",
+      "paket": "Video hazır; başlık, açıklama ve etiketler yazılıyor. Genellikle bir dakika sürer."
     },
     "sceneOf": "{n}/{total}. sahne",
     "left": "bu adım için yaklaşık {n} dk kaldı",

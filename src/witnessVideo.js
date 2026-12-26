@@ -2,6 +2,7 @@
 //   data/witness/<kullanıcı>/<tt-…>.json, <tt-…>.<dil>-<biçim>.mp4 ve .jpg, <tt-…>/ (resimler ve klipler; bütün diller ortak kullanır)
 // Biten her sahne kaydedilir: durdurulan ya da hata veren iş "Devam et" ile kaldığı yerden sürer.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const { studioPublish } = require('./studioPublish');
 const GEN = require('./witnessGen'), { SECONDS, LANGS, PLACE_MAX, SUB_MAX, planWitness, pickImages, checkClips, reviseScene, withTexts, framed, LINE_MAX, writeLines, shortenLine } = require('./witnessPlan'), { makeSoundApart } = require('./witnessSound'), { speakLines, spoken } = require('./witnessVoice'), { VOICES, panelVoices } = require('./inkVoices'), { serve } = require('./brandVideo'), { makeScenes, stepper } = require('./sceneMaker'), LOCK = require('./gpuLock');
 
 const ID_RE = /^tt-[a-f0-9]{16}$/, FORMATS = ['dikey', 'yatay'], MAX_TOPIC = 300, MAX_NOTE = 400;
@@ -35,6 +36,7 @@ function registerWitnessRoutes(app, deps = {}) {
   const stage = (job, status, progress = 0, more = {}) => { if (!job.stopped) Object.assign(job, { status, progress, kalan: null, sahne: null }, more); };
   const browser = (job) => ({ onBrowser: (b) => child(job)({ kill: () => b.close().catch(() => {}) }) });
 
+  const yayin = studioPublish(app, '/api/witness', { load, fileOf, chat: deps.publishChat || deps.chat, langs: (v) => LANGS.filter((d) => v.videolar.some((k) => k.startsWith(d))), source: (v, dil) => ({ topic: v.konu, title: v.story.baslik[dil], narration: v.story.sahneler.map((s) => [s.yer[dil], s.alt[dil], v.story.anlatim && s.metin?.[dil]].filter(Boolean).join(', ')).join('. '), format: v.videolar.find((k) => k.startsWith(dil))?.slice(3), ek: AI_NOTE[dil] }) });
   // Bir biçimin eksik sahnelerini tamamlar. v.sahneler[biçim][i] = { resim, klip, sure, uyari }
   async function scenesOf(job, v, f) {
     const S = v.story.sahneler, st = (v.sahneler[f] ||= S.map(() => ({})));
@@ -78,7 +80,7 @@ function registerWitnessRoutes(app, deps = {}) {
     if (konu.length < 3 || konu.length > MAX_TOPIC) return err(res, 400, `Konu 3-${MAX_TOPIC} karakter olmalı.`); if (not.length > MAX_NOTE) return err(res, 400, `Not en fazla ${MAX_NOTE} karakter olabilir.`); if (!SECONDS.includes(sure)) return err(res, 400, 'Süre 30, 42 ya da 60 saniye olmalı.');
     if (!formatlar.every((f) => FORMATS.includes(f)) || !diller.every((d) => LANGS.includes(d))) return err(res, 400, 'Seçilen video biçimi ya da dili bulunamadı.'); if (badVoice(b.sesler)) return err(res, 400, BAD_VOICE); if (!G.status().hazir) return err(res, 400, NOT_READY); if (running) return err(res, 409, KEEP_LINE); if (LOCK.busy()) return err(res, 409, LOCK.line());
     res.status(202).json({ job: start(req, konu, 'plan', async (job) => {
-      const story = await planWitness({ konu, not, sure }, ai(job)); check(job); Object.assign(story, { anlatim: b.anlatim === true, muzik: b.muzik === true, sesler: voicesOf(b.sesler) }); const v = { id: `tt-${crypto.randomBytes(8).toString('hex')}`, konu, not, istenen: { diller, formatlar }, videolar: [], sahneler: {}, created_at: new Date().toISOString(), story }; save(job.user, v); job.videoId = v.id; await prepare(job, story, diller); save(job.user, v); await produce(job, v);
+      const story = await planWitness({ konu, not, sure }, ai(job)); check(job); Object.assign(story, { anlatim: b.anlatim === true, muzik: b.muzik === true, sesler: voicesOf(b.sesler) }); const v = { id: `tt-${crypto.randomBytes(8).toString('hex')}`, konu, not, istenen: { diller, formatlar }, videolar: [], sahneler: {}, created_at: new Date().toISOString(), story }; save(job.user, v); job.videoId = v.id; await prepare(job, story, diller); save(job.user, v); await produce(job, v); await yayin.pack(job, v);
     }) });
   });
   app.get('/api/witness/job', (req, res) => res.json({ job: jobView(jobs.get(req.session.user)) }));
@@ -98,7 +100,7 @@ function registerWitnessRoutes(app, deps = {}) {
       await prepare(job, story, open); Object.assign(v, next, { story }); if (yenile.length) stage(job, 'plan'); // cümle ya da ses hakkı sorunu çıkarsa hazır videolar olduğu gibi kalır
       for (const y of yenile) { const istek = String(y.istek || '').trim(); if (istek) { Object.assign(v.story.sahneler[y.sahne], await reviseScene(v.story, y.sahne, istek, ai(job))); check(job); } }
       for (const y of yenile) for (const f of Object.keys(v.sahneler)) { const s = v.sahneler[f][y.sahne]; for (const k of ['resim', 'klip']) if (s[k]) rm(path.join(sceneDir(user, v.id), s[k])); v.sahneler[f][y.sahne] = {}; }
-      save(user, v); await produce(job, v);
+      save(user, v); await produce(job, v); await yayin.pack(job, v);
     }, v.id) });
   });
   app.get('/api/witness/:id', (req, res) => {
@@ -113,7 +115,7 @@ function registerWitnessRoutes(app, deps = {}) {
   app.get('/api/witness/:id/video', file('mp4', 'video/mp4')); app.get('/api/witness/:id/poster', file('jpg', 'image/jpeg'));
   app.delete('/api/witness/:id', (req, res) => {
     const v = own(req, res), user = req.session.user; if (!v) return; if (running && running.user === user) return err(res, 409, 'Şu anda bir video hazırlanıyor; önce işi durdurun ya da bitmesini bekleyin.');
-    rm(fileOf(user, v.id)); for (const d of LANGS) for (const f of FORMATS) for (const e of ['mp4', 'jpg']) rm(fileOf(user, v.id, `${d}-${f}.${e}`)); rm(sceneDir(user, v.id)); res.json({ ok: true });
+    rm(fileOf(user, v.id)); yayin.drop(user, v.id); for (const d of LANGS) for (const f of FORMATS) for (const e of ['mp4', 'jpg']) rm(fileOf(user, v.id, `${d}-${f}.${e}`)); rm(sceneDir(user, v.id)); res.json({ ok: true });
   });
 }
 module.exports = { registerWitnessRoutes, drawWitness, load, list };

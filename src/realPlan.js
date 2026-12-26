@@ -1,5 +1,5 @@
 // Gerçekçi Video senaryosu: konu → Claude'un yazdığı sahneler (anlatım, ekran yazısı, stok video araması) → denetim.
-const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script'), { MOVES, PLACE_INFO, PLANS, SPOTS, cleanScene } = require('./realThree'), { SKETCHFAB } = require('./modelArchive');
+const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script'), { requestPlan, withWatch } = require('./hook'), { MOVES, PLACE_INFO, PLANS, SPOTS, cleanScene } = require('./realThree'), { SKETCHFAB } = require('./modelArchive');
 
 const SECONDS = [30, 45, 60, 90];
 const LIMIT = { 30: [6, 9], 45: [9, 13], 60: [12, 17], 90: [18, 25] };
@@ -95,7 +95,7 @@ ${RECIPE}
 `;
 const asker = (chat, onChild) => chat || ((m) => (claudeCodeAvailable() ? claudeCodeChat(m, { onChild }) : writerChat(m)));
 async function planReal(req, { chat, onChild } = {}) {
-  const r = await requestJson(planMessages(req), (o) => (o.uygunluk === 'yok' ? { unfit: String(o.not || '').slice(0, 300) } : { story: cleanPlan(o, req) }), { chat: asker(chat, onChild), maxAttempts: 3 });
+  const r = await requestPlan(withWatch(planMessages(req)), (o) => (o.uygunluk === 'yok' ? { unfit: String(o.not || '').slice(0, 300) } : { story: cleanPlan(o, req) }), (x) => x.story?.cekimler[0].metin, { chat: asker(chat, onChild), maxAttempts: 3 });
   if (r.unfit !== undefined) throw Object.assign(new Error('konu uygun değil'), { userMessage: `Bu konu için video hazırlanamıyor. ${r.unfit}`.trim() }); return r.story;
 }
 

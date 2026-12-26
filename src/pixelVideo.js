@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { spawn } = require('child_process');
 const S = require('../remotion/pixel/story');
 const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script');
+const { studioPublish } = require('./studioPublish'), { withWatch } = require('./hook');
 
 const ID_RE = /^px-[a-f0-9]{16}$/;
 const MAX_TOPIC = 300;
@@ -73,7 +74,7 @@ Toplam ${sure} saniye, ${n} sahne. YALNIZCA şu JSON'u döndür:
 }
 async function planStory(req, { chat, onChild } = {}) {
   const ask = chat || ((m) => (claudeCodeAvailable() ? claudeCodeChat(m, { onChild }) : writerChat(m)));
-  const r = await requestJson(planMessages(req), (o) => {
+  const r = await requestJson(withWatch(planMessages(req), { sessiz: true }), (o) => {
     if (o.uygunluk === 'yok') return { unfit: String(o.not || '').slice(0, 300) };
     return { story: S.cleanStory(o, req), note: o.uygunluk === 'kismi' ? String(o.not || '').slice(0, 300) : '' };
   }, { chat: ask });
@@ -123,13 +124,15 @@ function registerPixelRoutes(app, deps = {}) {
   const jobView = (j) => (j ? { id: j.id, kind: j.kind, status: j.status, progress: j.progress, konu: j.konu, adim: j.adim, adimlar: j.adimlar, error: j.error || null, videoId: j.videoId || null, startedAt: j.startedAt } : null);
   const summary = (v) => ({ id: v.id, konu: v.konu, baslik: v.story.baslik, dunya: v.story.dunya, sure: v.story.sure, dil: v.story.dil, created_at: v.created_at, updated_at: v.updated_at || v.created_at });
 
+  const yayin = studioPublish(app, '/api/pixel', { load, fileOf, chat: deps.publishChat || deps.chat, source: (v) => ({ topic: v.konu, title: v.story.baslik, narration: v.story.sahneler.map((s) => [s.baslik, ...(s.etiket || [])].filter(Boolean).join(', ')).join('. '), format: 'dikey' }) });
+
   // İki dilli üretimde adımlar sırayla işlenir; ikinci dil yarıda kalsa da biten video kayıtlı kalır
   async function run(job, steps) {
-    for (const [i, s] of steps.entries()) { Object.assign(job, { videoTarget: s.id, adim: i + 1, status: s.status, progress: 0 }); if (!(await runStep(job, s.work))) break; }
+    for (const [i, s] of steps.entries()) { Object.assign(job, { videoTarget: s.id, adim: i + 1, status: s.status, progress: 0 }); if (!(await runStep(job, s))) break; }
     if (!job.stopped && job.status !== 'error') Object.assign(job, { status: 'done', progress: 100 });
     if (running === job) running = null;
   }
-  async function runStep(job, work) {
+  async function runStep(job, { work, status }) {
     const id = job.videoTarget, dir = path.dirname(fileOf(job.user, id)), tmp = path.join(dir, `${id}.yeni.mp4`), png = path.join(dir, `${id}.yeni.png`);
     const onChild = (c) => { job.child = c; if (job.stopped) c.kill(); };
     const check = () => { if (job.stopped) throw new Error('durduruldu'); };
@@ -144,6 +147,7 @@ function registerPixelRoutes(app, deps = {}) {
       if (fs.existsSync(png)) fs.renameSync(png, fileOf(job.user, id, 'png'));
       save(job.user, v);
       job.videoId = job.videoId || id;
+      if (['plan', 'translate'].includes(status)) await yayin.pack(job, v); // yalnız yeni video; yeniden çizimde paket kalır
       return true;
     } catch (e) {
       if (!job.stopped) {
@@ -224,6 +228,7 @@ function registerPixelRoutes(app, deps = {}) {
     if (!v) return err(res, 404, 'Video bulunamadı.');
     if (running && running.videoTarget === v.id) return err(res, 409, 'Bu video şu anda çiziliyor; önce işi durdurun.');
     for (const e of ['json', 'mp4', 'png']) rm(fileOf(req.session.user, v.id, e));
+    yayin.drop(req.session.user, v.id);
     res.json({ ok: true });
   });
 }

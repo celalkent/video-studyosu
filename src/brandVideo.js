@@ -5,7 +5,7 @@ const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
 const { spawn, execFileSync } = require('child_process');
-const { KEY_HEADER, collect, parseUrl, showHost } = require('./brandSite');
+const { KEY_HEADER, collect, parseUrl, showHost } = require('./brandSite'), { studioPublish } = require('./studioPublish');
 const { SECONDS, planBrand, translateBrand, cleanPlan } = require('./brandPlan');
 const { VOICES, panelVoices, voiceOf, sameSource } = require('./inkVoices');
 const { checkVoice } = require('./inkVideo');
@@ -91,6 +91,8 @@ function registerBrandRoutes(app, deps = {}) {
   const siblings = (user, v) => list(user).filter((x) => x.id !== v.id && x.grup === v.grup);
   const options = (b, old = {}) => ({ muzik: b.muzik === undefined ? old.muzik !== false : b.muzik !== false, altyazi: b.altyazi === undefined ? old.altyazi !== false : b.altyazi !== false, anlatim: b.anlatim === undefined ? old.anlatim !== false : b.anlatim !== false });
 
+  const address = (v) => { try { const u = new URL(v.url); return `${u.protocol}//${showHost(u.hostname)}${u.pathname.replace(/\/$/, '')}`; } catch { return `https://${showHost(v.host)}`; } };
+  const yayin = studioPublish(app, '/api/brand', { load, fileOf, chat: deps.publishChat || deps.chat, source: (v) => ({ topic: v.konu || v.ozellik || `${v.marka} tanıtımı`, title: v.story.baslik, narration: v.story.cekimler.map((c) => c.metin).join(' '), format: v.formatlar[0], ek: address(v), marka: { ad: v.marka } }) });
   // Bir dilin videolarını çizer; biten her biçim hemen kaydedilir, iş yarıda kalsa da kaybolmaz
   async function produce(job, v, formats, first) {
     await voiceCheck(v.story); if (job.stopped) return;
@@ -109,7 +111,8 @@ function registerBrandRoutes(app, deps = {}) {
   const ai = (job) => ({ chat: deps.chat, onChild: (c) => { job.child = c; if (job.stopped) c.kill(); } });
   async function translated(job, v, dil, formats, first) {
     Object.assign(job, { status: 'translate', progress: 0, adim: first }); const site = loadSite(job.user, v.grup), sesler = { ...v.story.sesler, [dil]: sameSource(v.story, dil) }, story = await translateBrand(v.story, site, dil, { ...ai(job), not: [v.not, v.konu, v.ozellik].filter(Boolean).join(' ') }); if (job.stopped) return;
-    await produce(job, { ...v, id: newId(), formatlar: [], created_at: new Date().toISOString(), updated_at: undefined, story: { ...story, sesler, ses: sesler[dil], muzik: v.story.muzik, altyazi: v.story.altyazi, anlatim: v.story.anlatim } }, formats, first);
+    const next = { ...v, id: newId(), formatlar: [], created_at: new Date().toISOString(), updated_at: undefined, story: { ...story, sesler, ses: sesler[dil], muzik: v.story.muzik, altyazi: v.story.altyazi, anlatim: v.story.anlatim } };
+    await produce(job, next, formats, first); await yayin.pack(job, next);
   }
 
   app.get('/api/brand', (req, res) => res.json({ videos: list(req.session.user).map(summary), voices, seconds: SECONDS, turler: Object.keys(TURLER), tarzlar: TARZLAR, sites: publicSites(loadSites(req.session.user)), konuSekmesi: !!access(req.session.user)?.ekler.includes('marka-konu') }));
@@ -143,7 +146,7 @@ function registerBrandRoutes(app, deps = {}) {
         const past = pastStories(user, url.href), tarz = look === 'otomatik' ? pickLook(hostOf(url.href), past) : look, ilk = pickOpening(tur, site, past);
         const story = await planBrand(site, { sure, dil, not, konu, ozellik, tur, tarz, ilk, eskiler: past.slice(0, 8).map(openingOf) }, ai(job)); if (job.stopped) return; story.cekimler = withLayouts(story.cekimler, hostOf(url.href), past);
         const v = { id, grup, url: site.url, host: site.host, marka: site.ad, renk: site.renk.ana, atlanan: site.atlanan || [], not, konu, ozellik, formatlar: [], created_at: new Date().toISOString(), story: { ...story, sesler, ses: sesler[dil], ...options(b) } };
-        await produce(job, v, formats, 1); if (both && !job.stopped) await translated(job, v, 'en', formats, formats.length + 1);
+        await produce(job, v, formats, 1); await yayin.pack(job, v); if (both && !job.stopped) await translated(job, v, 'en', formats, formats.length + 1);
       } finally { if (!list(user).some((x) => x.grup === grup)) rm(siteDir(user, grup)); }
     }) });
   });
@@ -178,7 +181,7 @@ function registerBrandRoutes(app, deps = {}) {
   app.get('/api/brand/:id/video', file('mp4', 'video/mp4')); app.get('/api/brand/:id/poster', file('jpg', 'image/jpeg'));
   app.delete('/api/brand/:id', (req, res) => {
     const v = own(req, res), user = req.session.user; if (!v) return; if (running && running.user === user) return err(res, 409, 'Şu anda bir video çiziliyor; önce işi durdurun ya da bitmesini bekleyin.');
-    rm(fileOf(user, v.id)); for (const f of FORMATS) for (const e of ['mp4', 'jpg']) rm(fileOf(user, v.id, `${f}.${e}`)); if (!siblings(user, v).length) rm(siteDir(user, v.grup)); res.json({ ok: true });
+    rm(fileOf(user, v.id)); yayin.drop(user, v.id); for (const f of FORMATS) for (const e of ['mp4', 'jpg']) rm(fileOf(user, v.id, `${f}.${e}`)); if (!siblings(user, v).length) rm(siteDir(user, v.grup)); res.json({ ok: true });
   });
 }
 module.exports = { serve, makeSound, registerBrandRoutes, renderBrand, load, list };

@@ -145,14 +145,14 @@ function createApp(deps = {}) {
   styles.registerStyleRoutes(app, { visionChat: deps.visionChat, fetch: deps.linkFetch });
   // Videodan Üret (/api/references/*): izleyiciyi tutan nedenlerin analizi + aynı tarzda yeni video şablonu
   refs.registerReferenceRoutes(app, { interpret: deps.interpretReference, transcribe: deps.transcribe });
-  pixel.registerPixelRoutes(app, { chat: deps.pixelChat, render: deps.pixelRender });
-  ink.registerInkRoutes(app, { chat: deps.inkChat, render: deps.inkRender });
+  pixel.registerPixelRoutes(app, { publishChat: deps.publishChat, chat: deps.pixelChat, render: deps.pixelRender });
+  ink.registerInkRoutes(app, { publishChat: deps.publishChat, chat: deps.inkChat, render: deps.inkRender });
   // Marka Stüdyosu (/api/brand/*): bir siteyi gezip tanıtım videosunu üretir
-  require('./src/brandVideo').registerBrandRoutes(app, { chat: deps.brandChat, collect: deps.brandCollect, render: deps.brandRender });
+  require('./src/brandVideo').registerBrandRoutes(app, { publishChat: deps.publishChat, chat: deps.brandChat, collect: deps.brandCollect, render: deps.brandRender });
   // Tarih Tanığı (/api/witness/*): ekran kartında üretilen resim ve hareketle konuşmasız tarih sahneleri
-  require('./src/witnessVideo').registerWitnessRoutes(app, deps.witness);
+  require('./src/witnessVideo').registerWitnessRoutes(app, { publishChat: deps.publishChat, ...deps.witness });
   // Gerçekçi Video (/api/real/*): gerçek çekimler ve 3B sahnelerle her konuda video
-  require('./src/realVideo').registerRealRoutes(app, { ...deps.real, isAdmin: require('./src/settingsRoutes').isAdmin, envFile: deps.envFile });
+  require('./src/realVideo').registerRealRoutes(app, { publishChat: deps.publishChat, ...deps.real, isAdmin: require('./src/settingsRoutes').isAdmin, envFile: deps.envFile });
   // Ayarlar > Yapay zekâ modeli (.env'e yazar, hemen geçerli olur)
   registerSettingsRoutes(app, { fetchImpl: deps.settingsFetch, envFile: deps.envFile });
   // Mankenler (/api/characters/*): karakter kütüphanesi (yükleme, kayıt, liste, silme)

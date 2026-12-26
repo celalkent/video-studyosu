@@ -11,6 +11,7 @@ const SENTENCE = require('./sentenceCheck');
 const { keepsKeyConcepts, keyConcepts } = require('./keyConcepts');
 const { cleanSceneManken } = require('./characters');
 const TPL = require('./templates');
+const { requestPlan, withWatch } = require('./hook');
 
 // Kitleye göre dil (panelden gelir, sistem talimatına eklenir)
 const AUDIENCES = {
@@ -1076,12 +1077,12 @@ async function writeStory({ topic, brief, audience, duration, language, sceneCou
   let short = null;
   let r;
   try {
-    r = await requestJson(msgs, (o) => {
+    r = await requestPlan(withWatch(msgs), (o) => {
       try { return validateStory(o, { duration, language, sceneCount, speakers }); } catch (e) {
         if (/çok kısa/.test(e.message)) { try { short = validateStory(o, { duration, language, sceneCount, speakers, minRatio: 0.4 }); } catch { /* başka sorun */ } }
         throw e;
       }
-    }, { ...opts, maxAttempts: 2 });
+    }, (x) => x.story.scenes[0].narration, { ...opts, maxAttempts: 2 });
   } catch (e) {
     if (!short) throw e;
     opts.log?.warn?.(`[senaryo] senarist metni hedeften kısa kaldı (${short.story.scenes.reduce((a, s) => a + wordCount(s.narration), 0)} kelime), yine de kullanılıyor`);
@@ -1238,6 +1239,7 @@ function editorMessages(story, { topic, language = 'tr', audience, targetWords: 
     '- BİLGİ: her sayıyı, ölçüyü, adı ve iddiayı kontrol et; yanlışsa doğrusunu yaz, emin değilsen o ayrıntıyı genel ama doğru bir ifadeyle değiştir.',
     '- DİL: yazım, ek ve kesme işareti hatalarını, anlamsız ya da çeviri kokan ifadeleri düzelt; doğal ve akıcı yap. Yabancı ya da yarı çevrilmiş kelimeleri (ör. "instinkt", "simülasyon" yerine uygunsa "içgüdü", "prova") Türkçe karşılığıyla değiştir; her kelimeyi tek tek kontrol et.',
     '- MANTIK: sahneler birbirine bağlansın; çelişki ve kopukluk kalmasın.',
+    '- AÇILIŞ: ilk cümle izleyiciyi yakalar; en çok 9 kelime kalsın, selamlama ekleme.',
     grow && resize === 'shrink'
       ? `- UZUNLUK: taslak uzun; anlatım videonun süresine sığmıyor. Sahne sayısını, sırasını ve konuşanları koruyarak gereksiz kelimeleri at, cümleleri sıkılaştır: toplam en fazla ${grow} kelime olsun (sahne başına ortalama ${Math.round(grow / story.scenes.length)}). En önemli bilgileri ve hikâyeyi koru.`
       : grow

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Box, Copy, Download, Film, KeyRound, Languages, MonitorSmartphone, Pencil, Play, Search, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Box, Download, Film, KeyRound, Languages, MonitorSmartphone, Pencil, Play, Search, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, Wand2, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { fmtDate } from '../lib/options';
 import { toast, useAppStore } from '../store/useAppStore';
@@ -9,6 +9,7 @@ import { Field, Input, Segmented, Slider, Switch } from '../components/ui/Form';
 import { ProgressBar } from '../components/ui/Feedback';
 import { ConfirmDialog, Modal } from '../components/ui/Modal';
 import { PageHeader, SectionHeader } from '../components/layout/PageHeader';
+import { StudioPackage } from '../features/video/StudioPackage';
 import { cn } from '../lib/cn';
 import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
 import { StockKeyForm } from '../features/settings/StockSettings';
@@ -26,7 +27,7 @@ export function RealPage({ id }) {
 
 function Progress({ job, onCancel }) {
   useT();
-  const open = ['plan', 'translate'].includes(job.status), min = job.kalan == null ? null : Math.max(1, Math.ceil(job.kalan / 60));
+  const open = ['plan', 'translate', 'paket'].includes(job.status), min = job.kalan == null ? null : Math.max(1, Math.ceil(job.kalan / 60));
   return (
     <div className="space-y-4" aria-busy="true">
       <div aria-live="polite">
@@ -247,7 +248,6 @@ function Detail({ id }) {
   const clipOf = (i, f) => (`${i}-${f}` in draft.klip ? draft.klip[`${i}-${f}`] : v.cekimler[i].klip[f] || null);
   const pickClip = (c) => { setDraft((d) => { const yenile = { ...d.yenile }; delete yenile[picking]; return { ...d, yenile, klip: { ...d.klip, [`${picking}-${format}`]: c } }; }); setPicking(null); };
   const makeOwn = (istek) => { setDraft((d) => ({ ...d, yenile: { ...d.yenile, [picking]: istek }, klip: Object.fromEntries(Object.entries(d.klip).filter(([k]) => !k.startsWith(`${picking}-`))) })); setPicking(null); };
-  const copy = async () => { try { await navigator.clipboard.writeText(v.aciklama); toast(t('ink.copied')); } catch (e) { toast(e.message, { kind: 'error' }); } };
   const submit = (e) => {
     e.preventDefault(); const { klip, yenile, ...rest } = draft;
     start(`/api/real/${v.id}/render`, { ...rest, yenile: Object.entries(yenile).map(([sahne, istek]) => ({ sahne: Number(sahne), istek })), secim: Object.entries(klip).map(([k, c]) => { const [sahne, f] = k.split('-'); return { sahne: Number(sahne), format: f, klip: c ? c.id : null }; }) });
@@ -268,12 +268,7 @@ function Detail({ id }) {
           {missing && <Button variant="secondary" className="w-full" icon={MonitorSmartphone} disabled={!!job} onClick={() => start(`/api/real/${v.id}/format`, { format: missing })}>{t(`brand.make.${missing}`)}</Button>}
           {v.diger.map((x) => <Button key={x.id} variant="secondary" className="w-full" icon={Languages} onClick={() => navigate(`/real/${x.id}`)}>{t('ink.openLang', { lang: LANG_LABEL[x.dil] })}</Button>)}
           {!v.diger.length && <Button variant="secondary" className="w-full" icon={Languages} disabled={!!job} onClick={() => start(`/api/real/${v.id}/translate`, {})}>{t(v.dil === 'tr' ? 'ink.makeEn' : 'ink.makeTr')}</Button>}
-          {v.aciklama && (
-            <Card className="p-4">
-              <div className="flex items-center justify-between gap-2"><h2 className="text-[14px] font-semibold">{t('ink.descriptionTitle')}</h2><Button size="sm" variant="ghost" icon={Copy} onClick={copy}>{t('ink.copy')}</Button></div>
-              <p className="mt-1 text-[13px] whitespace-pre-line text-muted">{v.aciklama}</p>
-            </Card>
-          )}
+          <StudioPackage base={`/api/real/${v.id}`} lang={v.dil} format={format} text={v.aciklama} busy={!!job} />
         </div>
         <Card className="pb-5">
           <CardHeader icon={Pencil} title={t('brand.scenes')} description={t('real.scenesDesc')} />

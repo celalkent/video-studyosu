@@ -391,6 +391,12 @@ Menüdeki **Mürekkep Stüdyo** ekranında istediğiniz konuyu yazın ("Kara del
 Mürekkep Stüdyo'nun bütün tarzlarında, Marka Stüdyosu'nda ve Gerçekçi Video'da **Sesli anlatım** anahtarı vardır; hazır videoda da değiştirilip yeniden çizilir. Yeni Video sihirbazında aynı seçenek **Seslendirme** adımındadır (Videodan Üret ve toplu üretim de onu kullanır). Piksel Stüdyo zaten seslendirmesizdir.
 Kapalıyken seslendirme servisi hiç çağrılmaz; sahne süreleri okuma hızına göre hesaplanır, metin ekranda yazıyla gösterilir, müzik ve efektler yükseltilir. Gerçekçi Video'da **Çekimlerin kendi sesi** de açılabilir.
 
+### Yayın paketi ve izletme kuralları (bütün video türleri)
+Marka, Mürekkep, Piksel, Gerçekçi ve Tarih Tanığı videoları biterken yayın paketi de hazırlanır: üç başlık seçeneği, aranan ifadelerle açıklama, etiketler, hashtag'ler, kapak yazısı ve sabitlenecek ilk yorum; YouTube, TikTok ve Instagram için kopyalanmaya hazır. Metinler videonun dilindedir. Paket yazılamazsa video yine kaydedilir; video sayfasından yeniden istenir. Normal videolarda paket eskisi gibi düğmeyle hazırlanır.
+
+- Marka videosunda site adresi, Gerçekçi Video'da klip sahipleri ve lisanslar, üretilmiş görüntülerde yapay zekâ notu açıklamaya kodla eklenir (`src/studioPublish.js`). Kayıt: videonun yanında `<kimlik>.yayin.json`.
+- İzletme kuralı (`src/hook.js`): ilk cümle en çok 9 kelimedir; selamla ya da marka adıyla başlamaz. Uymayan senaryo Claude'a yeniden yazdırılır; hiçbir denemede düzelmezse senaryo olduğu gibi kullanılır. İzlenme sayısı garanti edilemez.
+
 ### Marka Stüdyosu (bir siteyi tanıtan profesyonel videolar)
 Menüdeki **Marka Stüdyosu** ekranında bir site adresi yazın. Site gezilir; gerçek ekran görüntüleri, logosu ve renkleriyle 30/45/60/90 saniyelik tanıtım videosu hazırlanır. Yalnız size ait ya da tanıtma izniniz olan siteler için kullanın.
 

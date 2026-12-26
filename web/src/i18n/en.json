@@ -1418,7 +1418,10 @@
     "fieldCaption": "Caption",
     "downloadText": "Download as text",
     "downloadCover": "Cover image",
-    "note": "These are AI suggestions; read them before publishing. Vertical videos get #Shorts in the YouTube title."
+    "note": "These are AI suggestions; read them before publishing. Vertical videos get #Shorts in the YouTube title.",
+    "fieldTitleOther": "Title option {n}",
+    "fieldCover": "Cover text",
+    "fieldComment": "First comment to pin"
   },
   "usage": {
     "title": "Usage and storage",
@@ -1582,7 +1585,8 @@
     "stage": {
       "plan": "Writing the scenes",
       "render": "Drawing the frames",
-      "translate": "Translating the text"
+      "translate": "Translating the text",
+      "paket": "Writing publishing texts"
     },
     "planHint": "Claude is splitting the topic into scenes. This usually takes about a minute.",
     "renderHint": "Drawing frames and adding music and effects.",
@@ -1607,14 +1611,14 @@
     "line1": "Scene {n}, first label line",
     "line2": "Scene {n}, second label line",
     "rerender": "Apply text and redraw",
-    "descriptionTitle": "Publishing description",
     "copy": "Copy",
     "copied": "Description copied",
     "both": "Türkçe + English",
     "translateHint": "The scenes stay the same; only the text is adapted to the other language.",
     "openLang": "Open the {lang} version",
     "makeEn": "Make the English version",
-    "makeTr": "Make the Turkish version"
+    "makeTr": "Make the Turkish version",
+    "paketHint": "The video is ready; writing the title, description and tags. Usually takes a minute."
   },
   "ink": {
     "topic": "Topic",
@@ -1773,7 +1777,8 @@
       "plan": "Writing the script",
       "translate": "Adapting to the other language",
       "voice": "Recording the narration",
-      "render": "Drawing the frames"
+      "render": "Drawing the frames",
+      "paket": "Writing publishing texts"
     },
     "planHint": "Claude is writing the script, designing the objects and splitting it into shots. This usually takes a few minutes.",
     "translateHint": "The scenes stay the same; the narration is adapted to the other language.",
@@ -1795,7 +1800,6 @@
     "scenesDesc": "Change the lines, the voice or the music and redraw the video. Only changed lines are recorded again.",
     "line": "Line {n}",
     "rerender": "Apply and redraw",
-    "descriptionTitle": "Publishing description",
     "copy": "Copy",
     "copied": "Description copied",
     "openLang": "Open the {lang} version",
@@ -1966,7 +1970,8 @@
     },
     "narration": "Voice narration",
     "narrationOn": "The text is read aloud in the voice you choose.",
-    "narrationOff": "No voice: music and video sounds play, and the text is shown on screen."
+    "narrationOff": "No voice: music and video sounds play, and the text is shown on screen.",
+    "paketHint": "The video is ready; writing the title, description and tags. Usually takes a minute."
   },
   "brand": {
     "description": "Enter a website address. We visit the site and build a professional promo video with its real screens, logo and colours.",
@@ -2033,14 +2038,16 @@
       "plan": "Writing the script",
       "translate": "Adapting to the other language",
       "voice": "Recording the narration",
-      "render": "Drawing the video"
+      "render": "Drawing the video",
+      "paket": "Writing publishing texts"
     },
     "stageHint": {
       "site": "Opening pages and collecting screenshots, logo and colours.",
       "plan": "Claude reads the site and builds the scenes. This usually takes a few minutes.",
       "translate": "The scenes stay the same; narration and on-screen text are adapted.",
       "voice": "Only new or changed lines are recorded.",
-      "render": "The scenes are drawn frame by frame."
+      "render": "The scenes are drawn frame by frame.",
+      "paket": "The video is ready; writing the title, description and tags. Usually takes a minute."
     },
     "progress": "Brand video progress",
     "ready": "Your brand video is ready",
@@ -2147,7 +2154,8 @@
       "resim": "Making the pictures",
       "secim": "Choosing the pictures",
       "hareket": "Bringing scenes to life",
-      "kontrol": "Checking the scenes"
+      "kontrol": "Checking the scenes",
+      "paket": "Writing publishing texts"
     },
     "stageHint": {
       "plan": "Claude is building the scenes. This usually takes a few minutes.",
@@ -2161,7 +2169,8 @@
       "resim": "Two candidate pictures per scene are made on this computer's graphics card.",
       "secim": "Claude picks the one that fits the period, or asks for a new one.",
       "hareket": "Pictures become 6-second shots. This is the longest step.",
-      "kontrol": "Claude looks at the shots; broken ones are made again."
+      "kontrol": "Claude looks at the shots; broken ones are made again.",
+      "paket": "The video is ready; writing the title, description and tags. Usually takes a minute."
     },
     "left": "about {n} min left",
     "progress": "Realistic video progress",
@@ -2252,7 +2261,8 @@
       "hareket": "Bringing the scenes to life",
       "kontrol": "Checking the motion",
       "render": "Putting the video together",
-      "ses": "Preparing the narration"
+      "ses": "Preparing the narration",
+      "paket": "Writing publishing texts"
     },
     "stageHint": {
       "plan": "Claude is writing the places, years and picture descriptions. This takes a few minutes.",
@@ -2261,7 +2271,8 @@
       "hareket": "Each scene takes about two minutes. Avoid opening games or 3D programs meanwhile.",
       "kontrol": "Claude looks at the frames; a distorted scene is made again.",
       "render": "Adding place names, years and sound.",
-      "ses": "The lines are being written, read aloud and fitted to the 6-second scenes."
+      "ses": "The lines are being written, read aloud and fitted to the 6-second scenes.",
+      "paket": "The video is ready; writing the title, description and tags. Usually takes a minute."
     },
     "sceneOf": "scene {n}/{total}",
     "left": "about {n} min left in this step",
