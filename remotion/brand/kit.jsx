@@ -65,9 +65,9 @@ export const Glare = (p) => { const { tarz } = useBrand(); return tarz === 'ener
 // Sahne kabuğu: giriş ve çıkış
 export function Stage({ D, inn, out, children }) {
   const f = useCurrentFrame(), { W, tarz } = useBrand();
-  if (tarz === 'sade') { const i = lerp(f, 2, 20, 0, 1), o = lerp(f, D - 4, D + 6, 0, 1, INOUT); return <AbsoluteFill style={{ opacity: i * (1 - o), transform: `translateY(${(1 - i) * 46 - o * 30}px)` }}>{children}</AbsoluteFill>; }
+  if (tarz === 'sade') { const i = lerp(f, 2, 20, 0, 1), o = lerp(f, D - 4, D + 6, 0, 1, INOUT); return <AbsoluteFill style={{ opacity: i * (1 - o), transform: `translateY(${(1 - i) * 46 - o * 30}px) scale(${1 + 0.03 * (f / D)})` }}>{children}</AbsoluteFill>; }
   if (tarz === 'sinematik') return <AbsoluteFill style={{ opacity: lerp(f, 0, 12, 0, 1), transform: `scale(${1 + 0.045 * (f / D)})` }}>{children}</AbsoluteFill>;
-  if (tarz === 'afis') return <AbsoluteFill>{children}</AbsoluteFill>;
+  if (tarz === 'afis') return <AbsoluteFill style={{ transform: `scale(${1 + 0.05 * (f / D)})` }}>{children}</AbsoluteFill>; // yazılar yerleştikten sonra sahne donuk kalmasın
   const i = lerp(f, 0, 14, 0, 1), o = lerp(f, D - 3, D + TAIL, 0, 1, INOUT);
   if (inn === 'savur' || out === 'savur') { const a = inn === 'savur' ? 1 - i : 0, b = out === 'savur' ? lerp(f, D - 5, D + TAIL, 0, 1, Easing.in(Easing.cubic)) : 0, e = out === 'savur' ? b : o; return <AbsoluteFill style={{ opacity: Math.min(i * 1.6, 1) * (1 - e), transform: `translateX(${a * W * 0.5 - b * W * 0.6}px) skewX(${(a - b) * -7}deg) scale(${1 - 0.05 * (a + b)})`, filter: a + b > 0.03 ? `blur(${(a + b) * 14}px)` : undefined }}>{children}</AbsoluteFill>; }
   return <AbsoluteFill style={{ opacity: Math.min(i * 1.6, 1) * (1 - o), transform: `translateY(${-o * 60}px) scale(${1 - 0.03 * o})`, filter: o > 0.02 ? `blur(${o * 10}px)` : undefined }}>{children}</AbsoluteFill>;

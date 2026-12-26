@@ -5,7 +5,7 @@ import { PackageCard } from './PublishPackage';
 
 // Stüdyo videosunun yayın paketi. base: /api/brand/<kimlik> gibi; busy: iş sürerken (biter bitmez yeniden okunur).
 // text: videonun kısa açıklaması; paket yokken (eski video) o gösterilir
-export function StudioPackage({ base, lang, format, text, busy: jobRunning = false, wide = false }) {
+export function StudioPackage({ base, lang, format, text, busy: jobRunning = false }) {
   const url = `${base}/publish?dil=${lang}&f=${format === 'yatay' ? 'yatay' : 'dikey'}`;
   const [pkg, setPkg] = useState(null), [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -17,5 +17,5 @@ export function StudioPackage({ base, lang, format, text, busy: jobRunning = fal
     setBusy(true);
     try { setPkg((await api(url, { method: 'POST' })).publish); } catch (e) { toast(e.message, { kind: 'error' }); } finally { setBusy(false); }
   };
-  return <PackageCard pkg={pkg} busy={busy} onMake={make} textUrl={`${url}&format=txt`} fallback={text} wide={wide} />;
+  return <PackageCard pkg={pkg} busy={busy} onMake={make} textUrl={`${url}&format=txt`} fallback={text} />;
 }

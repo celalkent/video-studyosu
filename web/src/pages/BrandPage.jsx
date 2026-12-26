@@ -162,7 +162,7 @@ function LookPicker({ value, onChange, auto = false, compact = false }) {
   return (
     <div role="radiogroup" aria-label={t('brand.look.label')} className={cn('grid grid-cols-2 gap-2.5', compact ? 'sm:grid-cols-4' : 'sm:grid-cols-3 lg:grid-cols-5')}>
       {options.map((k) => (
-        <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)} className={cn('overflow-hidden rounded-xl border text-left transition-colors', value === k ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500' : 'border-line hover:border-line-strong')}>
+        <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)} className={cn('flex flex-col overflow-hidden rounded-xl border text-left transition-colors', value === k ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500' : 'border-line hover:border-line-strong')}>
           {k === 'otomatik' ? <span className="grid aspect-video w-full place-items-center bg-surface-2 text-brand-600"><Shuffle className="size-6" aria-hidden /></span> : <img src={`/brand/${k}-${lang === 'en' ? 'en' : 'tr'}.jpg`} alt="" loading="lazy" className="aspect-video w-full object-cover" />}
           <span className="block px-2.5 pt-2 pb-2.5"><span className="block text-[13px] font-semibold">{t(`brand.look.${k}`)}</span>{!compact && <span className="mt-0.5 block text-[12px] leading-snug text-muted">{t(`brand.lookHint.${k}`)}</span>}</span>
         </button>

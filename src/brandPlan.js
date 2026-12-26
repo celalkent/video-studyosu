@@ -21,7 +21,7 @@ const SCENES = {
   sayi: { d: 'sayarak artan dev rakam. "sayi" sitede yazdığı gibi (ör. 12.000+, %98)', f: [['ust', 26], ['sayi', 10, 1], ['baslik', 46, 1]] },
   alinti: { d: 'sitede yayımlanmış gerçek bir müşteri yorumu; "asil" sitedeki cümle harfi harfine, "alinti" onun videonun dilindeki hâli, "kisi" sitede yazan ad', f: [['alinti', 170, 1], ['kisi', 60, 1]] },
   yakin: { d: 'ekrandaki tek bir kartın dev boy yakın çekimi; yazıları okunur. "sayfa", "bolum" ve "parca" (kart numarası) ver', f: [['ust', 26], ['baslik', 42, 1]] },
-  oncesonra: { d: 'ekran ikiye ayrılır: "once" bugünkü dert, "sonra" markayla nasıl olduğu; ikisi de kısa ve somut', f: [['ust', 26], ['baslik', 42], ['once', 60, 1], ['sonra', 60, 1]] },
+  oncesonra: { d: 'ekran ikiye ayrılır: "once" bugünkü dert, "sonra" markayla nasıl olduğu; ikisi de kısa ve somut. "metin" iki cümledir: ilki derdi, ikincisi sonrasını anlatır (ekran o anda değişir)', f: [['ust', 26], ['baslik', 42], ['once', 60, 1], ['sonra', 60, 1]] },
   bildirim: { d: 'telefonun kilit ekranına düşen bildirimler. "maddeler":[{"ikon","baslik","metin"}]; yalnız sitenin gerçekten yaptığı işleri göster, kişi adı uydurma', f: [['ust', 26], ['baslik', 42, 1]], n: [1, 3], icon: true },
   soru: { d: 'izleyicinin soracağı bir soru ve net cevabı; cevap sitede yazmalı', f: [['soru', 70, 1], ['cevap', 110, 1]] },
   karsilastirma: { d: 'alışılmış yol ile markanın yolu yan yana; rakip adı yok. "maddeler":[{"baslik": ölçüt,"eski","yeni"}]', f: [['ust', 26], ['baslik', 42, 1]], n: [2, 4], m: [['baslik', 26, 1], ['eski', 34, 1], ['yeni', 34, 1]] },
