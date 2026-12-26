@@ -1,10 +1,10 @@
 // Marka videosu sahnelerinin kare denetimi: her görünüm × sahne × yerleşim için bir kare çizer ve yan yana dizer.
-// Kullanım: node scripts/brand-preview.js <site klasörü> <çıktı klasörü> [--tarz=sade,afis] [--format=dikey] [--tip=kanca,ekran] [--an=0.7] [--duzen=0] [--dil=tr]
+// Kullanım: node scripts/brand-preview.js <site klasörü> <çıktı klasörü> [--tarz=sade,afis] [--format=dikey] [--tip=kanca,ekran] [--an=0.7] [--duzen=0] [--dil=tr] [--baslik="Başka *yazı*"]
 const fs = require('fs'), path = require('path');
 const { renderStill, selectComposition, openBrowser } = require('@remotion/renderer');
 const { getBundle } = require('../src/render'), { serve } = require('../src/brandVideo'), { LOOKS, DUZEN } = require('../remotion/brand/looks');
 
-const [siteDir, out] = process.argv.slice(2), opt = Object.fromEntries(process.argv.slice(4).map((a) => a.replace(/^--/, '').split('='))), list = (k, all) => (opt[k] ? opt[k].split(',') : all);
+const [siteDir, out] = process.argv.slice(2), opt = Object.fromEntries(process.argv.slice(4).map((a) => { const [k, ...v] = a.replace(/^--/, '').split('='); return [k, v.join('=')]; })), list = (k, all) => (opt[k] ? opt[k].split(',') : all);
 const card = (site) => { for (const p of site.sayfalar) for (const [bolum, b] of p.bolumler.entries()) if (b.parcalar?.length) return { sayfa: p.id, bolum, parca: 0 }; return null; };
 // Harf sınırlarına yakın uzun metinler: taşma varsa burada görünür
 const SAMPLE = (site) => ({
@@ -24,7 +24,7 @@ async function main() {
   const work = []; for (const tarz of list('tarz', Object.keys(LOOKS))) for (const format of list('format', ['dikey', 'yatay'])) for (const tip of list('tip', Object.keys(S))) for (let duzen = 0; duzen < DUZEN[tip]; duzen++) if (S[tip] && (!opt.duzen || Number(opt.duzen) === duzen)) work.push({ tarz, format, tip, duzen });
   const one = async (w, k) => {
     // sahne ikinci sırada durur: gerçek videodaki gibi zemini, geçişi ve altyazısıyla
-    const q = { tip: w.tip, duzen: w.duzen, metin: '', ...S[w.tip] }, words = 'Bu satır altyazının yerini gösterir'.split(' ').map((text, i) => ({ text, start: SEC + 0.3 + i * 0.5, end: SEC + 0.8 + i * 0.5 })), props = { site, tarz: w.tarz, dil: opt.dil || 'tr', cekimler: [{ tip: 'kanca', baslik: 'x', metin: '' }, q, { tip: 'kanca', baslik: 'x', metin: '' }], shots: [{ from: 0, to: SEC, words: [] }, { from: SEC, to: 2 * SEC, words }, { from: 2 * SEC, to: 3 * SEC, words: [] }], base: web.base, ses: null, format: w.format, frames: 3 * SEC * 30 };
+    const q = { tip: w.tip, duzen: w.duzen, metin: '', ...S[w.tip], ...(opt.baslik ? { baslik: opt.baslik } : {}) }, words = 'Bu satır altyazının yerini gösterir'.split(' ').map((text, i) => ({ text, start: SEC + 0.3 + i * 0.5, end: SEC + 0.8 + i * 0.5 })), props = { site, tarz: w.tarz, dil: opt.dil || 'tr', cekimler: [{ tip: 'kanca', baslik: 'x', metin: '' }, q, { tip: 'kanca', baslik: 'x', metin: '' }], shots: [{ from: 0, to: SEC, words: [] }, { from: SEC, to: 2 * SEC, words }, { from: 2 * SEC, to: 3 * SEC, words: [] }], base: web.base, ses: null, format: w.format, frames: 3 * SEC * 30 };
     const composition = await selectComposition({ serveUrl, id: 'BrandVideo', inputProps: props, chromiumOptions, puppeteerInstance: browser }), output = path.join(out, `${w.tarz}-${w.format}-${w.tip}-${w.duzen}.jpg`);
     await renderStill({ composition, serveUrl, inputProps: props, output, frame: Math.round((SEC + SEC * Number(opt.an || 0.72)) * 30), imageFormat: 'jpeg', jpegQuality: 88, scale: 0.4, chromiumOptions, puppeteerInstance: browser, onBrowserLog: (l) => { if (l.type === 'error') console.error(`${path.basename(output)}: ${l.text.slice(0, 200)}`); } }); if (k % 20 === 0) console.log(`${k}/${work.length}`);
   };

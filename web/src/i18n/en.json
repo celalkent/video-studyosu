@@ -1975,10 +1975,36 @@
     "note": "What to highlight (optional)",
     "notePlaceholder": "For example: speak to beginners, stress the free trial",
     "noteHint": "Target audience, campaign or a section to focus on.",
-    "mode": {
+    "kind": {
       "label": "Video type",
-      "genel": "General promo",
-      "konu": "Topic and feature"
+      "tanitim": "General promo",
+      "dert": "Problem and solution",
+      "nasil": "How it works",
+      "ozellik": "Single feature",
+      "sss": "Common questions"
+    },
+    "kindHint": {
+      "tanitim": "Introduces the whole site: what it does, why choose it, where to start.",
+      "dert": "Opens with a problem viewers know, then shows before and after.",
+      "nasil": "Walks through using the site step by step, led by screenshots.",
+      "ozellik": "Covers only the feature you describe.",
+      "sss": "Answers the questions customers ask most, using facts from the site."
+    },
+    "look": {
+      "label": "Look",
+      "otomatik": "Automatic",
+      "enerjik": "Energetic",
+      "sade": "Clean",
+      "sinematik": "Cinematic",
+      "afis": "Poster",
+      "change": "If you change the look and redraw, the scenes and narration stay the same."
+    },
+    "lookHint": {
+      "otomatik": "Changes with every video of the same site.",
+      "enerjik": "Vivid colors, fast transitions.",
+      "sade": "Light background, white space, elegant type.",
+      "sinematik": "Dark, glowing, slow camera.",
+      "afis": "Cut paper, big letters."
     },
     "topic": {
       "urlHint": "If the feature has its own page, enter that address; the screenshots come from there.",
@@ -2040,7 +2066,12 @@
       "sayi": "Number",
       "alinti": "Customer quote",
       "tur": "Site tour",
-      "kapanis": "Closing"
+      "kapanis": "Closing",
+      "yakin": "Close-up",
+      "oncesonra": "Before and after",
+      "bildirim": "Notification",
+      "soru": "Question and answer",
+      "karsilastirma": "Comparison"
     },
     "sites": "Saved sites",
     "sitesEmpty": "No saved sites yet. Sites you make videos for are added here automatically.",

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Copy, Download, KeyRound, Languages, Megaphone, MonitorSmartphone, Pencil, ShieldCheck, Star, Trash2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Copy, Download, KeyRound, Languages, Megaphone, MonitorSmartphone, Pencil, ShieldCheck, Shuffle, Star, Trash2, Wand2, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { fmtDate } from '../lib/options';
 import { toast, useAppStore } from '../store/useAppStore';
@@ -14,7 +14,7 @@ import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
 import { LANG_LABEL, Narration, SourcePicker, VoicePicker, ofSource, useJob } from './InkPage';
 
 // Marka Stüdyosu: site adresi → site gezilir → senaryo (Claude) → anlatım → gerçek ekran görüntüleriyle tanıtım videosu.
-const FORMATS = ['dikey', 'yatay'];
+const FORMATS = ['dikey', 'yatay'], KINDS = ['tanitim', 'dert', 'nasil', 'ozellik', 'sss'], LOOKS = ['enerjik', 'sade', 'sinematik', 'afis'];
 const fileUrl = (v, kind, f, extra = '') => `/api/brand/${v.id}/${kind}?f=${f}&v=${encodeURIComponent(v.updated_at)}${extra}`;
 
 export function BrandPage({ id }) {
@@ -72,7 +72,7 @@ function Overview() {
                       <span className="block px-4 pt-3 text-[14px] leading-snug font-semibold">{v.baslik}</span>
                     </button>
                     <div className="mt-auto flex items-center justify-between gap-2 px-4 pt-2 pb-3">
-                      <span className="text-[12px] text-muted">{v.host} · {v.dil.toUpperCase()} · {fmtSec(v.sure)}<span className="block">{v.formatlar.map((x) => t(`brand.format.${x}`)).join(' + ')} · {fmtDate(v.created_at)}</span></span>
+                      <span className="text-[12px] text-muted">{v.host} · {v.dil.toUpperCase()} · {fmtSec(v.sure)}<span className="block">{t(`brand.kind.${v.tur}`)} · {t(`brand.look.${v.tarz}`)}</span><span className="block">{v.formatlar.map((x) => t(`brand.format.${x}`)).join(' + ')} · {fmtDate(v.created_at)}</span></span>
                       <Button size="sm" variant="ghost" icon={Trash2} aria-label={t('ink.deleteAria', { name: v.baslik })} onClick={() => setDel(v)} />
                     </div>
                   </Card>
@@ -154,18 +154,38 @@ function SavedSites({ sites, url, onPick, onSites }) {
   );
 }
 
+// Görünüm: örnek karesiyle seçilir. auto: "her videoda değişsin" seçeneği de çıkar
+function LookPicker({ value, onChange, auto = false, compact = false }) {
+  useT();
+  const lang = useLang((s) => s.lang), options = auto ? ['otomatik', ...LOOKS] : LOOKS;
+  return (
+    <div role="radiogroup" aria-label={t('brand.look.label')} className={cn('grid grid-cols-2 gap-2.5', compact ? 'sm:grid-cols-4' : 'sm:grid-cols-3 lg:grid-cols-5')}>
+      {options.map((k) => (
+        <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)} className={cn('overflow-hidden rounded-xl border text-left transition-colors', value === k ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500' : 'border-line hover:border-line-strong')}>
+          {k === 'otomatik' ? <span className="grid aspect-video w-full place-items-center bg-surface-2 text-brand-600"><Shuffle className="size-6" aria-hidden /></span> : <img src={`/brand/${k}-${lang === 'en' ? 'en' : 'tr'}.jpg`} alt="" loading="lazy" className="aspect-video w-full object-cover" />}
+          <span className="block px-2.5 pt-2 pb-2.5"><span className="block text-[13px] font-semibold">{t(`brand.look.${k}`)}</span>{!compact && <span className="mt-0.5 block text-[12px] leading-snug text-muted">{t(`brand.lookHint.${k}`)}</span>}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 const MAX_TOPIC = 120, MAX_FEATURE = 600;
 function Creator({ topicTab, seconds, voices, sites, onSites, onStart }) {
   useT();
   const uiLang = useLang((s) => s.lang);
-  const [v, setV] = useState({ tur: 'genel', konu: '', ozellik: '', url: '', not: '', sure: 45, dil: 'ikisi', format: 'dikey', muzik: true, anlatim: true, altyazi: true, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'andrew' }, elevenlabs: { tr: 'fusun', en: 'christina' } } });
+  const [v, setV] = useState({ tur: 'tanitim', tarz: 'otomatik', konu: '', ozellik: '', url: '', not: '', sure: 45, dil: 'ikisi', format: 'dikey', muzik: true, anlatim: true, altyazi: true, kaynak: 'edge', sesler: { edge: { tr: 'ahmet', en: 'andrew' }, elevenlabs: { tr: 'fusun', en: 'christina' } } });
   const set = (patch) => setV((x) => ({ ...x, ...patch }));
-  const focused = topicTab && v.tur === 'konu'; // sekme yalnız bu özelliğin açık olduğu hesaplarda görünür
+  const focused = topicTab && v.tur === 'ozellik'; // bu tür yalnız bu özelliğin açık olduğu hesaplarda görünür
   const ok = /^\S+\.\S{2,}$/.test(v.url.trim()) && (!focused || !!v.ozellik.trim());
   const langs = v.dil === 'ikisi' ? (uiLang === 'en' ? ['en', 'tr'] : ['tr', 'en']) : [v.dil];
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ url: v.url.trim(), ...(focused ? { konu: v.konu.trim(), ozellik: v.ozellik.trim() } : { not: v.not.trim() }), sure: v.sure, dil: v.dil, format: v.format, muzik: v.muzik, anlatim: v.anlatim, altyazi: v.altyazi, sesler: v.sesler[v.kaynak] }); }}>
-      {topicTab && <Segmented label={t('brand.mode.label')} value={v.tur} onChange={(tur) => set({ tur })} options={['genel', 'konu'].map((k) => ({ value: k, label: t(`brand.mode.${k}`) }))} />}
+    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok) onStart({ url: v.url.trim(), tur: v.tur, tarz: v.tarz, ...(focused ? { konu: v.konu.trim(), ozellik: v.ozellik.trim() } : { not: v.not.trim() }), sure: v.sure, dil: v.dil, format: v.format, muzik: v.muzik, anlatim: v.anlatim, altyazi: v.altyazi, sesler: v.sesler[v.kaynak] }); }}>
+      <div className="space-y-2">
+        <p className="text-[13px] font-medium">{t('brand.kind.label')}</p>
+        <Segmented label={t('brand.kind.label')} className="max-w-full flex-wrap" value={v.tur} onChange={(tur) => set({ tur })} options={KINDS.filter((k) => topicTab || k !== 'ozellik').map((k) => ({ value: k, label: t(`brand.kind.${k}`) }))} />
+        <p className="text-[12px] text-muted">{t(`brand.kindHint.${v.tur}`)}</p>
+      </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <Field id="brand-url" label={t('brand.url')} hint={t(focused ? 'brand.topic.urlHint' : 'brand.urlHint')}><Input id="brand-url" inputMode="url" autoComplete="url" maxLength={500} value={v.url} placeholder="www.ornek.com" onChange={(e) => set({ url: e.target.value })} /></Field>
         {focused ? (
@@ -176,6 +196,7 @@ function Creator({ topicTab, seconds, voices, sites, onSites, onStart }) {
         ) : <Field id="brand-note" label={t('brand.note')} hint={t('brand.noteHint')}><Input id="brand-note" maxLength={400} value={v.not} placeholder={t('brand.notePlaceholder')} onChange={(e) => set({ not: e.target.value })} /></Field>}
       </div>
       {sites && <SavedSites sites={sites} url={v.url} onPick={(url) => set({ url })} onSites={onSites} />}
+      <div className="space-y-2"><p className="text-[13px] font-medium">{t('brand.look.label')}</p><LookPicker auto value={v.tarz} onChange={(tarz) => set({ tarz })} /></div>
       <div className="flex flex-wrap gap-x-8 gap-y-4">
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('ink.duration')}</p><Segmented label={t('ink.duration')} value={v.sure} onChange={(sure) => set({ sure })} options={seconds.map((s) => ({ value: s, label: fmtSec(s) }))} /></div>
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('brand.formatTitle')}</p><Segmented label={t('brand.formatTitle')} value={v.format} onChange={(format) => set({ format })} options={[...FORMATS, 'ikisi'].map((k) => ({ value: k, label: t(`brand.format.${k}`) }))} /></div>
@@ -209,7 +230,7 @@ function Detail({ id }) {
   const [draft, setDraft] = useState(null);
   const [format, setFormat] = useState('');
   const [loadError, setLoadError] = useState('');
-  const load = useCallback(() => api(`/api/brand/${id}`).then((x) => { setV(x); setFormat((f) => (x.formatlar.includes(f) ? f : x.formatlar[0])); setDraft({ muzik: x.muzik, anlatim: x.anlatim, altyazi: x.altyazi, ses: x.ses, cekimler: x.cekimler.map(({ metin, baslik }) => ({ metin, baslik })) }); }).catch((e) => setLoadError(e.message)), [id]);
+  const load = useCallback(() => api(`/api/brand/${id}`).then((x) => { setV(x); setFormat((f) => (x.formatlar.includes(f) ? f : x.formatlar[0])); setDraft({ tarz: x.tarz, muzik: x.muzik, anlatim: x.anlatim, altyazi: x.altyazi, ses: x.ses, cekimler: x.cekimler.map(({ metin, baslik }) => ({ metin, baslik })) }); }).catch((e) => setLoadError(e.message)), [id]);
   useEffect(() => { load(); }, [load]);
   const done = useCallback((made) => (made === id ? load() : navigate(`/brand/${made}`)), [id, load, navigate]);
   const { job, error, start, cancel } = useJob(done, 'brand');
@@ -223,7 +244,7 @@ function Detail({ id }) {
   const copy = async () => { try { await navigator.clipboard.writeText(v.aciklama); toast(t('ink.copied')); } catch (e) { toast(e.message, { kind: 'error' }); } };
   return (
     <div>
-      <PageHeader title={v.baslik} description={[v.host, v.konu || v.ozellik].filter(Boolean).join(' · ')} action={back} />
+      <PageHeader title={v.baslik} description={[v.host, t(`brand.kind.${v.tur}`), v.konu || v.ozellik].filter(Boolean).join(' · ')} action={back} />
       {error && <Callout tone="danger" icon={AlertTriangle} className="mb-4">{error}</Callout>}
       <Callout tone="warn" icon={AlertTriangle} className="mb-6">{t('brand.factCheck')}</Callout>
       {v.atlanan.length > 0 && <Callout tone="warn" icon={KeyRound} className="mb-6">{t('brand.key.skipped', { pages: v.atlanan.join(', ') })}</Callout>}
@@ -249,6 +270,7 @@ function Detail({ id }) {
           <CardHeader icon={Pencil} title={t('brand.scenes')} description={t('brand.scenesDesc')} />
           {job ? <div className="p-5"><Progress job={job} onCancel={cancel} /></div> : (
             <form className="mt-3 px-5" onSubmit={(e) => { e.preventDefault(); start(`/api/brand/${v.id}/render`, draft); }}>
+              <div className="mb-5 space-y-2"><p className="text-[13px] font-medium">{t('brand.look.label')}</p><LookPicker compact value={draft.tarz} onChange={(tarz) => setDraft((d) => ({ ...d, tarz }))} /><p className="text-[12px] text-muted">{t('brand.look.change')}</p></div>
               <div className="mb-4"><Narration value={draft.anlatim} onChange={(anlatim) => setDraft((d) => ({ ...d, anlatim }))}>
               <div className="mb-4"><SourcePicker value={source} onChange={(k) => setDraft((d) => ({ ...d, ses: ofSource(v.voices, k).some((x) => x.id === v.ses) ? v.ses : ofSource(v.voices, k)[0].id }))} /></div>
               <div className="mb-4 space-y-2"><p className="text-[13px] font-medium">{t('ink.voiceOf', { lang: LANG_LABEL[v.dil] })}</p><VoicePicker lang={v.dil} voices={ofSource(v.voices, source)} value={draft.ses} onChange={(ses) => setDraft((d) => ({ ...d, ses }))} /></div>

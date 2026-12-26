@@ -1975,10 +1975,36 @@
     "note": "Öne çıkarılsın (isteğe bağlı)",
     "notePlaceholder": "Örneğin: yeni başlayanlara seslen, ücretsiz denemeyi vurgula",
     "noteHint": "Hedef kitle, kampanya ya da özellikle anlatılacak bölüm.",
-    "mode": {
+    "kind": {
       "label": "Video türü",
-      "genel": "Genel tanıtım",
-      "konu": "Konu ve özellik"
+      "tanitim": "Genel tanıtım",
+      "dert": "Dert ve çözüm",
+      "nasil": "Nasıl kullanılır",
+      "ozellik": "Tek özellik",
+      "sss": "Sık sorulanlar"
+    },
+    "kindHint": {
+      "tanitim": "Siteyi baştan sona tanıtır: ne işe yarar, neden seçilir, nereden başlanır.",
+      "dert": "İzleyicinin yaşadığı bir dertle açılır, öncesini ve sonrasını gösterir.",
+      "nasil": "Adım adım kullanımı gösterir; ekran görüntüleri öndedir.",
+      "ozellik": "Yalnız sizin yazdığınız özelliği anlatır.",
+      "sss": "Müşterilerin en çok sorduğu soruları sitedeki bilgilerle yanıtlar."
+    },
+    "look": {
+      "label": "Görünüm",
+      "otomatik": "Otomatik",
+      "enerjik": "Enerjik",
+      "sade": "Sade",
+      "sinematik": "Sinematik",
+      "afis": "Afiş",
+      "change": "Görünümü değiştirip yeniden çizerseniz sahneler ve anlatım aynı kalır."
+    },
+    "lookHint": {
+      "otomatik": "Aynı sitenin her videosunda değişir.",
+      "enerjik": "Canlı renkler, hızlı geçişler.",
+      "sade": "Açık zemin, bol boşluk, şık yazı.",
+      "sinematik": "Karanlık, ışıklı, ağır kamera.",
+      "afis": "Kesme kâğıt, iri harfler."
     },
     "topic": {
       "urlHint": "Özelliğin kendi sayfası varsa onun adresini yazın; ekran görüntüleri oradan alınır.",
@@ -2040,7 +2066,12 @@
       "sayi": "Sayı",
       "alinti": "Müşteri yorumu",
       "tur": "Site turu",
-      "kapanis": "Kapanış"
+      "kapanis": "Kapanış",
+      "yakin": "Yakın plan",
+      "oncesonra": "Önce ve sonra",
+      "bildirim": "Bildirim",
+      "soru": "Soru ve cevap",
+      "karsilastirma": "Karşılaştırma"
     },
     "sites": "Kayıtlı siteler",
     "sitesEmpty": "Henüz kayıtlı site yok. Video ürettiğiniz siteler buraya kendiliğinden eklenir.",
