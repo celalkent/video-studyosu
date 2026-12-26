@@ -1,12 +1,10 @@
 // Tarih Tanığı: sesli anlatım ve müzik. Claude, seslendirme ve ekran kartı sahtedir; ses karışımı gerçektir.
-const { LOC } = require('./helpers/fixtures');
+const { LOC, witnessPlan: plan } = require('./helpers/fixtures');
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), os = require('os');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tanik-ses-'));
 Object.assign(process.env, { USERS_FILE: path.join(tmp, 'users.json'), OUT_DIR: path.join(tmp, 'out'), DATA_DIR: path.join(tmp, 'data'), SESSION_SECRET: 'test-secret', ENV_FILE: path.join(tmp, '.env') });
 const P = require('../src/witnessPlan'), V = require('../src/witnessVoice'), { castOf } = require('../src/inkVoices'), { SR } = require('../remotion/pixel/sound');
 
-const long = 'Prehistoric workers in capes of brown animal hide pull ropes to raise a huge carved limestone pillar at sunset, barefoot.';
-const plan = (n = 5) => ({ uygunluk: 'tam', baslik: { tr: 'Anadolu', en: 'Anatolia' }, aciklama: { tr: 'Kısa.', en: 'Short.' }, sahneler: Array.from({ length: n }, (_, i) => ({ yer: { tr: `Yer ${i + 1}`, en: `Place ${i + 1}` }, alt: { tr: 'MÖ 9500', en: '9500 BC' }, kadraj: 'genis', resim: `${long} no ${i}`, hareket: long, ortam: ['wind'], olay: '', olaySn: 3 })) });
 const story = () => P.cleanPlan(plan(), { sure: 30 }), lines = (f = () => ({})) => Array.from({ length: 5 }, (_, i) => ({ sahne: i + 1, tr: `Cümle ${i + 1}.`, en: `Line ${i + 1}.`, ...f(i) }));
 const told = () => { const s = story(); s.sahneler.forEach((x, i) => { x.metin = { tr: `Cümle ${i + 1}.`, en: `Line ${i + 1}.` }; }); return Object.assign(s, { anlatim: true, sesler: { tr: 'emel', en: 'ava' } }); };
 
@@ -82,7 +80,7 @@ test('uçlar: anahtarlar baştan kapalı; hazır videoda değişiklik görüntü
   try {
     cookie = (await call('POST', '/api/login', { username: 'ayse', password: 'sifre123' })).headers.get('set-cookie').split(';')[0]; const make = (o = {}) => call('POST', '/api/witness', { konu: 'Anadolu', sure: 30, dil: 'ikisi', ...o });
     // varsayılan: ikisi de kapalı, iki dil tek karışım
-    assert.strictEqual((await make()).status, 202); assert.strictEqual((await wait()).status, 'done'); const L = (await call('GET', '/api/witness')).data; assert.ok(L.voices.tr.length >= 4); const url = `/api/witness/${L.videos[0].id}`, get = async () => (await call('GET', url)).data, put = (b) => call('POST', `${url}/render`, b);
+    assert.strictEqual((await make()).status, 202); assert.strictEqual((await wait()).hazir, 'draftReady'); await call('POST', `/api/witness/${(await call('GET', '/api/witness')).data.videos[0].id}/onay`, {}); assert.strictEqual((await wait()).status, 'done'); const L = (await call('GET', '/api/witness')).data; assert.ok(L.voices.tr.length >= 4); const url = `/api/witness/${L.videos[0].id}`, get = async () => (await call('GET', url)).data, put = (b) => call('POST', `${url}/render`, b);
     let v = await get(); assert.deepStrictEqual([v.anlatim, v.muzik, wrote, sounds, v.sahneler[0].metin], [false, false, 0, [[null, false]], null]); assert.ok(v.voices.en.length >= 4 && v.sinir.metin === P.LINE_MAX);
     const n = made; drawn.length = sounds.length = 0;
     // müzik: iki dil de yenilenir, görüntü üretilmez

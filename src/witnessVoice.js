@@ -1,4 +1,4 @@
-// Tarih Tanığı'nın anlatımı: her sahnenin cümlesi okunur ve sahnenin süresine sığdırılır. Klip 6 saniyedir; konuşma onu uzatamaz, bu yüzden cümle sahneye uyar.
+// Tarih Tanığı'nın anlatımı: her sahnenin cümlesi okunur ve sahnenin süresine sığdırılır. Klip 6-7 saniyedir; konuşma onu uzatamaz, bu yüzden cümle sahneye uyar.
 const fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 const { castOf } = require('./inkVoices'), { SR } = require('../remotion/pixel/sound');
 
@@ -28,7 +28,7 @@ async function speakLines(story, dil, sureler, o = {}) {
       const text = await o.shorten(i, Math.floor((story.sahneler[i].metin[dil].length / ratio(a)) * 0.96)).catch((e) => { console.warn(`[tanık] ${i + 1}. sahnenin cümlesi kısaltılamadı: ${e.message}`); return null; }); check();
       if (text) { story.sahneler[i].metin = { ...story.sahneler[i].metin, [dil]: text }; a = await read(cast(i), dil); check(); }
     }
-    const k = ratio(a); if (k > FASTEST) throw Object.assign(new Error(`${i + 1}. sahnenin cümlesi sığmıyor (${k.toFixed(2)})`), { userMessage: `${i + 1}. sahnenin ${dil === 'tr' ? 'Türkçe' : 'İngilizce'} cümlesi 6 saniyeye sığmıyor. Cümleyi kısaltıp tekrar deneyin.` });
+    const k = ratio(a); if (k > FASTEST) throw Object.assign(new Error(`${i + 1}. sahnenin cümlesi sığmıyor (${k.toFixed(2)})`), { userMessage: `${i + 1}. sahnenin ${dil === 'tr' ? 'Türkçe' : 'İngilizce'} cümlesi sahnesine sığmıyor. Cümleyi kısaltıp tekrar deneyin.` });
     out.push(k > 1 ? fast(a, k * 1.005) : a);
   }
   return out;

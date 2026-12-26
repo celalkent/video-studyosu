@@ -1,0 +1,36 @@
+// Tarih Tanığı türleri: senaryo kuralları, sorular ve taslağın yeniden yazılması. Claude sahtedir.
+const test = require('node:test'), assert = require('node:assert');
+const P = require('../src/witnessPlan'), T = require('../src/witnessTypes'), { witnessPlan: plan, longText: long } = require('./helpers/fixtures');
+const clean = (p, tur = 'gizli', sure = 30) => P.cleanPlan(p, { sure, tur }), edit = (f, n = 5) => { const p = plan(n); f(p); return p; };
+
+test('türler: her türün kuralı isteme girer, ötekilerinki girmez', () => {
+  assert.deepStrictEqual(T.TYPE_IDS, ['gizli', 'halk', 'olay', 'gun', 'yer']);
+  for (const tur of T.TYPE_IDS) { const s = P.planMessages({ konu: 'Fetih', sure: 42, tur })[0].content; assert.ok(s.includes(T.TYPES[tur].kural), tur); for (const x of T.TYPE_IDS) if (x !== tur) assert.ok(!s.includes(T.TYPES[x].kural), `${tur}/${x}`); assert.match(s, /Tam 6 sahne/); }
+});
+test('türler: olayda tam bir doruk vardır ve yalnız o hızlanır', () => {
+  assert.throws(() => clean(plan(), 'olay'), /doruk/); assert.throws(() => clean(edit((p) => { p.sahneler[1].doruk = p.sahneler[2].doruk = true; }), 'olay'), /doruk/);
+  const s = clean(edit((p) => { p.sahneler[3].doruk = true; }), 'olay'); assert.deepStrictEqual(s.sahneler.map((_, i) => T.tempoOf(s, i)), [0.75, 0.75, 0.75, 0.9, 0.75]);
+  const g = clean(edit((p) => { p.sahneler[3].doruk = true; })); assert.strictEqual(T.tempoOf(g, 3), 0.75, 'gizli çekim hızlanmaz'); assert.strictEqual(T.tempoOf({ sahneler: [{}] }, 0), 0.75);
+});
+test('türler: sabit kişi ya da yer tarife girer; aynı yerde yıllar farklıdır', () => {
+  assert.throws(() => clean(edit((p) => { p.sabit = ''; }), 'gun'), /sabit/); assert.throws(() => clean(plan(), 'yer'), /yıl/);
+  const y = clean(edit((p) => p.sahneler.forEach((s, i) => { s.alt = { tr: `${500 + i * 300}`, en: `${500 + i * 300}` }; })), 'yer'); assert.ok(y.sahneler.every((s) => s.sabit)); assert.ok(P.framed(y.sahneler[0], 'resim', T.fixedOf(y, 0)).includes(y.sabit));
+  assert.throws(() => clean(plan(), 'halk'), /sabit/); const h = clean(edit((p) => { p.sahneler[0].sabit = p.sahneler[4].sabit = true; }), 'halk'); assert.deepStrictEqual(h.sahneler.map((_, i) => !!T.fixedOf(h, i)), [true, false, false, false, true]); assert.strictEqual(T.fixedOf(clean(plan()), 0), '');
+});
+test('türler: sahneler hep kameraya bakarak bitmez; gülle ve patlama tarif edilemez', () => {
+  assert.throws(() => clean(edit((p) => { p.sahneler[0].bitis = p.sahneler[2].bitis = 'kameraya'; })), /kameraya/); assert.strictEqual(clean(edit((p) => { p.sahneler[2].bitis = 'kameraya'; })).sahneler[2].bitis, 'kameraya');
+  for (const w of ['A cannonball hits the wall.', 'Huge explosion.', 'The tower explodes.', 'Bombs fall.']) for (const k of ['resim', 'hareket', 'devam']) assert.throws(() => clean(edit((p) => { p.sahneler[1][k] = `${long} ${w}`; })), /2\. sahne.*yazılamaz/, `${k}: ${w}`);
+  for (const k of ['devam', 'neden', 'goster']) assert.throws(() => clean(edit((p) => { delete p.sahneler[1][k]; })), /2\. sahne/, k);
+});
+test('taslak: yeniden yazarken eski taslak, istek ve verilen cevaplar gider', async () => {
+  const onceki = clean(plan()); let seen = ''; const s = await P.planWitness({ konu: 'Fetih', sure: 30, tur: 'gizli', cevaplar: [{ soru: 'Nereden bakalım?', cevap: 'Haliçten' }, { soru: 'Kim olsun?', cevap: '' }], onceki, istek: 'kadın da olsun' }, { chat: async (m) => { seen = m[1].content; return JSON.stringify(plan()); } });
+  assert.strictEqual(s.tur, 'gizli'); assert.match(seen, /Nereden bakalım\? → Haliçten/); assert.match(seen, /Kim olsun\? → sen karar ver/); assert.match(seen, /kadın da olsun/); assert.ok(seen.includes(onceki.sahneler[4].yer.tr));
+});
+test('sorular: konuya özel 3-5 soru, her birinde 2-4 seçenek; bozuk yanıt yeniden sorulur', async () => {
+  const q = (n, m = 3) => ({ sorular: Array.from({ length: n }, (_, i) => ({ soru: `Soru ${i + 1}?`, secenekler: Array.from({ length: m }, (_, k) => `Seçenek ${k + 1}`) })) }), A = [q(2), q(4, 1), q(4)]; let n = 0, sys = '';
+  const out = await P.askQuestions({ konu: 'Fetih', sure: 42, tur: 'halk', dil: 'en' }, { chat: async (m) => { sys = m[0].content; return JSON.stringify(A[n++]); } }); assert.strictEqual(n, 3); assert.deepStrictEqual([out.length, out[3]], [4, { soru: 'Soru 4?', secenekler: ['Seçenek 1', 'Seçenek 2', 'Seçenek 3'] }]); assert.match(sys, /İngilizce/); assert.ok(sys.includes(T.TYPES.halk.kural));
+});
+test('anlatım: cümleler türün ağzıyla istenir; eski videoda ek kural yoktur', async () => {
+  const s = clean(edit((p) => { p.sahneler[0].sabit = p.sahneler[1].sabit = true; }), 'halk'), ask = async (story) => { let sys = ''; await P.writeLines(story, { chat: async (m) => { sys = m[0].content; return JSON.stringify({ cumleler: story.sahneler.map((_, i) => ({ sahne: i + 1, tr: `Cümle ${i}.`, en: `Line ${i}.` })) }); } }); return sys; };
+  assert.ok((await ask(s)).includes(T.TYPES.halk.soz)); const { tur, ...old } = s; assert.ok(!(await ask(old)).includes('AĞIZ')); assert.ok(tur);
+});

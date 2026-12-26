@@ -21,4 +21,8 @@ function withProfile(method, url, body) {
   return { ...body, styleProfileId: body.style === 'sinematik' ? 'builtin-sinematik' : 'builtin-sade' };
 }
 
-module.exports = { PLACES, LOC, approveAll, withProfile };
+// Tarih Tanığı: Claude'un döndüreceği geçerli bir senaryo
+const longText = 'Prehistoric workers in capes of brown animal hide pull ropes to raise a huge carved limestone pillar at sunset, barefoot.';
+const witnessPlan = (n = 5) => ({ uygunluk: 'tam', baslik: { tr: 'Anadolu', en: 'Anatolia' }, aciklama: { tr: 'Kısa.', en: 'Short.' }, sabit: 'A woman of about forty with a sunburnt face, a plain grey linen headscarf and a patched brown wool dress.', sahneler: Array.from({ length: n }, (_, i) => ({ yer: { tr: `Yer ${i + 1}`, en: `Place ${i + 1}` }, alt: { tr: 'MÖ 9500 civarı', en: 'c. 9500 BC' }, goster: { tr: `Taş ${i + 1} kalkıyor.`, en: `Stone ${i + 1} rises.` }, neden: { tr: 'Taş devrilecek mi?', en: 'Will it fall?' }, kadraj: i % 2 ? 'genis' : 'yakin', bitis: 'diger', resim: `${longText} no ${i}`, hareket: `${longText} The camera slowly pushes in.`, devam: `${longText} The stone settles.`, ortam: ['wind', 'yok', 'fire', 'birds'], olay: 'impact', olaySn: 9 })) });
+
+module.exports = { PLACES, LOC, approveAll, withProfile, longText, witnessPlan };
