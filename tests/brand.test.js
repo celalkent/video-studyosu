@@ -103,6 +103,13 @@ test('marka: çeviri sayı ve sahneleri korur; ses videoyu doldurur ve kırpılm
   const [L, R] = mix({ shots, seconds: 16, cues: b.CUES, sound: b.sound, music: true }); assert.strictEqual(L.length, 16 * SR); let peak = 0, sum = 0; for (const v of L) { peak = Math.max(peak, Math.abs(v)); sum += v * v; } assert.ok(peak < 0.99 && Number.isFinite(sum) && sum > 0 && R.length === L.length);
 });
 
+test('marka: her görünümün kendi müziği çalar, konuşmanın altında kalır ve kırpılmaz', () => {
+  const { mix } = require('../remotion/ink/sound'), { SR } = require('../remotion/pixel/sound'), rms = (a) => Math.sqrt(a.reduce((n, v) => n + v * v, 0) / a.length), out = {};
+  const play = (style, ses) => { const shots = Array.from({ length: 6 }, (_, i) => ({ from: i * 2, to: i * 2 + 2, start: i * 2 + 0.1, words: [], samples: Float32Array.from({ length: SR }, (_, k) => ses * Math.sin(k / 20)) })), b = soundOf({ baslik: 'Taze kahve', dil: 'tr', tarz: 'enerjik', cekimler: shots.map((_, i) => ({ tip: i ? 'ekran' : 'kanca', metin: 'a' })) }); return mix({ shots, seconds: 12, cues: shots.map(() => []), sound: { ...b.sound, style }, music: true })[0]; };
+  for (const st of ['marka', 'sade', 'sinema', 'afis', 'bilinmeyen']) { out[st] = play(st, 0.3); let peak = 0; for (const v of out[st]) { assert.ok(Number.isFinite(v)); peak = Math.max(peak, Math.abs(v)); } assert.ok(peak < 0.99, st); const alone = rms(play(st, 0)); assert.ok(alone > 0.03, `${st} duyulur: ${alone}`); }
+  const K = Object.keys(out); for (const a of K) for (const b of K) if (a < b) assert.ok(rms(out[a].map((v, i) => v - out[b][i])) > 0.005, `${a} ile ${b} aynı çalıyor`);
+});
+
 test('marka: çekimden sonra düzeni değişen sayfa yeniden ölçülür; konumlar görüntüyle aynıdır', async () => {
   const at = (y, h = 5000) => ({ h, bolumler: [{ baslik: 'A', y: 60 }, { baslik: 'B', y }] }), run = async (...list) => { let shots = 0, i = 0; const r = await steady(async () => list[Math.min(i++, list.length - 1)], async () => { shots++; }); return [r.bolumler[1].y, shots]; };
   assert.deepStrictEqual(await run(at(900), at(900)), [900, 1]); assert.deepStrictEqual(await run(at(900), at(450), at(450)), [450, 2]); assert.deepStrictEqual(await run(at(900), at(900, 4400), at(900, 4400)), [900, 2]);
