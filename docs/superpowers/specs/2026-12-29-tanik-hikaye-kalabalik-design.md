@@ -44,3 +44,11 @@ Dosya bölünmesi, zincirin saklanma biçimi, taslaktaki yerleşim, anlatımın 
 
 ## Test
 Zincirsiz ya da halkası atlanmış plan reddi, denetim turları ve sınırı, araştırma yapılamayınca davranış, kendiliğinden seçilen sesin ücretsiz ve cinsiyete uygun olması, eski kayıtların açılması, yeni çekimlerin tarifi. Sonunda fethin yeni taslağı ve gerçek kalabalık klipleri üretilip karelerine bakılır.
+
+## Ölçülenler (30 Aralık 2026, RTX 4050, 6 GB)
+
+- **Kalabalık:** "dev özne" ve "kalabalığın içinden" çekimleri harekette bozulmadı; insanlar erimedi, çoğalmadı. Nokta kadar küçük insanlar harekette lekeye dönüyor, bu yüzden kural "seçilen küçük silüet" istiyor.
+- **Ortadaki kesinti:** Sahne 41'er karelik iki parçadan (480x832) birleşiyordu; ek yerinde hız ve kontrast sıçrıyordu. İkinci parçayı 8 kare önceden başlatıp kareleri yedirmek, kamera durgunsa hareket sıçramasını giderdi ama kontrast artışı kaldı.
+- **Seçilen çözüm:** Sahne tek parça, 81 kare, 352x608. Hız ve kontrast baştan sona sabit, istenen olay gerçekten oluyor. Hareket 5,7 dk, büyütme ve ara kare 2,7 dk. 384x672 belleğe sığmadı. Bedeli: en küçük insanlarda biraz ayrıntı kaybı.
+- **Hikâye:** Fetih için web araştırması 146-200 sn; 7 halka, 9 sahne. Bütün taslak yaklaşık 11 dk.
+- **Açık kalan:** 9 sahnelik tam video henüz üretilmedi; ilk deneme bellek azaldığı için sahneler çizilmeden durdu.
