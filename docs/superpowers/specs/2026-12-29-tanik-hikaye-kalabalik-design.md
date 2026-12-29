@@ -1,6 +1,6 @@
 # Tarih Tanığı: neden ve nasılı anlatan senaryo, kalabalık sahnelerde kalite
 
-Durum: kullanıcı 2026-12-29'da onayladı ("60 saniyeye sabitle", "tamamen bedava olmak zorunda her şey").
+Durum: kullanıcı 2026-12-29'da onayladı ("60 saniyeye sabitle", "tamamen bedava olmak zorunda her şey"; sonra: "sadece elevenlabs kalsın ücretli olarak onun parasını ödeyeceğim").
 
 ## Amaç
 İzleyen olayı gerçekten anlasın: neden oldu, nasıl oldu, ne değişti. Kalabalık sahneler de tek kişilik sahnelerin kalitesine çıksın.
@@ -20,16 +20,16 @@ Kullanıcının örneği: "surlar yıkılıyor dedik ama neden ve nasıl yıkıl
 5. **Kalabalık için iki yeni çekim:** dev özne (küçük insanlar tek büyük şeyin çevresinde) ve kalabalığın içinden (önde bir iki net kişi, arkada bulanık kalabalık).
 6. **Süre 60 saniye, 9 sahne;** başka süre seçilemez. Eski videolar ve taslaklar kendi süresiyle açılır.
 7. **Ses:** anlatıcının cinsiyetine uygun ses kendiliğinden seçilir; kullanıcı değiştirebilir.
-8. **Her şey ücretsiz:** ElevenLabs sesleri bu sayfadan kalkar. Yazım ve araştırma Claude aboneliğiyle, görüntü bu bilgisayarda.
+8. **ElevenLabs sesleri dışında her şey ücretsiz:** ElevenLabs sesleri sayfada seçenek olarak kalır; kendiliğinden seçilen ses hep ücretsizdir. Yazım ve araştırma Claude aboneliğiyle, görüntü bu bilgisayarda.
 9. Türkçe ve İngilizce.
 
 ## Kapsam dışı
-Ücretli servis, yeni model indirmek (denemede gerekmedikçe), Gerçekçi Video'nun davranışı, eski videoların yeniden üretilmesi.
+ElevenLabs sesleri dışında ücretli servis, yeni model indirmek (denemede gerekmedikçe), Gerçekçi Video'nun davranışı, eski videoların yeniden üretilmesi.
 
 ## Olursa başarısızlık sayılır
 - Bir sonucun nedeni ya da nasılı söylenmeden geçilmesi; uydurma bilginin kesin gibi anlatılması.
 - Kalabalıkta sıra sıra dizilmiş, boş duran, bozulan insanlar.
-- Kullanıcının herhangi bir şey için kredi harcaması.
+- Kullanıcı ElevenLabs sesi seçmeden kredi harcanması.
 
 ## Yaklaşımlar
 - **A. Zincir + denetim + yeni çekimler, önce ölçerek (seçilen):** iki sorunun da kaynağına gider; taslak birkaç dakika geç çıkar.
@@ -43,4 +43,4 @@ Aynı sur sahnesi bugünkü yolla, dev özneyle, kalabalığın içinden ve daha
 Dosya bölünmesi, zincirin saklanma biçimi, taslaktaki yerleşim, anlatımın baştan açık gelmesi (hikâye sözle anlaşılıyor; anahtar durur).
 
 ## Test
-Zincirsiz ya da halkası atlanmış plan reddi, denetim turları ve sınırı, araştırma yapılamayınca davranış, ücretli sesin reddi, cinsiyete göre ses, eski kayıtların açılması, yeni çekimlerin tarifi. Sonunda fethin yeni taslağı ve gerçek kalabalık klipleri üretilip karelerine bakılır.
+Zincirsiz ya da halkası atlanmış plan reddi, denetim turları ve sınırı, araştırma yapılamayınca davranış, kendiliğinden seçilen sesin ücretsiz ve cinsiyete uygun olması, eski kayıtların açılması, yeni çekimlerin tarifi. Sonunda fethin yeni taslağı ve gerçek kalabalık klipleri üretilip karelerine bakılır.
