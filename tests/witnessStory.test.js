@@ -15,7 +15,7 @@ test('zincir: her halkanın nedeni ve nasılı iki dilde gelir', async () => {
   assert.deepStrictEqual(z.halkalar[1], { ne: { tr: 'Olay 2', en: 'Event 2' }, neden: { tr: 'Neden 2', en: 'Why 2' }, nasil: { tr: 'Nasıl 2', en: 'How 2' }, zaman: '1453', kesin: true, kaynak: ['https://example.org/2'] }); assert.match(a.calls[0].m[1].content, /İstanbul'un fethi/);
 });
 test('zincir: eksik neden, az ya da çok halka ve kaynaksız kesin bilgi yeniden sorulur', async () => {
-  for (const [bad, re] of [[chain(3), /4-9 halka/], [chain(10), /4-9 halka/], [broken((c) => { c.halkalar[2].neden.tr = ''; }), /3\. halka neden/], [broken((c) => { c.halkalar[0].kaynak = ['kitapta okudum']; }), /1\. halka.*kaynağı yok/]]) {
+  for (const [bad, re] of [[chain(3), /4-7 halka/], [chain(8), /4-7 halka/], [broken((c) => { c.halkalar[2].neden.tr = ''; }), /3\. halka neden/], [broken((c) => { c.halkalar[0].kaynak = ['kitapta okudum']; }), /1\. halka.*kaynağı yok/]]) {
     const a = answers(bad, chain()); assert.strictEqual((await S.researchChain(REQ, a)).halkalar.length, 5); assert.strictEqual(a.calls.length, 2); assert.match(a.calls[1].m.at(-1).content, re);
   }
 });
@@ -31,12 +31,15 @@ test('zincir: durdurulan iş ikinci kez denenmez; uygunsuz konu açıklanır', a
 const P = require('../src/witnessPlan'), { witnessPlan: plan } = require('./helpers/fixtures');
 const zincir = async (n) => S.researchChain({ ...REQ, sure: 60 }, answers(chain(n)));
 test('plan: her halka en az bir sahnede anlatılır; zincirsiz eski plan geçerli kalır', async () => {
-  const z = await zincir(5), p = plan(5), s = P.cleanPlan(p, { sure: 30, zincir: z }); assert.deepStrictEqual(s.sahneler.map((x) => x.halka), [1, 2, 3, 4, 5]);
+  const z = await zincir(4), p = plan(5), s = P.cleanPlan(p, { sure: 30, zincir: z }); assert.deepStrictEqual(s.sahneler.map((x) => x.halka), [1, 2, 3, 4, 4]);
   p.sahneler[2].halka = 2; assert.throws(() => P.cleanPlan(p, { sure: 30, zincir: z }), /3\. halka/); p.sahneler[2].halka = 9; assert.throws(() => P.cleanPlan(p, { sure: 30, zincir: z }), /3\. sahne.*halka/);
   assert.strictEqual(P.cleanPlan(plan(5), { sure: 30 }).sahneler[0].halka, 0);
 });
 test('plan: zincirin nedeni, nasılı ve kesin olmayan bilgisi yönetmene gider', async () => {
   const z = await zincir(5); z.halkalar[3].kesin = false; const [sys, user] = P.planMessages({ konu: 'Fetih', sure: 60, tur: 'olay', zincir: z }); assert.match(user.content, /2\. Olay 2.*\n.*Neden 2.*\n.*Nasıl 2/); assert.match(user.content, /4\. Olay 4[^\n]*KESİN DEĞİL/); assert.match(sys.content, /Tam 9 sahne/);
+});
+test('zincir: asıl "nasıl"a ikinci sahne kalsın diye halka sayısı sahneden azdır', async () => {
+  for (const [sure, n] of [[60, 7], [42, 4], [30, 4]]) { assert.strictEqual((await S.researchChain({ ...REQ, sure }, answers(chain(n)))).halkalar.length, n); await assert.rejects(() => S.researchChain({ ...REQ, sure }, answers(chain(n + 1))), /halka olmalı/, String(sure)); }
 });
 test('plan: halkın gözünden videoda anlatıcının cinsiyeti yazılmalıdır', () => {
   const p = plan(5); p.sahneler[0].sabit = true; assert.strictEqual(P.cleanPlan(p, { sure: 30, tur: 'halk' }).anlatici, 'kadin'); delete p.anlatici; assert.throws(() => P.cleanPlan(p, { sure: 30, tur: 'halk' }), /anlatici/); assert.strictEqual(P.cleanPlan(p, { sure: 30 }).anlatici, '');

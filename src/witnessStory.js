@@ -2,7 +2,8 @@
 // Amaç: videoyu ilk kez izleyen biri olayın neden ve nasıl olduğunu anlasın; hiçbir sonuç nedensiz söylenmesin.
 const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script'), { SCENES, line, pair, chainText, planWitness, writeLines } = require('./witnessPlan'), { TYPES } = require('./witnessTypes');
 
-const LINKS_MIN = 4, WHAT_MAX = 90, WHY_MAX = 260, WHEN_MAX = 50, SOURCES_MAX = 3, WEB = { tools: 'WebSearch,WebFetch', timeoutMs: 10 * 60_000 };
+// Halka sayısı sahneden iki az: asıl "nasıl"a ikinci sahne kalsın
+const LINKS_MIN = 4, linksMax = (sure) => Math.max(LINKS_MIN, SCENES[sure] - 2), WHAT_MAX = 90, WHY_MAX = 260, WHEN_MAX = 50, SOURCES_MAX = 3, WEB = { tools: 'WebSearch,WebFetch', timeoutMs: 10 * 60_000 };
 // chat(iletiler, { web }): web yalnız araştırmada açılır
 const asker = ({ chat, onChild, effort }, web = false) => (m) => (chat ? chat(m, { web }) : claudeCodeAvailable() ? claudeCodeChat(m, { onChild, ...(effort ? { effort } : {}), ...(web ? WEB : {}) }) : writerChat(m));
 
@@ -30,7 +31,7 @@ YALNIZCA JSON: {"uygunluk":"tam|yok","not":"","halkalar":[{"ne":{"tr":"","en":""
 }
 // Dönüş: { arastirildi, halkalar }. Web kullanılamazsa araştırmasız yazılır ve öyle işaretlenir
 async function researchChain(req, o = {}) {
-  const max = SCENES[req.sure], ask = (web) => requestJson(chainMessages(req, max, web), (x) => (x.uygunluk === 'yok' ? { unfit: String(x.not || '').slice(0, 300) } : { zincir: cleanChain(x, max, web) }), { chat: asker({ effort: 'medium', ...o }, web), maxAttempts: 2 });
+  const max = linksMax(req.sure), ask = (web) => requestJson(chainMessages(req, max, web), (x) => (x.uygunluk === 'yok' ? { unfit: String(x.not || '').slice(0, 300) } : { zincir: cleanChain(x, max, web) }), { chat: asker({ effort: 'medium', ...o }, web), maxAttempts: 2 });
   let r; try { r = await ask(true); } catch (e) { o.check?.(); console.warn(`[tanık] web araştırması yapılamadı: ${e.message}`); r = await ask(false); }
   if (r.unfit !== undefined) throw Object.assign(new Error('konu uygun değil'), { userMessage: `Bu konu için video hazırlanamıyor. ${r.unfit}`.trim() }); return r.zincir;
 }

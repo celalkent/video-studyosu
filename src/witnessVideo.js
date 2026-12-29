@@ -25,7 +25,7 @@ function list(user) { let files = []; try { files = fs.readdirSync(dirOf(user)).
 const wanted = (v) => v.istenen.diller.flatMap((d) => v.istenen.formatlar.map((f) => `${d}-${f}`));
 
 // Yeni klibin kamerası kendi yaklaşır; eski klibe hafif yaklaşma eklenir
-const propsOf = ({ story, dil, format, klipler, base }) => ({ sahneler: story.sahneler.map((s, i) => ({ yer: s.yer[dil], alt: s.alt[dil], dosya: klipler[i].dosya, sure: klipler[i].sure, yaklas: klipler[i].model ? 0 : { yakin: 0.1, genis: 0.05 }[s.kadraj] || 0, yakin: s.kadraj === 'yakin' })), dil, format, not: typeOf(story)?.anlatim ? TOLD[dil] : '', base, ses: `${base}/ses.wav` });
+const propsOf = ({ story, dil, format, klipler, base }) => ({ sahneler: story.sahneler.map((s, i) => ({ yer: s.yer[dil], alt: s.alt[dil], dosya: klipler[i].dosya, sure: klipler[i].sure, yaklas: klipler[i].model ? 0 : { yakin: 0.1, kalabalik: 0.1, genis: 0.05, dev: 0.05 }[s.kadraj] || 0, yakin: ['yakin', 'kalabalik'].includes(s.kadraj) })), dil, format, not: typeOf(story)?.anlatim ? TOLD[dil] : '', base, ses: `${base}/ses.wav` });
 async function drawWitness({ story, dil, format, klipler, dir, wav, tmp }, { onChild, onProgress, onVideo }) {
   const { renderComposition } = require('./render'), { makeCancelSignal } = require('@remotion/renderer'), web = await serve(dir, wav), out = `${tmp}.mp4`, jpg = `${tmp}.jpg`, { cancelSignal, cancel } = makeCancelSignal(); onChild?.({ kill: cancel });
   try {

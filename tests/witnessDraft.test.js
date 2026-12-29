@@ -86,6 +86,6 @@ test('eski taslak: zinciri olmayan 30 saniyelik taslak kendi süresiyle yeniden 
   const p = await panel('gul'), { call, wait } = p, id = 'tt-00000000000000aa', dir = path.join(tmp, 'data', 'witness', 'gul');
   try {
     const story = { ...require('../src/witnessPlan').cleanPlan(plan(5), { sure: 30 }), anlatim: false, muzik: false, sesler: { tr: 'ahmet', en: 'andrew' } }; fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify({ id, konu: 'Eski taslak', not: '', cevaplar: [], taslak: true, istenen: { diller: ['tr'], formatlar: ['dikey'] }, videolar: [], sahneler: {}, created_at: '2026-12-26T00:00:00.000Z', story }));
-    let v = (await call('GET', `/api/witness/${id}`)).data; assert.deepStrictEqual([v.zincir, v.eksik, v.denetlendi], [null, [], null]); await call('POST', `/api/witness/${id}/taslak`, { istek: 'nedenini anlat' }); const j = await wait(); assert.strictEqual(j.status, 'done', j.error); v = (await call('GET', `/api/witness/${id}`)).data; assert.deepStrictEqual([v.sahneler.length, v.zincir.halkalar.length], [5, 5]);
+    let v = (await call('GET', `/api/witness/${id}`)).data; assert.deepStrictEqual([v.zincir, v.eksik, v.denetlendi], [null, [], null]); await call('POST', `/api/witness/${id}/taslak`, { istek: 'nedenini anlat' }); const j = await wait(); assert.strictEqual(j.status, 'done', j.error); v = (await call('GET', `/api/witness/${id}`)).data; assert.deepStrictEqual([v.sahneler.length, v.zincir.halkalar.length], [5, 4]);
   } finally { p.close(); }
 });
