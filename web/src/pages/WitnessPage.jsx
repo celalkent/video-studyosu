@@ -17,8 +17,8 @@ import { LANG_LABEL, SourcePicker, VoicePicker, ofSource, useJob } from './InkPa
 // Tarih Tanığı: tür ve konu → konuya özel sorular → olay zinciriyle birlikte taslak → onay → ekran kartında üretilen resim ve hareket → yer adı, yıl, ortam sesi; istenirse anlatım ve müzik.
 const DEFAULT_VOICES = { tr: 'ahmet', en: 'andrew' };
 const TYPE_ICON = { gizli: DoorOpen, halk: Users, olay: Clock, gun: Sun, yer: MapPin }, NARRATED = 'halk'; // halk türünde anlatım kapatılamaz
-// Ölçülen: sahne başına iki resim, hareket ve büyütme yaklaşık 17 dakika; yazım, denetim ve birleştirme 10 dakika
-const minutes = (n, formats) => Math.ceil(((n * 17 + 10) * formats) / 5) * 5, howLong = (min) => (min < 60 ? t('witness.minutes', { m: min }) : min % 60 ? t('witness.hoursMinutes', { h: Math.floor(min / 60), m: min % 60 }) : t('witness.hours', { h: min / 60 }));
+// Ölçülen: sahne başına iki resim, hareket ve büyütme yaklaşık 11 dakika; yazım, denetim ve birleştirme 10 dakika
+const minutes = (n, formats) => Math.ceil(((n * 11 + 10) * formats) / 5) * 5, howLong = (min) => (min < 60 ? t('witness.minutes', { m: min }) : min % 60 ? t('witness.hoursMinutes', { h: Math.floor(min / 60), m: min % 60 }) : t('witness.hours', { h: min / 60 }));
 const FORMATS = ['dikey', 'yatay'], LANGS = ['tr', 'en'], IDEAS = ['anadolu', 'istanbul', 'misir', 'ipekyolu', 'icatlar', 'denizciler'];
 const fileUrl = (v, kind, key, extra = '') => `/api/witness/${v.id}/${kind}?f=${key}&v=${encodeURIComponent(v.updated_at)}${extra}`;
 const label = (key) => `${key.slice(0, 2).toUpperCase()} · ${t(`brand.format.${key.slice(3)}`)}`;
