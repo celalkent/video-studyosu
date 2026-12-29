@@ -3,7 +3,8 @@
 const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script'), { SCENES, line, pair, chainText, planWitness, writeLines } = require('./witnessPlan'), { TYPES } = require('./witnessTypes');
 
 // Halka sayısı sahneden iki az: asıl "nasıl"a ikinci sahne kalsın
-const LINKS_MIN = 4, linksMax = (sure) => Math.max(LINKS_MIN, SCENES[sure] - 2), WHAT_MAX = 90, WHY_MAX = 260, WHEN_MAX = 50, SOURCES_MAX = 3, WEB = { tools: 'WebSearch,WebFetch', timeoutMs: 10 * 60_000 };
+const LINKS_MIN = 4, linksMax = (sure) => Math.max(LINKS_MIN, SCENES[sure] - 2), WHAT_MAX = 90, WHY_GOAL = 260, WHY_MAX = 340, // istenen boy ve kesin sınır: birkaç harf için dakikalar süren araştırma baştan yapılmaz
+  WHEN_MAX = 50, SOURCES_MAX = 3, WEB = { tools: 'WebSearch,WebFetch', timeoutMs: 10 * 60_000 };
 // chat(iletiler, { web }): web yalnız araştırmada açılır
 const asker = ({ chat, onChild, effort }, web = false) => (m) => (chat ? chat(m, { web }) : claudeCodeAvailable() ? claudeCodeChat(m, { onChild, ...(effort ? { effort } : {}), ...(web ? WEB : {}) }) : writerChat(m));
 
@@ -21,7 +22,7 @@ ${web ? 'Önce webde ara; ansiklopedi, müze, üniversite ve akademik kaynaklar�
 - Her halka bir öncekinin sonucu ya da karşılığı olsun; arada boşluk kalmasın. "Surlar yıkıldı" yetmez: neden dayanamadı (hangi araç, hangi zayıflık), nasıl yıkıldı (kim, neyle, ne kadar sürede), savunanlar ne yaptı, sonunda nasıl aşıldı.
 - Zincirde şunlar bulunsun: başlangıçtaki durum ve amaç, asıl engel, engeli aşan yol, dönüm noktası, sonuç ve neyin değiştiği.
 - Konu tek bir olay değilse (bir yerin çağları, bir kişinin günü, bir uygarlığın geçmişi) her halka bir değişim ya da iştir: neden öyle yapılıyordu, nasıl yapılıyordu.
-- "neden" ve "nasil" somut olsun: araç, sayı, süre, insan, yer. En fazla ${WHY_MAX} harf, düz ve kısa cümleler. "ne" en fazla ${WHAT_MAX} harf.
+- "neden" ve "nasil" somut olsun: araç, sayı, süre, insan, yer. En fazla ${WHY_GOAL} harf, düz ve kısa cümleler. "ne" en fazla ${WHAT_MAX} harf.
 - Tarihçilerin tartıştığı, tek kaynağa dayanan ya da emin olmadığın bilgide "kesin": false yaz. Söylenceyi gerçek gibi yazma. "kaynak" yalnız gerçekten açıp okuduğun sayfaların adresleridir.
 - Türkçe ve İngilizce yaz; emoji ve uzun tire kullanma.
 Videonun türü: ${TYPES[tur].kural}

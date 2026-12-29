@@ -5,7 +5,7 @@ import { fmtDate } from '../lib/options';
 import { toast, useAppStore } from '../store/useAppStore';
 import { Button } from '../components/ui/Button';
 import { Badge, Callout, Card, CardHeader, Skeleton } from '../components/ui/Card';
-import { Field, Input, Segmented, Switch } from '../components/ui/Form';
+import { Field, Input, Segmented, Switch, Textarea } from '../components/ui/Form';
 import { ProgressBar } from '../components/ui/Feedback';
 import { ConfirmDialog, Modal } from '../components/ui/Modal';
 import { PageHeader, SectionHeader } from '../components/layout/PageHeader';
@@ -257,7 +257,7 @@ function Draft({ v, ui, back, error, job, start, cancel }) {
                     <p className="text-[12px] font-medium text-muted">{t('witness.sceneOf', { n: i + 1, total: v.sahneler.length })}{v.sahneler[i].doruk ? ` · ${t('witness.climax')}` : ''}</p>
                     <Input aria-label={t('witness.place', { n: i + 1 })} maxLength={v.sinir.yer} value={s.yer[lang]} onChange={(e) => edit(i, 'yer', e.target.value)} className="font-semibold" />
                     <Input aria-label={t('witness.year', { n: i + 1 })} maxLength={v.sinir.alt} value={s.alt[lang]} onChange={(e) => edit(i, 'alt', e.target.value)} />
-                    {draft.anlatim && s.metin && <Input aria-label={t('witness.line', { n: i + 1 })} maxLength={v.sinir.metin} value={s.metin[lang]} placeholder={t('witness.lineEmpty')} onChange={(e) => edit(i, 'metin', e.target.value)} />}
+                    {draft.anlatim && s.metin && <Textarea rows={2} aria-label={t('witness.line', { n: i + 1 })} maxLength={v.sinir.metin} value={s.metin[lang]} placeholder={t('witness.lineEmpty')} onChange={(e) => edit(i, 'metin', e.target.value)} className="min-h-0 [field-sizing:content]" />}
                   </div>
                   <dl className="space-y-2 text-[14px] leading-snug md:pt-6">
                     <div><dt className="text-[12px] font-medium text-muted">{t('witness.seen')}</dt><dd>{v.sahneler[i].goster?.[lang]}</dd></div>
@@ -357,7 +357,7 @@ function Detail({ id }) {
                       <div className="min-w-0 flex-1 space-y-1.5">
                         <Input aria-label={t('witness.place', { n: i + 1 })} maxLength={v.sinir.yer} value={s.yer[lang]} onChange={(e) => edit(i, 'yer', e.target.value)} className="font-semibold" />
                         <Input aria-label={t('witness.year', { n: i + 1 })} maxLength={v.sinir.alt} value={s.alt[lang]} onChange={(e) => edit(i, 'alt', e.target.value)} />
-                        {draft.anlatim && s.metin && <Input aria-label={t('witness.line', { n: i + 1 })} maxLength={v.sinir.metin} value={s.metin[lang]} placeholder={t('witness.lineEmpty')} onChange={(e) => edit(i, 'metin', e.target.value)} />}
+                        {draft.anlatim && s.metin && <Textarea rows={2} aria-label={t('witness.line', { n: i + 1 })} maxLength={v.sinir.metin} value={s.metin[lang]} placeholder={t('witness.lineEmpty')} onChange={(e) => edit(i, 'metin', e.target.value)} className="min-h-0 [field-sizing:content]" />}
                         {st?.uyari && <p className="flex items-start gap-1.5 text-[12px] text-muted"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />{t('witness.check', { text: st.uyari })}</p>}
                         <Button size="sm" variant="ghost" icon={RefreshCw} aria-label={t('witness.redoTitle', { n: i + 1 })} onClick={() => setRedo(i)}>{t('witness.redo')}</Button>
                       </div>

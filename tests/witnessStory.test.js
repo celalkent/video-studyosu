@@ -41,6 +41,9 @@ test('plan: zincirin nedeni, nasılı ve kesin olmayan bilgisi yönetmene gider'
 test('zincir: asıl "nasıl"a ikinci sahne kalsın diye halka sayısı sahneden azdır', async () => {
   for (const [sure, n] of [[60, 7], [42, 4], [30, 4]]) { assert.strictEqual((await S.researchChain({ ...REQ, sure }, answers(chain(n)))).halkalar.length, n); await assert.rejects(() => S.researchChain({ ...REQ, sure }, answers(chain(n + 1))), /halka olmalı/, String(sure)); }
 });
+test('zincir: istenen boyu biraz aşan neden için uzun araştırma baştan yapılmaz', async () => {
+  const L = chain(5); L.halkalar[2].neden.tr = 'a'.repeat(300); let n = 0; const z = await S.researchChain(REQ, { chat: async (m) => { n++; assert.match(m[0].content, /En fazla 260 harf/); return JSON.stringify(L); } }); assert.deepStrictEqual([n, z.halkalar[2].neden.tr.length], [1, 300]);
+});
 test('plan: halkın gözünden videoda anlatıcının cinsiyeti yazılmalıdır', () => {
   const p = plan(5); p.sahneler[0].sabit = true; assert.strictEqual(P.cleanPlan(p, { sure: 30, tur: 'halk' }).anlatici, 'kadin'); delete p.anlatici; assert.throws(() => P.cleanPlan(p, { sure: 30, tur: 'halk' }), /anlatici/); assert.strictEqual(P.cleanPlan(p, { sure: 30 }).anlatici, '');
 });
