@@ -2240,7 +2240,7 @@
     }
   },
   "witness": {
-    "description": "Pick a type and enter a topic. We ask a few questions and write a scene-by-scene draft; once you approve it, film-quality footage is made on this computer.",
+    "description": "Pick a type and enter a topic. We research the event and write a scene-by-scene draft of why and how it happened; once you approve it, film-quality footage is made on this computer.",
     "topicHint": "A country, city, civilisation, craft or invention; any topic set in the past works.",
     "topicPlaceholder": "For example: If I took a phone back through 11,000 years of Anatolia",
     "notePlaceholder": "For example: include the Black Sea, add a night scene",
@@ -2252,7 +2252,7 @@
       "icatlar": "The first day of world-changing inventions",
       "denizciler": "The days sailors set out for the unknown"
     },
-    "free": "Footage is made on this computer's graphics card; no credits or fees are spent. You see the draft first. After you approve it, {n} scenes take about {time}.",
+    "free": "The video is 60 seconds long. Footage is made free on this computer's graphics card. You see the draft first. After you approve it, {n} scenes take about {time}.",
     "notReady": "Footage generation is not installed on this computer. It needs Windows and an NVIDIA graphics card. To install it, run \"npm run resim:setup\" in the project folder (downloads about 37 GB).",
     "stage": {
       "arastirma": "Researching the event",
@@ -2306,8 +2306,8 @@
     "wishPlaceholder": "For example: make it night, the man should not look at the camera",
     "save": "Save and rebuild",
     "addLang": "Also make the {lang} version",
-    "narrationOn": "One line per scene is read in the voice you choose. It is not shown on screen.",
-    "narrationOff": "No speech; ambient sound is always heard.",
+    "narrationOn": "One line is read per scene; these lines tell the why and the how. They are not shown on screen.",
+    "narrationOff": "No speech, only ambient sound. The why and how rest on the pictures alone, so it is harder to follow.",
     "musicDesc": "A calm, documentary-style score is composed and lowered under the narration.",
     "linesLater": "The narration lines are written when you save; you can edit them here afterwards.",
     "line": "Narration line of scene {n}",
@@ -2370,6 +2370,19 @@
     "askDesc": "Three attempts didn't pass our checks. Decide, then the video is put together.",
     "askChoice": "Decision for scene {n}",
     "keepScene": "Keep it as is",
-    "askApply": "Apply and continue"
+    "askApply": "Apply and continue",
+    "explains": "What it explains",
+    "because": "Why:",
+    "how": "How:",
+    "uncertain": "(uncertain)",
+    "sources": "Sources ({n})",
+    "gapsTitle": "These are still not fully clear",
+    "gap": "Scene {n}: {text}",
+    "notResearched": "The event could not be researched online, so the facts have no sources. Check them before approving, or ask for a new draft a little later.",
+    "notChecked": "The story could not be checked (Claude did not respond). As you read, look for any why or how left open.",
+    "voiceTitle": "Narrator's voice",
+    "voiceAuto": "Match the narrator",
+    "voiceMine": "Let me choose",
+    "voiceAutoHint": "A female narrator gets a female voice and a male narrator a male one, free of charge. For ElevenLabs voices, pick \"Let me choose\"."
   }
 }

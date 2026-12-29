@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Clock, DoorOpen, Download, Eye, ImageOff, Languages, MapPin, MonitorSmartphone, Pencil, Play, RefreshCw, ShieldCheck, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, Check, Clock, DoorOpen, Download, Eye, ImageOff, Languages, MapPin, MonitorSmartphone, Pencil, Play, RefreshCw, ShieldCheck, Sun, Trash2, Users, Wand2, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { fmtDate } from '../lib/options';
 import { toast, useAppStore } from '../store/useAppStore';
@@ -14,7 +14,7 @@ import { cn } from '../lib/cn';
 import { t, useT, useLang, fmtPercent, fmtSec } from '../i18n';
 import { LANG_LABEL, SourcePicker, VoicePicker, ofSource, useJob } from './InkPage';
 
-// Tarih Tanığı: tür ve konu → konuya özel sorular → taslak → onay → ekran kartında üretilen resim ve hareket → yer adı, yıl, ortam sesi; istenirse anlatım ve müzik.
+// Tarih Tanığı: tür ve konu → konuya özel sorular → olay zinciriyle birlikte taslak → onay → ekran kartında üretilen resim ve hareket → yer adı, yıl, ortam sesi; istenirse anlatım ve müzik.
 const DEFAULT_VOICES = { tr: 'ahmet', en: 'andrew' };
 const TYPE_ICON = { gizli: DoorOpen, halk: Users, olay: Clock, gun: Sun, yer: MapPin }, NARRATED = 'halk'; // halk türünde anlatım kapatılamaz
 // Ölçülen: sahne başına iki resim, hareket ve büyütme yaklaşık 17 dakika; yazım, denetim ve birleştirme 10 dakika
@@ -29,7 +29,7 @@ export function WitnessPage({ id }) {
 
 function Progress({ job, onCancel }) {
   useT();
-  const open = ['plan', 'secim', 'kontrol', 'ses', 'paket'].includes(job.status), min = job.kalan == null ? null : Math.max(1, Math.ceil(job.kalan / 60));
+  const open = ['arastirma', 'plan', 'mantik', 'secim', 'kontrol', 'ses', 'paket'].includes(job.status), min = job.kalan == null ? null : Math.max(1, Math.ceil(job.kalan / 60));
   return (
     <div className="space-y-4" aria-busy="true">
       <div aria-live="polite">
@@ -49,7 +49,7 @@ function Overview() {
   useT();
   const navigate = useAppStore((s) => s.navigate), lang = useLang((s) => s.lang) === 'en' ? 'en' : 'tr';
   const [data, setData] = useState(null), [loadError, setLoadError] = useState(''), [del, setDel] = useState(null);
-  const [form, setForm] = useState({ v: { tur: 'gizli', konu: '', not: '', sure: 42, dil: 'ikisi', format: 'dikey', anlatim: false, muzik: false, sesler: DEFAULT_VOICES }, sorular: null, cevaplar: [] }); // iş hata verirse yazılanlar kaybolmasın
+  const [form, setForm] = useState({ v: { tur: 'gizli', konu: '', not: '', dil: 'ikisi', format: 'dikey', anlatim: true, muzik: false, sesler: null }, sorular: null, cevaplar: [] }); // iş hata verirse yazılanlar kaybolmasın
   const load = useCallback(() => api('/api/witness').then(setData).catch((e) => setLoadError(e.message)), []);
   useEffect(() => { load(); }, [load]);
   const done = useCallback((id) => navigate(`/witness/${id}`), [navigate]);
@@ -89,10 +89,10 @@ function Overview() {
   );
 }
 
-// Sesli anlatım ve müzik anahtarları; ses seçimi yalnız anlatım açıkken görünür. value: { anlatim, muzik, sesler: { tr, en } }
-function SoundOptions({ voices, langs, value, onChange, tur }) {
+// Sesli anlatım ve müzik anahtarları; ses seçimi yalnız anlatım açıkken görünür. value: { anlatim, muzik, sesler: { tr, en } }; sesler null: sunucu anlatıcıya uygun ücretsiz sesi seçer (yalnız auto ile)
+function SoundOptions({ voices, langs, value, onChange, tur, auto = false }) {
   useT();
-  const source = voices[langs[0]].find((x) => x.id === value.sesler[langs[0]])?.kaynak || 'edge';
+  const mine = !!value.sesler, source = voices[langs[0]].find((x) => x.id === value.sesler?.[langs[0]])?.kaynak || 'edge';
   const setSource = (k) => onChange({ sesler: Object.fromEntries(LANGS.map((l) => { const list = ofSource(voices[l], k); return [l, (list.find((x) => x.id === DEFAULT_VOICES[l]) || list[0]).id]; })) });
   return (
     <div className="space-y-5">
@@ -100,8 +100,15 @@ function SoundOptions({ voices, langs, value, onChange, tur }) {
         {tur === NARRATED ? <div><p className="text-[13px] font-medium">{t('ink.narration')}</p><p className="mt-0.5 text-[12px] text-muted">{t('witness.narrationAlways')}</p></div> : <Switch checked={value.anlatim} onChange={(anlatim) => onChange({ anlatim })} label={t('ink.narration')} description={t(value.anlatim ? 'witness.narrationOn' : 'witness.narrationOff')} />}
         <Switch checked={value.muzik} onChange={(muzik) => onChange({ muzik })} label={t('ink.music')} description={t('witness.musicDesc')} />
       </div>
-      {value.anlatim && <SourcePicker value={source} onChange={setSource} />}
-      {value.anlatim && langs.map((l) => (
+      {value.anlatim && auto && (
+        <div className="space-y-2">
+          <p className="text-[13px] font-medium">{t('witness.voiceTitle')}</p>
+          <Segmented label={t('witness.voiceTitle')} value={mine ? 'mine' : 'auto'} onChange={(k) => onChange({ sesler: k === 'mine' ? DEFAULT_VOICES : null })} options={[{ value: 'auto', label: t('witness.voiceAuto') }, { value: 'mine', label: t('witness.voiceMine') }]} />
+          {!mine && <p className="text-[12px] text-muted">{t('witness.voiceAutoHint')}</p>}
+        </div>
+      )}
+      {value.anlatim && mine && <SourcePicker value={source} onChange={setSource} />}
+      {value.anlatim && mine && langs.map((l) => (
         <div key={l} className="space-y-2">
           <p className="text-[13px] font-medium">{t('ink.voiceOf', { lang: LANG_LABEL[l] })}</p>
           <VoicePicker lang={l} voices={ofSource(voices[l], source)} value={value.sesler[l]} onChange={(id) => onChange({ sesler: { ...value.sesler, [l]: id } })} />
@@ -159,8 +166,8 @@ function Creator({ data, form, setForm, onStart }) {
   useT();
   const ui = useLang((s) => s.lang) === 'en' ? 'en' : 'tr', [asking, setAsking] = useState(false), [askError, setAskError] = useState('');
   const { v, sorular } = form, put = (patch) => setForm((x) => ({ ...x, ...patch })), set = (patch) => setForm((x) => ({ ...x, v: { ...x.v, ...patch } }));
-  const ok = v.konu.trim().length > 2 && !!data?.hazir, n = data?.sahneSayisi?.[v.sure] || 6, min = minutes(n, v.format === 'ikisi' ? 2 : 1), body = () => ({ ...v, konu: v.konu.trim(), not: v.not.trim() });
-  const ask = async () => { setAskError(''); setAsking(true); try { const { konu, not, sure, tur } = body(); const { sorular: L } = await api('/api/witness/sorular', { body: { konu, not, sure, tur, dil: ui } }); put({ sorular: L, cevaplar: L.map(() => '') }); } catch (e) { setAskError(e.message); } finally { setAsking(false); } };
+  const ok = v.konu.trim().length > 2 && !!data?.hazir, n = data?.sahne || 9, min = minutes(n, v.format === 'ikisi' ? 2 : 1), body = () => ({ ...v, konu: v.konu.trim(), not: v.not.trim() });
+  const ask = async () => { setAskError(''); setAsking(true); try { const { konu, not, tur } = body(); const { sorular: L } = await api('/api/witness/sorular', { body: { konu, not, tur, dil: ui } }); put({ sorular: L, cevaplar: L.map(() => '') }); } catch (e) { setAskError(e.message); } finally { setAsking(false); } };
   if (sorular) return <Questions list={sorular} value={form.cevaplar} onChange={(cevaplar) => put({ cevaplar })} onBack={() => put({ sorular: null })} onDone={(cevaplar) => onStart({ ...body(), cevaplar })} />;
   return (
     <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ok && !asking) ask(); }}>
@@ -172,11 +179,10 @@ function Creator({ data, form, setForm, onStart }) {
       </div>
       <Field id="witness-note" label={t('real.note')}><Input id="witness-note" maxLength={400} value={v.not} placeholder={t('witness.notePlaceholder')} onChange={(e) => set({ not: e.target.value })} /></Field>
       <div className="flex flex-wrap gap-x-8 gap-y-4">
-        <div className="space-y-2"><p className="text-[13px] font-medium">{t('ink.duration')}</p><Segmented label={t('ink.duration')} value={v.sure} onChange={(sure) => set({ sure })} options={(data?.seconds || [30, 42, 60]).map((s) => ({ value: s, label: fmtSec(s) }))} /></div>
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('brand.formatTitle')}</p><Segmented label={t('brand.formatTitle')} value={v.format} onChange={(format) => set({ format })} options={[...FORMATS, 'ikisi'].map((k) => ({ value: k, label: t(`brand.format.${k}`) }))} /></div>
         <div className="space-y-2"><p className="text-[13px] font-medium">{t('ink.language')}</p><Segmented label={t('ink.language')} value={v.dil} onChange={(dil) => set({ dil })} options={[{ value: 'ikisi', label: t('ink.both') }, { value: 'tr', label: 'Türkçe' }, { value: 'en', label: 'English' }]} /></div>
       </div>
-      {data?.voices && <SoundOptions voices={data.voices} langs={v.dil === 'ikisi' ? LANGS : [v.dil]} value={v} onChange={set} tur={v.tur} />}
+      {data?.voices && <SoundOptions voices={data.voices} langs={v.dil === 'ikisi' ? LANGS : [v.dil]} value={v} onChange={set} tur={v.tur} auto />}
       {askError && <Callout tone="danger" icon={AlertTriangle}><p>{askError}</p><Button className="mt-3" size="sm" variant="secondary" onClick={() => onStart(body())}>{t('witness.skipQuestions')}</Button></Callout>}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="flex max-w-xl items-start gap-2 text-[12px] text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />{t('witness.free', { n, time: howLong(min) })}</p>
@@ -199,11 +205,40 @@ function RedoDialog({ index, scene, lang, onRun, onClose }) {
   );
 }
 
+// Sahnenin açıkladığı halka: ne oldu, neden, nasıl
+function Explains({ link, lang }) {
+  useT();
+  return (
+    <div>
+      <dt className="text-[12px] font-medium text-muted">{t('witness.explains')}</dt>
+      <dd className="space-y-1">
+        <p className="font-medium">{link.ne[lang]}{!link.kesin && <span className="ml-2 text-[12px] font-normal text-muted">{t('witness.uncertain')}</span>}</p>
+        <p><span className="text-muted">{t('witness.because')}</span> {link.neden[lang]}</p>
+        <p><span className="text-muted">{t('witness.how')}</span> {link.nasil[lang]}</p>
+      </dd>
+    </div>
+  );
+}
+// Taslağın güvenilirliği: kapanmayan boşluklar, yapılamayan araştırma ya da denetim, kaynaklar
+function StoryCheck({ v, lang }) {
+  useT();
+  if (!v.zincir) return null; const links = [...new Set(v.zincir.halkalar.flatMap((h) => h.kaynak))], name = (u) => { try { const x = new URL(u); return `${x.hostname.replace(/^www\./, '')}${decodeURI(x.pathname).replace(/\/$/, '')}`; } catch { return u; } };
+  return (
+    <div className="mt-4 space-y-3">
+      {v.eksik.length > 0 && <Callout tone="warn" icon={AlertTriangle}><p className="font-medium">{t('witness.gapsTitle')}</p><ul className="mt-1 list-disc space-y-0.5 pl-5">{v.eksik.map((e) => <li key={`${e.sahne}${e.ne.tr}`}>{t('witness.gap', { n: e.sahne, text: e.ne[lang] })}</li>)}</ul></Callout>}
+      {!v.zincir.arastirildi && <Callout tone="warn" icon={AlertTriangle}>{t('witness.notResearched')}</Callout>}
+      {v.denetlendi === false && <Callout tone="warn" icon={AlertTriangle}>{t('witness.notChecked')}</Callout>}
+      {links.length > 0 && <details className="text-[13px]"><summary className="cursor-pointer font-medium"><BookOpen className="mr-1.5 inline size-4 text-brand-600" aria-hidden />{t('witness.sources', { n: links.length })}</summary><ul className="mt-2 space-y-1 pl-6">{links.map((u) => <li key={u}><a href={u} target="_blank" rel="noreferrer noopener" title={u} className="break-all text-brand-700 underline underline-offset-2">{name(u)}</a></li>)}</ul></details>}
+    </div>
+  );
+}
+
 // Onay bekleyen taslak: hiçbir görüntü üretilmeden önce sahneler okunur, düzeltilir ya da baştan istenir
 function Draft({ v, ui, back, error, job, start, cancel }) {
   useT();
   const [draft, setDraft] = useState(() => draftOf(v)), [lang, setLang] = useState(v.istenen.diller.includes(ui) ? ui : v.istenen.diller[0]), [istek, setIstek] = useState('');
-  const edit = (i, field, text) => setDraft((d) => ({ ...d, sahneler: d.sahneler.map((s, k) => (k === i ? { ...s, [field]: { ...s[field], [lang]: text } } : s)) })), time = howLong(minutes(v.sahneler.length, v.istenen.formatlar.length)), making = !!job && job.status !== 'plan';
+  const edit = (i, field, text) => setDraft((d) => ({ ...d, sahneler: d.sahneler.map((s, k) => (k === i ? { ...s, [field]: { ...s[field], [lang]: text } } : s)) })), time = howLong(minutes(v.sahneler.length, v.istenen.formatlar.length)), telling = ['arastirma', 'plan', 'mantik'].includes(job?.status), [writing, setWriting] = useState(false), making = !!job && !telling && !writing;
+  useEffect(() => { if (!job) setWriting(false); else if (telling) setWriting(true); }, [job, telling]); // cümleler taslak yazılırken de onaydan sonra da hazırlanabilir
   const change = (e) => { e.preventDefault(); if (istek.trim().length > 2) start(`/api/witness/${v.id}/taslak`, { istek: istek.trim(), sahneler: draft.sahneler }); };
   return (
     <div>
@@ -214,6 +249,7 @@ function Draft({ v, ui, back, error, job, start, cancel }) {
         {job ? <div className="p-5"><Progress job={job} onCancel={cancel} /></div> : (
           <div className="mt-3 px-5">
             {v.istenen.diller.length > 1 && <Segmented label={t('witness.textLang')} value={lang} onChange={setLang} options={v.istenen.diller.map((l) => ({ value: l, label: LANG_LABEL[l] }))} />}
+            <StoryCheck v={v} lang={lang} />
             <ol className="mt-3 divide-y divide-line/70">
               {draft.sahneler.map((s, i) => (
                 <li key={i} className="grid gap-x-6 gap-y-3 py-5 md:grid-cols-2">
@@ -225,6 +261,7 @@ function Draft({ v, ui, back, error, job, start, cancel }) {
                   </div>
                   <dl className="space-y-2 text-[14px] leading-snug md:pt-6">
                     <div><dt className="text-[12px] font-medium text-muted">{t('witness.seen')}</dt><dd>{v.sahneler[i].goster?.[lang]}</dd></div>
+                    {v.zincir?.halkalar[v.sahneler[i].halka - 1] && <Explains link={v.zincir.halkalar[v.sahneler[i].halka - 1]} lang={lang} />}
                     <div><dt className="text-[12px] font-medium text-muted">{t('witness.why')}</dt><dd>{v.sahneler[i].neden?.[lang]}</dd></div>
                   </dl>
                 </li>
