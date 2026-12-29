@@ -1,8 +1,8 @@
 // Tarih Tanığı senaryosu: konu → Claude'un yazdığı sahneler (yer, yıl, resim ve hareket tarifi, ses) → denetim; resim ve klip kontrolü.
 const { requestJson, claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script'), { requestPlan, withWatch } = require('./hook'), { TYPES, typeOf } = require('./witnessTypes');
 
-// Sahne 6,8 saniyedir (iki parça hareket, %75 hız)
-const SCENES = { 30: 5, 42: 6, 60: 9 }, SECONDS = Object.keys(SCENES).map(Number), LANGS = ['tr', 'en'];
+// Sahne 6,8 saniyedir (iki parça hareket, %75 hız). Yeni video hep 60 saniyedir (neden ve nasıl daha kısasına sığmıyor); 30 ve 42 eski taslaklar içindir
+const SCENES = { 30: 5, 42: 6, 60: 9 }, SURE = 60, LANGS = ['tr', 'en'];
 const PLACE_MAX = 30, SUB_MAX = 36, PROMPT_MAX = 1400, TELL_MAX = 160;
 // Anlatım: sahneye sığan cümle. Ölçülen okuma hızı: Türkçe 12-14, İngilizce 15-17 harf/sn. LINE_MAX kesin sınır, goalOf istenen boy (yeni sahnede konuşmaya 6, eski sahnede 5 saniye kalır).
 const LINE_MAX = 105, LINE_GOAL = { tr: 76, en: 90 }, OLD_GOAL = { tr: 64, en: 74 }, goalOf = (story) => (typeOf(story) ? LINE_GOAL : OLD_GOAL);
@@ -158,4 +158,4 @@ async function shortenLine(story, i, dil, max, o = {}) {
 YALNIZCA JSON: {"metin":""}`, s = story.sahneler[i];
   return (await requestJson([{ role: 'system', content: system }, { role: 'user', content: `Dil: ${dil === 'tr' ? 'Türkçe' : 'İngilizce'}\nSahne: ${s.yer[dil]}, ${s.alt[dil]}\nCümle: ${s.metin[dil]}` }], (x) => { const metin = line(x.metin, max, 'cümle'); if (!metin) throw new Error('cümle boş olamaz'); return { metin }; }, { chat: asker({ effort: 'low', ...o }), maxAttempts: 2 })).metin;
 }
-module.exports = { line, pair, chainText, LINE_MAX, LINE_GOAL, writeLines, shortenLine, SCENES, SECONDS, LANGS, PLACE_MAX, SUB_MAX, askQuestions, AMBIENT, EVENTS, FRAMING, framed, cleanPlan, withTexts, planMessages, planWitness, pickImages, checkClips, reviseScene };
+module.exports = { line, pair, chainText, LINE_MAX, LINE_GOAL, writeLines, shortenLine, SCENES, SURE, LANGS, PLACE_MAX, SUB_MAX, askQuestions, AMBIENT, EVENTS, FRAMING, framed, cleanPlan, withTexts, planMessages, planWitness, pickImages, checkClips, reviseScene };

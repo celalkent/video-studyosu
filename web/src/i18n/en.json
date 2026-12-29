@@ -2255,7 +2255,9 @@
     "free": "Footage is made on this computer's graphics card; no credits or fees are spent. You see the draft first. After you approve it, {n} scenes take about {time}.",
     "notReady": "Footage generation is not installed on this computer. It needs Windows and an NVIDIA graphics card. To install it, run \"npm run resim:setup\" in the project folder (downloads about 37 GB).",
     "stage": {
+      "arastirma": "Researching the event",
       "plan": "Writing the scenes",
+      "mantik": "Checking the story",
       "resim": "Drawing the pictures",
       "secim": "Checking the pictures",
       "hareket": "Bringing the scenes to life",
@@ -2265,7 +2267,9 @@
       "paket": "Writing publishing texts"
     },
     "stageHint": {
+      "arastirma": "Claude is researching why and how it happened in reliable sources. Takes a few minutes.",
       "plan": "Claude is writing the places, years and picture descriptions. This takes a few minutes.",
+      "mantik": "Claude reads it as someone new to the topic; if a why or a how is missing, it is rewritten.",
       "resim": "Two candidates are drawn for each scene.",
       "secim": "Claude looks for details that do not fit the period and picks the best picture.",
       "hareket": "About 15 minutes per scene: motion, upscaling and smoothing. Please don't open games or 3D programs meanwhile.",

@@ -27,5 +27,7 @@ const witnessPlan = (n = 5) => ({ uygunluk: 'tam', baslik: { tr: 'Anadolu', en: 
 
 // Olay zinciri: araştırmanın döndüreceği geçerli yanıt
 const witnessChain = (n = 5) => ({ uygunluk: 'tam', halkalar: Array.from({ length: n }, (_, i) => ({ ne: { tr: `Olay ${i + 1}`, en: `Event ${i + 1}` }, neden: { tr: `Neden ${i + 1}`, en: `Why ${i + 1}` }, nasil: { tr: `Nasıl ${i + 1}`, en: `How ${i + 1}` }, zaman: '1453', kesin: true, kaynak: [`https://example.org/${i + 1}`] })) });
+// Senaryo istemlerine sahte yanıt: araştırma, mantık denetimi ya da istenen sayıda sahneli plan
+const witnessReply = (s) => (/Tarih araştırmacısısın/.test(s) ? witnessChain() : /ilk kez izleyen/.test(s) ? { eksikler: [] } : witnessPlan(Number(/Tam (\d+) sahne/.exec(s)?.[1]) || 9));
 
-module.exports = { PLACES, LOC, approveAll, withProfile, longText, witnessPlan, witnessChain };
+module.exports = { PLACES, LOC, approveAll, withProfile, longText, witnessPlan, witnessChain, witnessReply };
