@@ -25,4 +25,7 @@ function withProfile(method, url, body) {
 const longText = 'Prehistoric workers in capes of brown animal hide pull ropes to raise a huge carved limestone pillar in low sunset light.';
 const witnessPlan = (n = 5) => ({ uygunluk: 'tam', baslik: { tr: 'Anadolu', en: 'Anatolia' }, aciklama: { tr: 'Kısa.', en: 'Short.' }, sabit: 'A woman of about forty with a sunburnt face, a plain grey linen headscarf and a patched brown wool dress.', sahneler: Array.from({ length: n }, (_, i) => ({ yer: { tr: `Yer ${i + 1}`, en: `Place ${i + 1}` }, alt: { tr: 'MÖ 9500 civarı', en: 'c. 9500 BC' }, goster: { tr: `Taş ${i + 1} kalkıyor.`, en: `Stone ${i + 1} rises.` }, neden: { tr: 'Taş devrilecek mi?', en: 'Will it fall?' }, kadraj: i % 2 ? 'genis' : 'yakin', bitis: 'diger', resim: `${longText} no ${i}`, hareket: `${longText} The camera slowly pushes in.`, devam: `${longText} The stone settles.`, ortam: ['wind', 'yok', 'fire', 'birds'], olay: 'impact', olaySn: 9 })) });
 
-module.exports = { PLACES, LOC, approveAll, withProfile, longText, witnessPlan };
+// Olay zinciri: araştırmanın döndüreceği geçerli yanıt
+const witnessChain = (n = 5) => ({ uygunluk: 'tam', halkalar: Array.from({ length: n }, (_, i) => ({ ne: { tr: `Olay ${i + 1}`, en: `Event ${i + 1}` }, neden: { tr: `Neden ${i + 1}`, en: `Why ${i + 1}` }, nasil: { tr: `Nasıl ${i + 1}`, en: `How ${i + 1}` }, zaman: '1453', kesin: true, kaynak: [`https://example.org/${i + 1}`] })) });
+
+module.exports = { PLACES, LOC, approveAll, withProfile, longText, witnessPlan, witnessChain };

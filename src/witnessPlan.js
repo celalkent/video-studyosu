@@ -145,4 +145,4 @@ async function shortenLine(story, i, dil, max, o = {}) {
 YALNIZCA JSON: {"metin":""}`, s = story.sahneler[i];
   return (await requestJson([{ role: 'system', content: system }, { role: 'user', content: `Dil: ${dil === 'tr' ? 'Türkçe' : 'İngilizce'}\nSahne: ${s.yer[dil]}, ${s.alt[dil]}\nCümle: ${s.metin[dil]}` }], (x) => { const metin = line(x.metin, max, 'cümle'); if (!metin) throw new Error('cümle boş olamaz'); return { metin }; }, { chat: asker({ effort: 'low', ...o }), maxAttempts: 2 })).metin;
 }
-module.exports = { LINE_MAX, LINE_GOAL, writeLines, shortenLine, SCENES, SECONDS, LANGS, PLACE_MAX, SUB_MAX, askQuestions, AMBIENT, EVENTS, FRAMING, framed, cleanPlan, withTexts, planMessages, planWitness, pickImages, checkClips, reviseScene };
+module.exports = { line, pair, LINE_MAX, LINE_GOAL, writeLines, shortenLine, SCENES, SECONDS, LANGS, PLACE_MAX, SUB_MAX, askQuestions, AMBIENT, EVENTS, FRAMING, framed, cleanPlan, withTexts, planMessages, planWitness, pickImages, checkClips, reviseScene };
