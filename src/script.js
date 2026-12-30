@@ -878,7 +878,13 @@ const isClaudeModel = (m) => /^claude-/.test(String(m || ''));
 // devreye girer (fallbacks: "default"); yine reddedilirse hata fırlatılır ve zincir NVIDIA'ya geçer.
 // Claude Code ile yazım: `claude -p` (araçsız, oturum kaydetmeden, kullanıcının ayarları ve MCP sunucuları yüklenmeden).
 // Sistem istemi geçici dosyadan, kullanıcı mesajı standart girdiden verilir; yanıt JSON çıktısının "result" alanıdır.
-function claudeCodeChat(messages, { model = process.env.SCRIPT_WRITER_CLAUDE_CODE_MODEL || 'opus', timeoutMs = 300_000, effort = process.env.SCRIPT_WRITER_EFFORT || 'high', images = [], onChild } = {}) {
+// tools: virgülle ayrılmış araç adları; boşsa hiçbiri açılmaz (yalnız Tarih Tanığı'nın araştırması web aramasını açar)
+function claudeCodeArgs({ model = process.env.SCRIPT_WRITER_CLAUDE_CODE_MODEL || 'opus', effort = process.env.SCRIPT_WRITER_EFFORT || 'high', images = [], tools = '', sysFile }) {
+  // Görsel varsa mesaj "stream-json" biçiminde verilir (metin + base64 görseller)
+  const io = images.length ? ['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'] : ['--output-format', 'json'];
+  return ['-p', ...io, '--model', model, '--tools', tools, ...(tools ? ['--allowedTools', tools] : []), '--no-session-persistence', '--strict-mcp-config', '--setting-sources', '', '--system-prompt-file', sysFile, '--effort', effort];
+}
+function claudeCodeChat(messages, { model, timeoutMs = 300_000, effort, images = [], tools, onChild } = {}) {
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
@@ -887,9 +893,7 @@ function claudeCodeChat(messages, { model = process.env.SCRIPT_WRITER_CLAUDE_COD
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'senarist-'));
   const sysFile = path.join(dir, 'system.txt');
   fs.writeFileSync(sysFile, system || 'Yalnızca istenen JSON çıktısını ver.', 'utf8');
-  // Görsel varsa mesaj "stream-json" biçiminde verilir (metin + base64 görseller); araçlar yine kapalıdır
-  const io = images.length ? ['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'] : ['--output-format', 'json'];
-  const args = ['-p', ...io, '--model', model, '--tools', '', '--no-session-persistence', '--strict-mcp-config', '--setting-sources', '', '--system-prompt-file', sysFile, '--effort', effort];
+  const args = claudeCodeArgs({ model, effort, images, tools, sysFile });
   return new Promise((resolve, reject) => {
     const env = { ...process.env };
     for (const k of ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN']) if (!env[k]) delete env[k]; // boş değer aboneliği gölgelemesin
@@ -1579,5 +1583,5 @@ module.exports = {
   normalizeAudience, sceneCountFor, buildSystemPrompt, buildReviseMessages, validateScript, validatePlan,
   extractJson, fitDurations, isFullSentence, wordCount, applyRevision, createScript, reviseScript, changedScenes, REVISE_ATTEMPTS,
   storyboardScript, suggestScene, suggestTopics, shortenNarration, targetWords, ttsPace,
-  buildNarration, nvidiaChat, writerChat, writerEnabled, writerModel, writeStory, validateStory, writerPrompt, NARRATOR, dialogueSceneCount, EMOTIONS, normEmotion, writerModels, claudeChat, claudeAvailable, claudeCodeChat, claudeCodeAvailable, proofStory, proofMessages, reviseLocation, requestJson, locationIdsOf: (script) => LOC.distinctLocations((script && script.scenes) || []), normalizeDesign, expandTopic, briefText, validateBrief,
+  buildNarration, nvidiaChat, writerChat, writerEnabled, writerModel, writeStory, validateStory, writerPrompt, NARRATOR, dialogueSceneCount, EMOTIONS, normEmotion, writerModels, claudeChat, claudeAvailable, claudeCodeChat, claudeCodeArgs, claudeCodeAvailable, proofStory, proofMessages, reviseLocation, requestJson, locationIdsOf: (script) => LOC.distinctLocations((script && script.scenes) || []), normalizeDesign, expandTopic, briefText, validateBrief,
 };

@@ -34,13 +34,23 @@ test('resim denetimi: ağır kusurlu aday seçilemez; anlatılan şey ve cümle 
   const s = clean(plan()); s.sahneler[1].metin = { tr: 'Gemiler karadan geldi.', en: 'x' }; const A = [{ sahne: 2, kusurlar: 'mavi duman', agir: true, secim: 0 }, { sahne: 2, kusurlar: 'mavi duman', agir: true, secim: -1, resim: long }]; let n = 0, m0 = null;
   assert.deepStrictEqual(await P.pickImages(s, [{ i: 1, n: 2 }], { chat: async (m) => { m0 = m; return JSON.stringify({ secimler: [A[n++]] }); } }), [{ i: 1, k: -1, resim: long }]); assert.strictEqual(n, 2); assert.match(m0[1].content, /Taş 2 kalkıyor/); assert.match(m0[1].content, /Gemiler karadan geldi/);
 });
-test('yakın çekimin ikinci yarısı: kamera yüzde kalır; bel, ayak ve geri çekilme tarif edilemez', async () => {
+test('olay tarifi yalın gider; yakın çekimde bel, ayak ve geri çekilme tarif edilemez', async () => {
   const s = clean(plan()), a = s.sahneler[0], b = s.sahneler[1]; a.sabit = true; const d = P.framed(a, 'devam', 'A woman with a rope belt.');
-  assert.match(d, /^Tight close-up/); assert.ok(d.endsWith(a.devam)); assert.doesNotMatch(d, /belt|quarter of the picture/); assert.match(P.framed(b, 'devam', 'A stone wall.'), /^Wide shot.*A stone wall\./);
+  assert.strictEqual(d, a.devam, 'sahne bir kez tarif edilir'); assert.match(P.framed(b, 'hareket', 'A stone wall.'), /^Wide shot.*A stone wall\./);
   for (const w of ['The camera never pulls back.', 'Her rope belt is visible.', 'Her waist is hidden.']) { assert.throws(() => clean(edit((p) => { p.sahneler[0].devam += ` ${w}`; })), /1\. sahne devam/); clean(edit((p) => { p.sahneler[1].devam += ` ${w}`; })); }
   let n = 0; const r = await P.checkClips(s, [0], { chat: async () => JSON.stringify({ sonuc: [{ sahne: 1, uygun: false, neden: 'x', hareket: long, devam: n++ ? long : `${long} The camera does not pull back.` }] }) }); assert.strictEqual(n, 2); assert.strictEqual(r[0].devam, long);
 });
 test('anlatım: cümleler türün ağzıyla istenir; eski videoda ek kural yoktur', async () => {
   const s = clean(edit((p) => { p.sahneler[0].sabit = p.sahneler[1].sabit = true; }), 'halk'), ask = async (story) => { let sys = ''; await P.writeLines(story, { chat: async (m) => { sys = m[0].content; return JSON.stringify({ cumleler: story.sahneler.map((_, i) => ({ sahne: i + 1, tr: `Cümle ${i}.`, en: `Line ${i}.` })) }); } }); return sys; };
   assert.ok((await ask(s)).includes(T.TYPES.halk.soz)); const { tur, ...old } = s; assert.ok(!(await ask(old)).includes('AĞIZ')); assert.ok(tur);
+});
+test('kalabalık: dev özne ve kalabalığın içinden kendi çerçevesiyle tarif edilir; denetimler dört kadrajı da tanır', async () => {
+  const s = clean(edit((p) => { p.sahneler[1].kadraj = 'dev'; p.sahneler[2].kadraj = 'kalabalik'; })); assert.match(P.framed(s.sahneler[1], 'resim'), /^Epic wide shot.*colossal subject.*tiny.*Prehistoric/); assert.match(P.framed(s.sahneler[2], 'hareket'), /^Shot from inside a dense crowd.*face is large.*Prehistoric/);
+  const { propsOf } = require('../src/witnessVideo'), x = propsOf({ story: s, dil: 'tr', format: 'dikey', klipler: s.sahneler.map(() => ({ dosya: 'k', sure: 6.79, model: 'a14b' })), base: '' }); assert.deepStrictEqual(x.sahneler.map((y) => y.yakin), [true, false, true, false, true], 'yazı öndeki yüzü örtmez');
+  const seen = []; await P.pickImages(s, [{ i: 1, n: 1 }], { chat: async (m) => { seen.push(m[0].content); return JSON.stringify({ secimler: [{ sahne: 2, secim: 0 }] }); } }); await P.checkClips(s, [1], { chat: async (m) => { seen.push(m[0].content); return JSON.stringify({ sonuc: [{ sahne: 2, uygun: true }] }); } }); for (const sys of seen) for (const k of ['yakin', 'dev', 'kalabalik']) assert.ok(sys.includes(`"${k}"`), k);
+  assert.match(P.planMessages({ konu: 'Fetih', sure: 60 })[0].content, /"dev"[^]*"kalabalik"/);
+});
+test('kalabalık: geniş çekim bir videoda en çok üçte birdir; aynı yer farklı çağ türünde sınır yoktur', () => {
+  const wide = (p, k = 4) => p.sahneler.forEach((s, i) => { s.kadraj = i < k ? 'genis' : 'yakin'; }), nine = edit((p) => wide(p), 9); assert.throws(() => clean(nine, 'gizli', 60), /en fazla 3 sahne "genis"/); clean(edit((p) => wide(p, 3), 9), 'gizli', 60);
+  clean(edit((p) => { wide(p); p.sahneler.forEach((s, i) => { s.alt = { tr: `${500 + i}`, en: `${500 + i}` }; }); }, 9), 'yer', 60);
 });

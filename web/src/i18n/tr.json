@@ -2240,7 +2240,7 @@
     }
   },
   "witness": {
-    "description": "Türü seçin, konuyu yazın. Birkaç soru sorarız, sahne sahne bir taslak çıkarırız; siz onaylayınca film kalitesinde görüntüler bu bilgisayarda üretilir.",
+    "description": "Türü seçin, konuyu yazın. Olayı araştırır, neden ve nasıl olduğunu sahne sahne anlatan bir taslak çıkarırız; siz onaylayınca film kalitesinde görüntüler bu bilgisayarda üretilir.",
     "topicHint": "Bir ülke, şehir, uygarlık, meslek ya da icat; geçmişte geçen her konu olur.",
     "topicPlaceholder": "Örneğin: Elimde bir telefonla Anadolu'nun 11.000 yılına gitseydim",
     "notePlaceholder": "Örneğin: Karadeniz de olsun, gece sahnesi ekle",
@@ -2252,10 +2252,12 @@
       "icatlar": "Dünyayı değiştiren icatların ilk günü",
       "denizciler": "Denizcilerin bilinmeyene çıktığı günler"
     },
-    "free": "Görüntüler bu bilgisayarın ekran kartında üretilir; kredi ya da ücret harcanmaz. Önce taslağı görürsünüz. Onaydan sonra {n} sahne yaklaşık {time} sürer.",
+    "free": "Video 60 saniyedir. Görüntüler bu bilgisayarın ekran kartında ücretsiz üretilir. Önce taslağı görürsünüz. Onaydan sonra {n} sahne yaklaşık {time} sürer.",
     "notReady": "Görüntü üretimi bu bilgisayarda kurulu değil. Windows ve NVIDIA ekran kartı gerekir. Kurmak için proje klasöründe \"npm run resim:setup\" komutunu çalıştırın (yaklaşık 37 GB iner).",
     "stage": {
+      "arastirma": "Olay araştırılıyor",
       "plan": "Sahneler yazılıyor",
+      "mantik": "Hikâye denetleniyor",
       "resim": "Resimler çiziliyor",
       "secim": "Resimler denetleniyor",
       "hareket": "Sahneler hareketlendiriliyor",
@@ -2265,7 +2267,9 @@
       "paket": "Yayın metinleri yazılıyor"
     },
     "stageHint": {
+      "arastirma": "Claude olayın neden ve nasıl olduğunu güvenilir kaynaklardan araştırıyor. Birkaç dakika sürer.",
       "plan": "Claude yerleri, yılları ve görüntü tariflerini yazıyor. Birkaç dakika sürer.",
+      "mantik": "Claude konuyu hiç bilmeyen birinin gözüyle okuyor; neden ya da nasıl açık kalırsa yeniden yazılır.",
       "resim": "Her sahne için iki aday çiziliyor.",
       "secim": "Claude döneme uymayan ayrıntı arıyor ve en iyi resmi seçiyor.",
       "hareket": "Sahne başına yaklaşık 15 dakika sürer: hareket, büyütme ve akıcılık. Bu sırada oyun ya da 3B programı açmayın.",
@@ -2302,8 +2306,8 @@
     "wishPlaceholder": "Örneğin: gece olsun, adam kameraya bakmasın",
     "save": "Kaydet ve yeniden birleştir",
     "addLang": "{lang} sürümü de hazırla",
-    "narrationOn": "Her sahnede seçtiğiniz sesle bir cümle okunur. Cümle ekranda yazmaz.",
-    "narrationOff": "Konuşma yok; ortam sesi her durumda duyulur.",
+    "narrationOn": "Her sahnede bir cümle okunur; neden ve nasılı bu cümleler anlatır. Cümle ekranda yazmaz.",
+    "narrationOff": "Konuşma yok; ortam sesi duyulur. Neden ve nasıl yalnız görüntüyle anlatılır, izleyen daha zor anlar.",
     "musicDesc": "Sakin, belgesel havasında bir müzik bestelenir; anlatım sırasında kısılır.",
     "linesLater": "Anlatım cümleleri kaydettiğinizde yazılır; sonra burada düzeltebilirsiniz.",
     "line": "{n}. sahnenin anlatım cümlesi",
@@ -2366,6 +2370,19 @@
     "askDesc": "Üç kez denedik ama denetimden geçmedi. Karar verin, sonra video birleşsin.",
     "askChoice": "{n}. sahne için karar",
     "keepScene": "Böyle kalsın",
-    "askApply": "Uygula ve sürdür"
+    "askApply": "Uygula ve sürdür",
+    "explains": "Neyi açıklıyor",
+    "because": "Neden:",
+    "how": "Nasıl:",
+    "uncertain": "(kesin değil)",
+    "sources": "Kaynaklar ({n})",
+    "gapsTitle": "Şunlar hâlâ tam anlaşılmıyor",
+    "gap": "{n}. sahne: {text}",
+    "notResearched": "Olay internette araştırılamadı; bilgiler kaynaksız yazıldı. Onaylamadan önce kontrol edin ya da biraz sonra yeni bir taslak isteyin.",
+    "notChecked": "Hikâyenin mantığı denetlenemedi (Claude yanıt vermedi). Okurken neden ve nasılı açık kalan yer olup olmadığına bakın.",
+    "voiceTitle": "Anlatıcının sesi",
+    "voiceAuto": "Anlatıcıya uygun",
+    "voiceMine": "Ben seçeyim",
+    "voiceAutoHint": "Kadın anlatıcıya kadın, erkek anlatıcıya erkek sesi seçilir; ücretsizdir. ElevenLabs sesleri için \"Ben seçeyim\"i açın."
   }
 }

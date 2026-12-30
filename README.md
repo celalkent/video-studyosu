@@ -416,18 +416,18 @@ Menüdeki **Marka Stüdyosu** ekranında bir site adresi yazın. Site gezilir; g
 - Dosyalar: `data/brand/<kullanıcı>/`.
 
 ### Tarih Tanığı (gerçekçi tarih sahneleri)
-Menüdeki **Tarih Tanığı** ekranında bir tür seçip konu yazın. Konuya özel birkaç soru sorulur, sahne sahne bir taslak hazırlanır; **siz onaylamadan hiçbir görüntü üretilmez**. Ekranda yalnız yer adı ve yıl yazar, ortam sesi duyulur. Yaklaşık 30/42/60 saniye (5/6/9 sahne).
+Menüdeki **Tarih Tanığı** ekranında bir tür seçip konu yazın. Konuya özel birkaç soru sorulur; olay internette araştırılıp neden ve nasıl olduğunu anlatan bir zincir çıkarılır (`src/witnessStory.js`), sahneler bu zincirden yazılır ve konuyu bilmeyen birinin gözüyle denetlenir. Taslakta her sahnenin neyi açıkladığı ve kaynaklar görünür; **siz onaylamadan hiçbir görüntü üretilmez**. Ekranda yalnız yer adı ve yıl yazar. Video 60 saniyedir (9 sahne). ElevenLabs sesini siz seçmedikçe her şey ücretsizdir.
 
 - **Türler** (`src/witnessTypes.js`): Gizli çekim, Halkın gözünden (anlatım hep açık, "temsilî" notu görünür), Olaya tanıklık (doruk sahnesi biraz hızlı akar), Bir günlük hayat, Aynı yer farklı çağ.
 - **Taslak:** Her sahnede ne görüneceği ve izleyicinin neden kalacağı yazar. Yazılar elle düzeltilir ya da "şunu değiştir" denip taslak yeniden yazdırılır.
 
 - **Kurulum (bir kez):** `npm run resim:setup` (yaklaşık 37 GB iner, kesilirse kaldığı yerden sürer). Windows ve en az 6 GB belleği olan NVIDIA ekran kartı gerekir. Üretim bu bilgisayarda yapılır; kredi ya da ücret harcanmaz.
 - **Senaryo** (`src/witnessPlan.js`): Claude (abonelik) yerleri, yılları, İngilizce resim ve hareket tariflerini ve sesleri yazar.
-- **Yüzler:** Hareket modeli küçük yüzü bozduğu için her sahne ya **yakın** (yüz büyük ve net) ya da **geniş** (insanlar arkadan ya da uzakta) çekilir; arası kullanılmaz.
-- **Görüntü** (`src/witnessMotion.js`): Sahne başına iki resim çizilir (Z-Image Turbo), Claude döneme uymayan ayrıntı arayıp seçer. Seçilen resim iki parçada hareketlenir (Wan2.2 A14B), büyütülür (Real-ESRGAN) ve akıcılaştırılır (RIFE); sahne yaklaşık 6,8 saniyedir. Claude sekiz kareye bakar, bozulan klip en çok iki kez yeniden üretilir. Yine düzelmezse video birleşmeden önce size sorulur: böyle kalsın ya da yeniden üretilsin.
-- **Süre:** RTX 4050 ekran kartında bir sahnenin hareketi ve büyütmesi yaklaşık 15 dakika sürer; 6 sahne resimlerle birlikte yaklaşık 2 saattir. Biten sahneler kaydedilir; durdurulan ya da yarım kalan video **Devam et** ile sürer. Boş bellek 0,8 GB altına inerse çizim kendini durdurur.
+- **Yüzler:** Hareket modeli orta boy yüzü bozduğu için dört çekim kullanılır: **yakın** (tek yüz, büyük ve net), **kalabalık** (kalabalığın içinden, öndeki yüz net, gerisi bulanık), **dev** (kadrajı dolduran dev bir şeyin önünde aynı işi yapan minicik insanlar) ve **geniş** (yapı ya da manzara; bir videoda en çok 3 kez). Arası kullanılmaz.
+- **Görüntü** (`src/witnessMotion.js`): Sahne başına iki resim çizilir (Z-Image Turbo), Claude döneme uymayan ayrıntı arayıp seçer. Seçilen resim tek parça, kesintisiz hareketlenir (Wan2.2 A14B, 81 kare), büyütülür (Real-ESRGAN) ve akıcılaştırılır (RIFE); sahne yaklaşık 6,8 saniyedir. Claude sekiz kareye bakar, bozulan klip en çok iki kez yeniden üretilir. Yine düzelmezse video birleşmeden önce size sorulur: böyle kalsın ya da yeniden üretilsin.
+- **Süre:** RTX 4050 ekran kartında bir sahnenin hareketi ve büyütmesi yaklaşık 9 dakika sürer; 9 sahne resimlerle birlikte yaklaşık 1 saat 50 dakikadır. Biten sahneler kaydedilir; durdurulan ya da yarım kalan video **Devam et** ile sürer. Boş bellek 0,8 GB altına inerse çizim kendini durdurur.
 - **Düzeltme:** Yer adı ve yıl değiştirilir; beğenilmeyen sahne, istenirse bir notla ("gece olsun") yeniden üretilir.
-- **Sesli anlatım ve müzik:** İki ayrı anahtardır, ikisi de baştan kapalı gelir; ortam sesi her durumda duyulur. Hazır videoda da değiştirilebilir: görüntüler yeniden üretilmez, yalnız ses hazırlanıp video tekrar birleştirilir.
+- **Sesli anlatım ve müzik:** İki ayrı anahtardır, yeni videoda anlatım açık, müzik kapalı gelir; ortam sesi her durumda duyulur. Hazır videoda da değiştirilebilir: görüntüler yeniden üretilmez, yalnız ses hazırlanıp video tekrar birleştirilir.
   - Anlatımda Claude her sahneye Türkçe ve İngilizce bir cümle yazar; cümleler video sayfasında düzeltilir, boş bırakılan sahnede konuşma olmaz. Ses kaynağı ücretsiz (varsayılan) ya da ElevenLabs'tir.
   - Sahnenin süresi değişmez (`src/witnessVoice.js`): sığmayan cümle önce kısaltılır, gerekirse biraz hızlı okunur. Yine sığmazsa hangi sahnenin uzun olduğu yazılır.
   - Müzik bu bilgisayarda bestelenir, ücretsizdir ve konuşma sırasında kısılır (`src/witnessSound.js`).
