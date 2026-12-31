@@ -331,7 +331,6 @@
     "reference": "Create from Video",
     "pixel": "Pixel Studio",
     "ink": "Ink Studio",
-    "looks": "Video styles",
     "fener": "Lantern Dolls",
     "kil": "Clay Friend",
     "duello": "Anime Duel",
@@ -348,14 +347,11 @@
     "newVideo": "New video",
     "mainMenu": "Main menu",
     "pages": "Pages",
-    "studio": "Studio",
     "preparing": "In progress: {stage}",
     "videoPreparing": "Preparing video",
     "logout": "Log out",
     "expand": "Expand menu",
     "collapse": "Collapse menu",
-    "wizardSteps": "New video steps",
-    "stepDone": "(done)",
     "skipToContent": "Skip to content",
     "openMenu": "Open menu",
     "breadcrumb": "Breadcrumb",
@@ -367,7 +363,15 @@
     "tablo": "Into the Painting",
     "esnaf": "Shop Comedy",
     "dev": "Giant Hero",
-    "social": "Auto Publish"
+    "social": "Auto Publish",
+    "group": {
+      "make": "Make a video",
+      "looks": "Video styles",
+      "publish": "Publishing",
+      "materials": "Materials"
+    },
+    "wizardSteps": "New video steps",
+    "stepDone": "(done)"
   },
   "stepNav": {
     "topic": "Topic",

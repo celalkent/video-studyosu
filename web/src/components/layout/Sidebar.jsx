@@ -1,11 +1,13 @@
+import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Plus, House, FolderKanban, LayoutTemplate, Library, ChartColumn, Palette, AudioLines, Settings, Users, ListVideo,
-  PanelLeftClose, PanelLeftOpen, Clapperboard, LogOut, Loader2, Check, Magnet, Grid3x3, Megaphone, Film, Eye, Send,
+  PanelLeftClose, PanelLeftOpen, Clapperboard, LogOut, Loader2, Magnet, Grid3x3, Megaphone, Film, Eye, Send,
+  ChevronDown, Brush, Boxes,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { useProjectsStore } from '../../store/useProjectsStore';
-import { useWizardStore, STEPS, stepError } from '../../store/useWizardStore';
+import { useWizardStore } from '../../store/useWizardStore';
 import { useJobStore, isRunning } from '../../store/useJobStore';
 import { STAGES } from '../../lib/options';
 import { cn } from '../../lib/cn';
@@ -13,37 +15,26 @@ import { LOOKS } from '../../lib/looks';
 import { canSee } from '../../lib/access';
 import { t, useT, fmtPercent } from '../../i18n';
 
-// Main menu. `match` lists the routes that light the item up (Projeler covers videos and drafts).
 // Labels are getters (t() at render time) so they follow the UI language.
+// `match` lists the routes that light the item up (Projeler covers videos and drafts).
 const navItem = (page, icon, extra = {}) => ({ page, icon, ...extra, get label() { return t(`nav.${page}`); } });
-export const NAV = [
-  navItem('home', House),
-  navItem('videos', FolderKanban, { match: ['videos', 'drafts'] }),
-  navItem('reference', Magnet),
-  navItem('brand', Megaphone),
-  navItem('real', Film),
-  navItem('witness', Eye),
-  navItem('templates', LayoutTemplate),
-  navItem('assets', Library),
-  navItem('characters', Users),
-  navItem('batches', ListVideo),
-  navItem('social', Send),
-  navItem('analytics', ChartColumn),
+const TOP_NAV = [navItem('home', House), navItem('videos', FolderKanban, { match: ['videos', 'drafts'] })];
+// Menü grupları iş sırasıyla: video yap, tarz seç, yayınla; malzemeler en sonda. open: ilk açılışta açık mı
+const GROUPS = [
+  { id: 'make', icon: Film, open: true, items: [navItem('real', Film), navItem('witness', Eye), navItem('brand', Megaphone), navItem('reference', Magnet), navItem('templates', LayoutTemplate), navItem('batches', ListVideo)] },
+  { id: 'looks', icon: Brush, open: false, items: [navItem('pixel', Grid3x3), ...LOOKS.map((x) => navItem(x.page, x.icon))] },
+  { id: 'publish', icon: Send, open: true, items: [navItem('social', Send), navItem('analytics', ChartColumn)] },
+  { id: 'materials', icon: Boxes, open: false, items: [navItem('characters', Users), navItem('assets', Library), navItem('styles', Palette), navItem('voices', AudioLines)] },
 ];
-// Video tarzları: her biri kendi sekmesinde
-export const LOOK_NAV = [navItem('pixel', Grid3x3), ...LOOKS.map((x) => navItem(x.page, x.icon))];
-export const STUDIO_NAV = [
-  navItem('styles', Palette),
-  navItem('voices', AudioLines),
-  navItem('settings', Settings),
-];
+const SETTINGS_NAV = [navItem('settings', Settings)];
+const ALL_NAV = [...TOP_NAV, ...GROUPS.flatMap((g) => g.items), ...SETTINGS_NAV];
 // Short labels of the wizard steps for the menu (same order as STEPS)
 const STEP_NAV_KEYS = ['topic', 'audience', 'style', 'format', 'duration', 'voice', 'create'];
 export const stepNav = (i) => t(`stepNav.${STEP_NAV_KEYS[i]}`);
 
 // Title of every route, for the top bar
 const TITLE_KEYS = { drafts: 'nav.videos', new: 'nav.new' };
-export const pageTitle = (page) => (TITLE_KEYS[page] ? t(TITLE_KEYS[page]) : [...NAV, ...LOOK_NAV, ...STUDIO_NAV].some((n) => n.page === page) ? t(`nav.${page}`) : null);
+export const pageTitle = (page) => (TITLE_KEYS[page] ? t(TITLE_KEYS[page]) : ALL_NAV.some((n) => n.page === page) ? t(`nav.${page}`) : null);
 
 export function Sidebar({ onLogout, mobile = false }) {
   const t = useT();
@@ -55,8 +46,24 @@ export function Sidebar({ onLogout, mobile = false }) {
   const user = useAppStore((s) => s.user);
   const areas = useAppStore((s) => s.areas);
   const visible = (items) => items.filter((n) => canSee(areas, n.page));
-  const looks = visible(LOOK_NAV);
-  const studio = visible(STUDIO_NAV);
+  const navOpen = useAppStore((s) => s.navOpen);
+  const setNavOpen = useAppStore((s) => s.setNavOpen);
+  const list = { route, navigate, collapsed, mobile };
+  const here = GROUPS.find((g) => g.items.some((n) => n.page === route.page))?.id;
+  // Bir sayfaya başka yerden gidilince (ana sayfa, bağlantı) grubu açılır; kullanıcı sonra kapatabilir
+  useEffect(() => { if (here) setNavOpen(here, true); }, [here, setNavOpen]);
+  // Dar menüde grup simgesi: menü genişler, o grup açık ve görünür olur
+  const expandTo = (id) => {
+    setNavOpen(id, true);
+    toggle();
+    setTimeout(() => document.getElementById(`nav-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 350);
+  };
+  // Bulunulan sayfa menüde görünür kalsın (grup açılırken yüksekliği değişir, bitmesi beklenir)
+  const nav = useRef(null);
+  useEffect(() => {
+    const id = setTimeout(() => nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' }), 260);
+    return () => clearTimeout(id);
+  }, [route.page, collapsed]);
   const projects = useProjectsStore((s) => s.projects);
   const drafts = useWizardStore((s) => s.drafts);
   const job = useJobStore((s) => s.job);
@@ -69,9 +76,8 @@ export function Sidebar({ onLogout, mobile = false }) {
       transition={{ type: 'spring', stiffness: 380, damping: 38 }}
       className="relative flex h-full shrink-0 flex-col overflow-hidden bg-forest-900 text-side-ink"
     >
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_50%_at_0%_0%,rgb(63_181_147/0.14),transparent_60%)]" aria-hidden />
       <div className={cn('relative flex h-16 shrink-0 items-center gap-3 px-4', collapsed && 'justify-center px-0')}>
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-700 shadow-[0_6px_20px_-6px_rgb(63_181_147/0.6)]">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-600">
           <Clapperboard className="size-[18px] text-white" aria-hidden />
         </span>
         {!collapsed && (
@@ -88,19 +94,19 @@ export function Sidebar({ onLogout, mobile = false }) {
           onClick={() => navigate('/new')}
           title={collapsed ? t('nav.new') : undefined}
           aria-label={collapsed ? t('nav.new') : undefined}
-          className={cn('flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand-400 text-sm font-semibold text-forest-950 shadow-[0_6px_18px_-8px_rgb(63_181_147/0.8)] transition-colors hover:bg-brand-200')}
+          className={cn('flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand-400 text-sm font-semibold text-forest-950 transition-colors hover:bg-brand-200')}
         >
           <Plus className="size-4" aria-hidden />{!collapsed && t('nav.new')}
         </button>
       </div>}
 
-      <nav aria-label={t('nav.pages')} className="scrollbar-side relative flex-1 overflow-y-auto px-3 pt-2 pb-4">
-        <NavList items={visible(NAV)} route={route} navigate={navigate} collapsed={collapsed} mobile={mobile} counts={counts} />
-        {looks.length > 0 && <GroupLabel collapsed={collapsed}>{t('nav.looks')}</GroupLabel>}
-        <NavList items={looks} route={route} navigate={navigate} collapsed={collapsed} mobile={mobile} counts={{}} />
-        {canSee(areas, 'new') && <WizardSteps collapsed={collapsed} />}
-        {studio.length > 0 && <GroupLabel collapsed={collapsed}>{t('nav.studio')}</GroupLabel>}
-        <NavList items={studio} route={route} navigate={navigate} collapsed={collapsed} mobile={mobile} counts={{}} />
+      <nav ref={nav} aria-label={t('nav.pages')} className="scrollbar-side relative flex-1 overflow-y-auto px-3 pt-2 pb-4">
+        {/* Bölümü kısıtlı hesap birkaç sayfa görür: gruplara gerek yok */}
+        <NavList items={visible(areas ? ALL_NAV.filter((n) => n.page !== 'settings') : TOP_NAV)} counts={counts} {...list} />
+        {!areas && GROUPS.map((g) => {
+          const open = navOpen[g.id] ?? g.open;
+          return <NavGroup key={g.id} group={g} open={open} active={g.id === here} onToggle={() => (collapsed ? expandTo(g.id) : setNavOpen(g.id, !open))} {...list} />;
+        })}
       </nav>
 
       <AnimatePresence>
@@ -123,7 +129,8 @@ export function Sidebar({ onLogout, mobile = false }) {
         )}
       </AnimatePresence>
 
-      <div className={cn('relative flex items-center gap-2 border-t border-white/10 p-3', collapsed && 'flex-col')}>
+      {canSee(areas, 'settings') && <div className="border-t border-white/10 px-3 pt-2"><NavList items={SETTINGS_NAV} {...list} /></div>}
+      <div className={cn('relative flex items-center gap-2 p-3 pt-2', !canSee(areas, 'settings') && 'border-t border-white/10', collapsed && 'flex-col')}>
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-forest-700 text-[13px] font-semibold uppercase ring-1 ring-white/10" aria-hidden>{(user || '?').slice(0, 1)}</span>
         {!collapsed && <span className="min-w-0 flex-1 truncate text-sm">{user}</span>}
         <button type="button" onClick={onLogout} className="grid size-9 place-items-center rounded-lg text-side-muted hover:bg-white/10 hover:text-white" aria-label={t('nav.logout')} title={t('nav.logout')}>
@@ -139,13 +146,44 @@ export function Sidebar({ onLogout, mobile = false }) {
   );
 }
 
-function GroupLabel({ collapsed, children }) {
-  return collapsed
-    ? <div className="mx-auto my-4 h-px w-8 bg-white/10" aria-hidden />
-    : <div className="mt-6 px-3 pb-2 text-[11px] font-semibold tracking-wider text-side-muted/80 uppercase">{children}</div>;
+const ROW = 'flex w-full items-center rounded-lg transition-colors focus-visible:-outline-offset-2';
+
+// Açılıp kapanan menü grubu. Dar menüde kapalı grup tek simgedir; basınca menü o grup açık olarak genişler.
+function NavGroup({ group, open, active, onToggle, ...list }) {
+  const t = useT();
+  const { collapsed, mobile } = list;
+  const label = t(`nav.group.${group.id}`);
+  const box = useRef(null);
+  if (collapsed) {
+    return (
+      <div className="mt-2 border-t border-white/10 pt-2">
+        {open ? <NavList items={group.items} {...list} /> : (
+          <button type="button" onClick={onToggle} aria-label={label} title={label} aria-expanded={false} className={cn(ROW, 'h-9 justify-center', active ? 'bg-white/10 text-white' : 'text-side-muted hover:bg-white/5 hover:text-side-ink')}>
+            <group.icon className="size-[18px]" aria-hidden />
+          </button>
+        )}
+      </div>
+    );
+  }
+  const id = `nav-${group.id}${mobile ? '-m' : ''}`;
+  return (
+    <div ref={box} className="mt-3">
+      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={open ? id : undefined} className={cn(ROW, 'gap-2 px-3 text-[13px] font-medium hover:bg-white/5 hover:text-side-ink', mobile ? 'h-11' : 'h-8', active && !open ? 'text-white' : 'text-side-muted')}>
+        <span className="flex-1 truncate text-left">{label}</span>
+        <ChevronDown className={cn('size-4 shrink-0 opacity-70 transition-transform duration-200', !open && '-rotate-90')} aria-hidden />
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div id={id} className="overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} onAnimationComplete={(to) => to.height === 'auto' && box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}>
+            <NavList items={group.items} {...list} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
 }
 
-function NavList({ items, route, navigate, collapsed, mobile, counts }) {
+function NavList({ items, route, navigate, collapsed, mobile, counts = {} }) {
   useT();
   return (
     <ul className="space-y-0.5">
@@ -158,63 +196,18 @@ function NavList({ items, route, navigate, collapsed, mobile, counts }) {
               type="button"
               onClick={() => navigate(`/${item.page}`)}
               aria-current={active ? 'page' : undefined}
+              aria-label={collapsed ? item.label : undefined}
               title={collapsed ? item.label : undefined}
-              className={cn('group relative flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm transition-colors',
-                collapsed && 'justify-center px-0',
-                active ? 'text-white' : 'text-side-muted hover:bg-white/5 hover:text-side-ink')}
+              className={cn(ROW, 'group gap-3 px-3 text-sm', mobile ? 'h-11' : 'h-9', collapsed && 'justify-center px-0',
+                active ? 'bg-white/10 font-medium text-white' : 'text-side-ink/85 hover:bg-white/5 hover:text-white')}
             >
-              {active && <motion.span layoutId={mobile ? 'nav-active-m' : 'nav-active'} className="absolute inset-0 rounded-xl bg-white/10 ring-1 ring-white/10" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
-              {active && <motion.span layoutId={mobile ? 'nav-bar-m' : 'nav-bar'} className="absolute top-2 bottom-2 left-0 w-[3px] rounded-full bg-brand-400" />}
-              <item.icon className="relative size-[18px] shrink-0" aria-hidden />
-              {!collapsed && <span className="relative flex-1 truncate text-left font-medium">{item.label}</span>}
-              {!collapsed && count > 0 && <span className="relative rounded-md bg-white/10 px-1.5 text-[11px] tabular-nums text-side-ink">{count}</span>}
+              <item.icon className={cn('size-[18px] shrink-0', active ? 'text-brand-400' : 'text-side-muted group-hover:text-side-ink')} aria-hidden />
+              {!collapsed && <span className="flex-1 truncate text-left">{item.label}</span>}
+              {!collapsed && count > 0 && <span className="text-[12px] tabular-nums text-side-muted">{count}</span>}
             </button>
           </li>
         );
       })}
     </ul>
-  );
-}
-
-// The seven wizard steps. A click opens the wizard on that step (forward jumps stop at the first unfinished step).
-function WizardSteps({ collapsed }) {
-  const t = useT();
-  const route = useAppStore((s) => s.route);
-  const navigate = useAppStore((s) => s.navigate);
-  const { step, maxStep, values, goTo } = useWizardStore();
-  const inWizard = route.page === 'new';
-  const open = (i) => { navigate('/new'); goTo(i); };
-
-  return (
-    <>
-      <GroupLabel collapsed={collapsed}>{t('nav.new')}</GroupLabel>
-      <ol aria-label={t('nav.wizardSteps')} className={cn('relative', !collapsed && 'ml-[23px] border-l border-white/10')}>
-        {STEPS.map((s, i) => {
-          const current = inWizard && i === step;
-          const done = i < STEPS.length - 1 && i <= maxStep && !stepError(s.id, values) && (i < step || i < maxStep);
-          return (
-            <li key={s.id}>
-              <button
-                type="button"
-                onClick={() => open(i)}
-                aria-current={current ? 'step' : undefined}
-                title={collapsed ? stepNav(i) : undefined}
-                className={cn('relative flex w-full items-center gap-3 rounded-lg py-1.5 text-left text-[13px] transition-colors',
-                  collapsed ? 'justify-center px-0' : '-ml-px pr-2 pl-4',
-                  current ? 'text-white' : 'text-side-muted hover:text-side-ink')}
-              >
-                {!collapsed && current && <motion.span layoutId="step-bar" className="absolute top-1.5 bottom-1.5 -left-px w-[2px] rounded-full bg-brand-400" />}
-                <span className={cn('grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-semibold tabular-nums',
-                  current ? 'bg-brand-400 text-forest-950' : done ? 'bg-brand-400/20 text-brand-200' : 'bg-white/[0.07] text-side-muted')}>
-                  {done && !current ? <Check className="size-3" aria-hidden /> : i + 1}
-                </span>
-                {!collapsed && <span className={cn('truncate', current && 'font-medium')}>{stepNav(i)}</span>}
-                {done && !current && <span className="sr-only"> {t('nav.stepDone')}</span>}
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-    </>
   );
 }

@@ -331,7 +331,6 @@
     "reference": "Videodan Üret",
     "pixel": "Piksel Stüdyo",
     "ink": "Mürekkep Stüdyo",
-    "looks": "Video tarzları",
     "fener": "Fener Kuklalar",
     "kil": "Kil Arkadaş",
     "duello": "Anime Düello",
@@ -348,14 +347,11 @@
     "newVideo": "Yeni video",
     "mainMenu": "Ana menü",
     "pages": "Sayfalar",
-    "studio": "Stüdyo",
     "preparing": "Hazırlanıyor: {stage}",
     "videoPreparing": "Video hazırlanıyor",
     "logout": "Çıkış yap",
     "expand": "Menüyü genişlet",
     "collapse": "Menüyü daralt",
-    "wizardSteps": "Yeni video adımları",
-    "stepDone": "(tamamlandı)",
     "skipToContent": "İçeriğe geç",
     "openMenu": "Menüyü aç",
     "breadcrumb": "Konum",
@@ -367,7 +363,15 @@
     "tablo": "Tablonun İçinde",
     "esnaf": "Esnaf Komedisi",
     "dev": "Dev Kahraman",
-    "social": "Otomatik Yayın"
+    "social": "Otomatik Yayın",
+    "group": {
+      "make": "Video yap",
+      "looks": "Video tarzları",
+      "publish": "Yayın",
+      "materials": "Malzemeler"
+    },
+    "wizardSteps": "Yeni video adımları",
+    "stepDone": "(tamamlandı)"
   },
   "stepNav": {
     "topic": "Konu",

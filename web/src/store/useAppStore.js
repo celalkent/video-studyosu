@@ -26,6 +26,7 @@ export const useAppStore = create(
       areas: null, // pages a restricted user may see; null = all
       route: parseHash(),
       sidebarCollapsed: false,
+      navOpen: {}, // menü grupları: { <grup>: açık mı }; yoksa grubun varsayılanı
       mobileNav: false,
       reduceMotion: false,
       toasts: [],
@@ -37,6 +38,7 @@ export const useAppStore = create(
       },
       syncRoute: () => set({ route: resolve(parseHash(), get().areas) }),
       toggleSidebar: () => set({ sidebarCollapsed: !get().sidebarCollapsed }),
+      setNavOpen: (id, open) => set({ navOpen: { ...get().navOpen, [id]: open } }),
       setMobileNav: (mobileNav) => set({ mobileNav }),
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),
       toast: (message, { kind = 'info', duration = 4500 } = {}) => {
@@ -47,7 +49,7 @@ export const useAppStore = create(
       },
       dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
     }),
-    { name: 'studio-ui', partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed, reduceMotion: s.reduceMotion }) },
+    { name: 'studio-ui', partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed, navOpen: s.navOpen, reduceMotion: s.reduceMotion }) },
   ),
 );
 
