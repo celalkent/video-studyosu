@@ -366,7 +366,8 @@
     "zaman": "Zaman Yolcusu",
     "tablo": "Tablonun İçinde",
     "esnaf": "Esnaf Komedisi",
-    "dev": "Dev Kahraman"
+    "dev": "Dev Kahraman",
+    "social": "Otomatik Yayın"
   },
   "stepNav": {
     "topic": "Konu",
@@ -1024,7 +1025,7 @@
     "title": "Yapay zekâ modeli",
     "description": "Senaryoyu yazan model ve API anahtarı. Kaydedince .env dosyası güncellenir, yeniden başlatma gerekmez.",
     "adminOnly": "Bu ayarları yalnızca yönetici değiştirebilir.",
-    "model": "Model",
+    "model": "Sahneleri planlayan model",
     "modelHint": "Boş bırakılırsa varsayılan: {model}. build.nvidia.com'daki model adını yazın.",
     "key": "API anahtarı",
     "keyHintSaved": "Kayıtlı anahtarı değiştirmek için yenisini yazın; boş bırakırsanız mevcut anahtar kalır.",
@@ -1050,7 +1051,17 @@
     "test": "Bağlantıyı test et",
     "deleteKey": "Anahtarı sil",
     "deleteKeyTitle": "API anahtarı silinsin mi?",
-    "deleteKeyText": "Anahtar .env dosyasından kaldırılır. Yeni anahtar girilene kadar video üretilemez."
+    "deleteKeyText": "Anahtar .env dosyasından kaldırılır. Yeni anahtar girilene kadar video üretilemez.",
+    "writer": "Senaryoyu kim yazsın?",
+    "writerHint": "\"Yeni Video\" ve toplu üretim için geçerlidir. Seçilen model yanıt vermezse sıradakine geçilir.",
+    "writerAuto": "Otomatik",
+    "writerAutoDesc": "Claude bağlıysa Claude, değilse en iyi ücretsiz model.",
+    "writerFree": "En iyi ücretsiz",
+    "writerFreeDesc": "Inkling 2 Small. Denediğimiz ücretsiz modellerin en iyisi; senaryo 1-2 dakikada gelir.",
+    "writerFast": "Hızlı ücretsiz",
+    "writerFastDesc": "Nemotron Ultra. Saniyeler içinde yazar, dili ve bilgisi daha zayıftır.",
+    "writerCustom": "Özel",
+    "getKey": "NVIDIA'dan ücretsiz anahtar al"
   },
   "blender": {
     "preset": {
@@ -2384,5 +2395,85 @@
     "voiceAuto": "Anlatıcıya uygun",
     "voiceMine": "Ben seçeyim",
     "voiceAutoHint": "Kadın anlatıcıya kadın, erkek anlatıcıya erkek sesi seçilir; ücretsizdir. ElevenLabs sesleri için \"Ben seçeyim\"i açın."
+  },
+  "social": {
+    "description": "Biten videolarınız YouTube ve Instagram'a sizin yerinize yüklenir. Başlık, açıklama ve etiketler yayın paketinden gelir.",
+    "notLinked": "Hesap bağlı değil",
+    "linked": "Bağlı",
+    "link": "{name} hesabını bağla",
+    "linkedToast": "Hesap bağlandı.",
+    "unlink": "Bağlantıyı kaldır",
+    "unlinkTitle": "{name} bağlantısı kaldırılsın mı?",
+    "unlinkText": "Yayınlanmış videolar kalır. Sıradaki videolar, hesabı yeniden bağlayana kadar gönderilmez.",
+    "auto": "Otomatik gönderim",
+    "autoDesc": "Açıkken, bundan sonra biten her video sıradaki boş saate yerleşir.",
+    "autoSwitch": "Biten videoları kendiliğinden sıraya al",
+    "autoSwitchDesc": "Eski videolarınız gönderilmez, yalnız yeni bitenler.",
+    "linkFirst": "Önce YouTube ya da Instagram hesabınızı bağlayın.",
+    "ask": "Yayından önce bana sor",
+    "askDesc": "Video sırada bekler, siz onaylayınca yayınlanır. Kapatırsanız hiç sormadan yayınlanır.",
+    "platforms": "Nerede yayınlansın?",
+    "languages": "Hangi dildeki videolar?",
+    "times": "Her gün yayın saatleri",
+    "timeN": "{n}. yayın saati",
+    "timeAdd": "Saat ekle",
+    "timeRemove": "{time} saatini kaldır",
+    "timesHint": "O saatte bilgisayarınız ve Video Stüdyosu açık olmalı. Kaçan video, uygulama açılınca yayınlanır.",
+    "privacyLabel": "YouTube'da kimler görsün?",
+    "privacy": {
+      "public": "Herkes",
+      "unlisted": "Bağlantısı olan",
+      "private": "Yalnız ben"
+    },
+    "saved": "Kaydedildi.",
+    "autoOn": "Otomatik gönderim açık.",
+    "queue": "Yayın sırası",
+    "queueDesc": "Gönderilecek, onay bekleyen ve gönderilemeyen videolar.",
+    "emptyTitle": "Sırada video yok",
+    "emptyBody": "Bir videonun sayfasında \"Yayınla\"ya basın ya da otomatik gönderimi açın.",
+    "published": "Yayınlananlar",
+    "state": {
+      "onay": "Onayınızı bekliyor",
+      "bekliyor": "Sırada",
+      "yukleniyor": "Yükleniyor",
+      "yayinda": "Yayında",
+      "hata": "Gönderilemedi"
+    },
+    "open": "Aç",
+    "approve": "Onayla",
+    "now": "Şimdi yayınla",
+    "retry": "Yeniden dene",
+    "remove": "{title} videosunu listeden çıkar",
+    "share": "Yayınla",
+    "shareDesc": "Video seçtiğiniz hesaplara yüklenir.",
+    "when": "Ne zaman?",
+    "whenNow": "Şimdi",
+    "whenLater": "İleri bir tarihte",
+    "whenAt": "Yayın tarihi ve saati",
+    "schedule": "Sıraya koy",
+    "sending": "Video gönderiliyor. Durumu Otomatik Yayın sayfasında görünür.",
+    "scheduled": "Video sıraya kondu.",
+    "guide": "Adım adım anlatımı aç",
+    "yt": {
+      "intro": "Google'dan alacağınız ücretsiz bir kimlikle kanalınız bağlanır. Bir kez yapılır.",
+      "file": "Google'dan indirdiğiniz dosya",
+      "fileHint": "Adı client_secret ile başlar. Seçince aşağıdaki iki alan dolar.",
+      "badFile": "Bu dosya okunamadı. İstemci türünü \"Masaüstü uygulaması\" seçerek oluşturduğunuz dosyayı seçin.",
+      "id": "İstemci kimliği",
+      "secret": "İstemci gizli anahtarı",
+      "go": "Google ile izin ver",
+      "waiting": "Açılan Google sekmesinde izin verin, sonra buraya dönün. Sekme açılmadıysa:",
+      "again": "izin sayfasını aç"
+    },
+    "ig": {
+      "intro": "Instagram hesabınız profesyonel (İşletme ya da İçerik üreticisi) olmalı ve bir Facebook sayfasına bağlı olmalı. Bir kez yapılır.",
+      "appId": "Uygulama kimliği",
+      "appIdHint": "Meta uygulamanızın Ayarlar, Temel bölümünde.",
+      "appSecret": "Uygulama gizli anahtarı",
+      "appSecretHint": "Aynı sayfada \"Göster\"e basınca görünür.",
+      "token": "Erişim anahtarı",
+      "tokenHint": "Graph API Explorer sayfasından kopyalanır.",
+      "go": "Bağla"
+    }
   }
 }

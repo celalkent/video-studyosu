@@ -1,0 +1,5 @@
+# Seslendirme (edge-tts) ve ölçümler; VideoStudyosuKur.bat yükler, elle: pip install -r requirements.txt
+edge-tts>=7.4.2
+numpy>=2.5
+pillow>=12
+scipy>=1.17

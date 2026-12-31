@@ -1,0 +1,2 @@
+# Windows komut dosyaları CRLF ister; GitHub'ın zip'inde ve sitede de böyle iner
+*.bat text eol=crlf

@@ -141,6 +141,7 @@ function createApp(deps = {}) {
     next();
   });
 
+  app.locals.yayin = new Map(); // stüdyolar videolarını Otomatik Yayın'a buradan bildirir (src/social)
   // Stil Stüdyosu uçları (/api/styles/*): yükleme, analiz, link bilgisi, profil kütüphanesi
   styles.registerStyleRoutes(app, { visionChat: deps.visionChat, fetch: deps.linkFetch });
   // Videodan Üret (/api/references/*): izleyiciyi tutan nedenlerin analizi + aynı tarzda yeni video şablonu
@@ -992,6 +993,28 @@ function createApp(deps = {}) {
     res.set('Content-Disposition', `attachment; filename="yayin_paketi_v${v.n}.txt"`);
     res.send('\ufeff' + publishLib.packageText(v.publish));
   });
+  // Otomatik Yayın (/api/social/*): biten videoları YouTube ve Instagram'a gönderir
+  const lastVersion = (p) => p.versions[p.versions.length - 1];
+  const projectForSocial = (user, id, p) => {
+    const v = lastVersion(p), dosya = path.join(projectDir(user, id), `video_v${v.n}.mp4`), d = v.design || {};
+    const klipler = fs.existsSync(dosya) ? [{ dil: d.language === 'en' ? 'en' : 'tr', format: d.format || 'dikey', baslik: v.script.title, dosya }] : [];
+    return { id, baslik: v.script.title, klipler, bitti: klipler.length ? fs.statSync(dosya).mtime.toISOString() : '' };
+  };
+  app.locals.yayin.set('videos', {
+    get: (user, id) => { const p = loadProject(user, id); return p && p.versions.length ? projectForSocial(user, id, p) : null; },
+    list: (user) => listProjects(user).map(({ id, p }) => projectForSocial(user, id, p)).filter((v) => v.klipler.length),
+    async meta(user, id) {
+      const p = loadProject(user, id), v = lastVersion(p), d = v.design || {};
+      if (!v.publish) {
+        const pkg = await publishLib.createPackage({ topic: p.topic, title: v.script.title, audience: p.audience, language: d.language, format: d.format, narration: (v.script.scenes || []).map((s) => s.text).filter(Boolean).join(' ') }, { chat });
+        const fresh = loadProject(user, id), fv = fresh && fresh.versions.find((x) => x.n === v.n); if (fv) { fv.publish = pkg; saveProject(user, id, fresh); }
+        return { platforms: pkg.platforms, yapay: false };
+      }
+      return { platforms: v.publish.platforms, yapay: false };
+    },
+  });
+  app.locals.social = require('./src/social').registerSocialRoutes(app, deps.social);
+
   // --- Depolama ve kullanım ---------------------------------------------------
   // Eski sürümlerin video dosyaları silinir (kayıt ve numaralar kalır); en son `keep` sürüm (varsayılan 1) dokunulmaz.
   app.post('/api/videos/:id/prune', (req, res) => {
@@ -1066,7 +1089,9 @@ if (require.main === module) {
   const port = Number(process.env.PORT) || 3100;
   const app = createApp();
   app.locals.batches.start(); // yarım kalan toplu üretimler kaldığı yerden sürer
-  const server = app.listen(port, () => {
+  app.locals.social.start(); // zamanı gelen yayınlar gönderilir
+  // HOST boşsa ağdaki bütün adresler dinlenir; 127.0.0.1 yalnız bu bilgisayar demektir (VideoStudyosuKur.bat böyle kurar)
+  const server = app.listen(port, process.env.HOST || undefined, () => {
     console.log(`Panel hazır: http://localhost:${port}`);
     // Video motorunu arka planda ısıt (ilk videoyu hızlandırır)
     render.getBundle().then(() => console.log('Video motoru hazır.')).catch((e) => console.error('[hata] Video motoru hazırlanamadı:', e.message));

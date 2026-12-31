@@ -234,9 +234,22 @@ test('senarist zinciri: Claude kimliği varsa önce Claude, hata verirse NVIDIA 
     });
     assert.strictEqual(out, 'nvidia yanıtı');
     assert.strictEqual(seen[0], 'claude-opus-5-5');
-    assert.ok(seen[1].startsWith('nvidia/'));
+    assert.strictEqual(seen[1], S.FREE_WRITER);
   } finally {
     for (const [k, v] of [['ANTHROPIC_API_KEY', keep.k], ['SCRIPT_WRITER_MODEL', keep.m], ['SCRIPT_WRITER_CLAUDE', keep.c]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
+});
+
+test('senarist zinciri: panelde ücretsiz model seçilince öteki ücretsizler yedekte kalır', () => {
+  const keep = process.env.SCRIPT_WRITER_MODEL;
+  try {
+    process.env.SCRIPT_WRITER_MODEL = S.FAST_WRITER;
+    const list = S.writerModels();
+    assert.deepStrictEqual(list.slice(0, 2), [S.FAST_WRITER, S.FREE_WRITER]);
+    assert.strictEqual(new Set(list).size, list.length);
+    assert.ok(!list.some((m) => m.startsWith('claude')), 'ücretsiz seçilmişse Claude kullanılmaz');
+  } finally {
+    if (keep === undefined) delete process.env.SCRIPT_WRITER_MODEL; else process.env.SCRIPT_WRITER_MODEL = keep;
   }
 });
 
@@ -279,7 +292,14 @@ test('planlayıcı: NVIDIA zaman aşımında Claude Code yedeği; sonraki istekl
   S.resetPlannerCooldown();
   // Geçersiz anahtar gibi servis dışı hatalar yedeğe gitmez
   await assert.rejects(S.plannerChat([], {}, { ...deps, nvidia: async () => { throw new Error('NVIDIA API hatası 401: x'); } }), /401/);
-  // Yedek yoksa hata aynen döner
+  // Claude yoksa istek öteki ücretsiz modele gider, sonraki istekler susan modeli beklemez
+  const models = [];
+  const free = { ...deps, available: () => false, nvidia: async (m, o) => { models.push(o.model || 'varsayılan'); if (!o.model) throw Object.assign(new Error('timeout'), { name: 'TimeoutError' }); return '{"ok":2}'; } };
+  assert.strictEqual(await S.plannerChat([], {}, free), '{"ok":2}');
+  assert.strictEqual(await S.plannerChat([], {}, free), '{"ok":2}');
+  assert.deepStrictEqual(models, ['varsayılan', S.FAST_WRITER, S.FAST_WRITER]);
+  S.resetPlannerCooldown();
+  // Yedek de yanıt vermezse ilk hata aynen döner
   await assert.rejects(S.plannerChat([], {}, { ...deps, available: () => false }), /timeout/);
   S.resetPlannerCooldown();
 });

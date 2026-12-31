@@ -1,9 +1,8 @@
-# Eğitici Kısa Video Paneli
+# Video Stüdyosu
 
 Konuyu yazın, kitleyi ve süreyi seçin; panel sizin için **seslendirmeli, altyazılı, hareketli, eğitici bir kısa video** hazırlasın. Videoyu indirebilir, beğenmediğiniz yeri yazarak yeni bir sürüm isteyebilir, istediğinizde eski sürüme dönebilirsiniz.
 
 ![Panel ekran görüntüsü](docs/ekran-goruntusu.png)
-<!-- Ekran görüntüsü yer tutucusu: paneli açıp bir video ürettikten sonra ekranın görüntüsünü docs/ekran-goruntusu.png olarak kaydedin. -->
 
 - Varsayılan olarak **ücretsiz** araçlarla çalışır: NVIDIA'nın ücretsiz yapay zekâ katmanı, Remotion ve ücretsiz Edge seslendirmesi. Ücretli ses servisleri (ElevenLabs, Azure, Google) yalnızca siz seçerseniz kullanılır.
 - Videolar MP4, 30 kare/sn: **dikey 1080x1920** ya da **yatay 1920x1080**. Anlatım tek parça ses dosyasıdır, altyazı kelime kelime ilerler; ayrıca `.srt` altyazı dosyası üretilir.
@@ -11,7 +10,18 @@ Konuyu yazın, kitleyi ve süreyi seçin; panel sizin için **seslendirmeli, alt
 
 ---
 
-## 1. Kurulum (ilk kez, bir defa)
+## 1. Kurulum
+
+### Windows: tek tıkla
+
+**[Kurulum sayfasını açın](https://celalkent.github.io/video-studyosu/)**, `VideoStudyosuKur.bat` dosyasını indirip çift tıklayın. Resimli anlatım, alınacak anahtarların bağlantıları ve sorun çözümleri o sayfadadır.
+
+- Node.js, Python, paketler ve video motoru `C:\VideoStudyosu` klasörüne kurulur; yönetici izni gerekmez (yalnız Microsoft Visual C++ eksikse sorulur). Bilgisayardaki başka kurulumlara dokunulmaz.
+- Panel yalnız bu bilgisayardan açılır (`HOST=127.0.0.1`). Giriş bilgileri `Giris-Bilgileri.txt` dosyasına yazılır.
+- Güncellemek için dosyaya yeniden çift tıklayın; videolar ve ayarlar kalır.
+- `EkOzellikler.bat`: Claude bağlantısı, konuşma tanıma, yapay zekâ ile görüntü üretimi ve ElevenLabs (hepsi isteğe bağlı).
+
+### Elle kurulum (Windows, Mac, Linux)
 
 ### Adım 1 — Node.js'i kurun
 1. https://nodejs.org adresine gidin.
@@ -78,12 +88,13 @@ Diğer bütün satırlar **boş bırakılabilir**; boş satır, aşağıdaki tab
 | Ayar | Varsayılan (boşsa) | Ne işe yarar |
 |---|---|---|
 | `NVIDIA_API_KEY` | — (zorunlu) | Senaryo için NVIDIA anahtarı (build.nvidia.com) |
-| `NVIDIA_MODEL` | `nvidia/nemotron-3.5-bolt-e4b` | Senaryo modeli. Model yoğunsa `nvidia/nemotron-3.5-lightning-30b-a3b` deneyin |
+| `NVIDIA_MODEL` | `nvidia/nemotron-3.5-lightning-30b-a3b` | Sahneleri planlayan hızlı model. Yanıt vermezse kendiliğinden yedeğe geçilir |
 | `NVIDIA_BASE_URL` | `https://integrate.api.nvidia.com/v1` | OpenAI uyumlu başka bir servis kullanılacaksa adresi |
 | `NVIDIA_THINKING` | `false` | Modelin "düşünme" modu (yavaşlatır) |
 | `ADMIN_USER`, `ADMIN_PASSWORD` | — | İlk kullanıcı (yalnızca ilk açılışta oluşturulur) |
 | `SESSION_SECRET` | geçici rastgele | Oturum çerezlerini imzalar; boşsa yeniden başlatınca oturumlar kapanır |
 | `PORT` | `3100` | Panel adresi: http://localhost:3100 |
+| `HOST` | ağdaki herkes | `127.0.0.1` yazılırsa panele yalnız bu bilgisayardan girilir (tek tık kurulum böyle ayarlar) |
 | `COOKIE_SECURE` | `false` | İnternete HTTPS ile açarken `true` |
 | `RENDER_GL` | otomatik | Ekran kartı sorunu varsa `swangle` |
 | `TTS_PROVIDER` | `edge` | `edge`, `elevenlabs`, `azure`, `google`, `piper` |
@@ -111,6 +122,28 @@ Diğer bütün satırlar **boş bırakılabilir**; boş satır, aşağıdaki tab
 | `REVISION_LIMIT` | `10` | Video başına en fazla değişiklik isteği |
 
 ---
+
+## Otomatik Yayın (YouTube ve Instagram)
+
+**Otomatik Yayın** sayfasında hesaplar bir kez bağlanır ([YouTube adımları](https://celalkent.github.io/video-studyosu/#youtube), [Instagram adımları](https://celalkent.github.io/video-studyosu/#instagram)). Sonra:
+
+- Her videonun sayfasında **Yayınla** düğmesi vardır: hemen ya da seçilen tarihte gönderir. Başlık, açıklama ve etiketler yayın paketinden alınır.
+- **Otomatik gönderim** açılırsa yeni biten videolar her gün seçilen saatlere sırayla yerleşir. Varsayılan olarak her video onay bekler.
+- Yayın saatinde bilgisayar ve panel açık olmalıdır; kaçan video panel açılınca gider. Yarıda kesilen YouTube yüklemesi kaldığı yerden sürer. Yayına çıkıp çıkmadığı belli olmayan gönderi kendiliğinden yinelenmez.
+- Hesap anahtarları yalnız `data/social/` klasöründe durur ve panele gönderilmez.
+
+## Senaryoyu yazan yapay zekâ
+
+**Ayarlar → Yapay zekâ modeli → Senaryoyu kim yazsın?** Otomatik seçenekte Claude bağlıysa Claude, değilse en iyi ücretsiz model yazar. Ücretsiz modeller uygulamanın kendi istemiyle 4 konuda denendi, metinler hangi modelden geldiği gizlenerek Claude'a puanlatıldı (1 Ocak 2027, 10 üzerinden):
+
+| Model | Dil | Hikâye | Doğruluk | Süre |
+|---|---|---|---|---|
+| Inkling 2 Small (en iyi ücretsiz) | 8,0 | 8,4 | 8,1 | 33-104 sn |
+| Nemotron 3 Ultra (hızlı ücretsiz) | 5,6 | 5,8 | 4,3 | 2-10 sn |
+| Nemotron 3.5 Super (4 konunun 2'si) | 5,3 | 6,0 | 6,3 | |
+| Qwen4 35B | 5,6 | 5,4 | 3,8 | 68-135 sn |
+
+Kimi K3.1 Pro, GLM 5.3 Flash, MiniMax M3.1 Flash ve Step 5 ücretsiz uçta yanıt vermedi.
 
 ## 2. Her kullanımda
 

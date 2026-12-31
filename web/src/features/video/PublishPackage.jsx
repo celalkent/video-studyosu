@@ -53,7 +53,7 @@ export function PublishPackage({ version }) {
 const LINK = 'inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface text-[13px] font-medium hover:bg-surface-2';
 
 // Paketin görünümü; stüdyo sayfaları da kullanır (StudioPackage). fallback: paket yokken gösterilecek kısa açıklama
-export function PackageCard({ pkg, busy, onMake: make, textUrl, cover = null, fallback = '' }) {
+export function PackageCard({ pkg, busy, onMake: make, textUrl, cover = null, fallback = '', share = null }) {
   const t = useT();
   const [tab, setTab] = useState('youtube');
   const titles = pkg?.platforms.youtube.titles || (pkg ? [pkg.platforms.youtube.title] : []);
@@ -62,6 +62,7 @@ export function PackageCard({ pkg, busy, onMake: make, textUrl, cover = null, fa
       <CardHeader icon={Megaphone} title={t('publish.title')} description={t('publish.description')}
         action={pkg && <button type="button" onClick={make} disabled={busy} title={t('publish.regenerate')} aria-label={t('publish.regenerate')} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-ink disabled:opacity-50"><RefreshCw className={cn('size-4', busy && 'animate-spin')} aria-hidden /></button>} />
       <div className="p-5 pt-4">
+        {share && <div className="mb-4">{share}</div>}
         {!pkg ? (
           <div className="space-y-3">
             {fallback && <CopyField label={t('publish.fieldDescription')} value={fallback} multiline />}

@@ -366,7 +366,8 @@
     "zaman": "Time Traveler",
     "tablo": "Into the Painting",
     "esnaf": "Shop Comedy",
-    "dev": "Giant Hero"
+    "dev": "Giant Hero",
+    "social": "Auto Publish"
   },
   "stepNav": {
     "topic": "Topic",
@@ -1024,7 +1025,7 @@
     "title": "AI model",
     "description": "The model that writes the script and its API key. Saving updates the .env file; no restart is needed.",
     "adminOnly": "Only an administrator can change these settings.",
-    "model": "Model",
+    "model": "Model that plans the scenes",
     "modelHint": "If left empty, the default is {model}. Enter the model name from build.nvidia.com.",
     "key": "API key",
     "keyHintSaved": "Type a new key to replace the saved one; leave it empty to keep the current key.",
@@ -1050,7 +1051,17 @@
     "test": "Test connection",
     "deleteKey": "Delete key",
     "deleteKeyTitle": "Delete the API key?",
-    "deleteKeyText": "The key is removed from the .env file. Videos cannot be made until a new key is entered."
+    "deleteKeyText": "The key is removed from the .env file. Videos cannot be made until a new key is entered.",
+    "writer": "Who writes the script?",
+    "writerHint": "Applies to \"New Video\" and batch production. If the chosen model does not answer, the next one is used.",
+    "writerAuto": "Automatic",
+    "writerAutoDesc": "Claude if linked, otherwise the best free model.",
+    "writerFree": "Best free",
+    "writerFreeDesc": "Inkling 2 Small. The best of the free models we tested; a script takes 1-2 minutes.",
+    "writerFast": "Fast free",
+    "writerFastDesc": "Nemotron Ultra. Writes in seconds, with weaker language and facts.",
+    "writerCustom": "Custom",
+    "getKey": "Get a free key from NVIDIA"
   },
   "blender": {
     "preset": {
@@ -2384,5 +2395,85 @@
     "voiceAuto": "Match the narrator",
     "voiceMine": "Let me choose",
     "voiceAutoHint": "A female narrator gets a female voice and a male narrator a male one, free of charge. For ElevenLabs voices, pick \"Let me choose\"."
+  },
+  "social": {
+    "description": "Finished videos are uploaded to YouTube and Instagram for you. Title, description and tags come from the publishing kit.",
+    "notLinked": "No account linked",
+    "linked": "Linked",
+    "link": "Link {name}",
+    "linkedToast": "Account linked.",
+    "unlink": "Unlink",
+    "unlinkTitle": "Unlink {name}?",
+    "unlinkText": "Published videos stay. Queued videos are not sent until you link the account again.",
+    "auto": "Automatic sending",
+    "autoDesc": "While on, every video finished from now on takes the next free time.",
+    "autoSwitch": "Queue finished videos automatically",
+    "autoSwitchDesc": "Older videos are not sent, only newly finished ones.",
+    "linkFirst": "Link your YouTube or Instagram account first.",
+    "ask": "Ask me before publishing",
+    "askDesc": "The video waits in the queue until you approve it. When off, it is published without asking.",
+    "platforms": "Where to publish?",
+    "languages": "Videos in which language?",
+    "times": "Daily publishing times",
+    "timeN": "Publishing time {n}",
+    "timeAdd": "Add time",
+    "timeRemove": "Remove {time}",
+    "timesHint": "Your computer and Video Studio must be on at that time. A missed video is published when the app opens.",
+    "privacyLabel": "Who can see it on YouTube?",
+    "privacy": {
+      "public": "Everyone",
+      "unlisted": "People with the link",
+      "private": "Only me"
+    },
+    "saved": "Saved.",
+    "autoOn": "Automatic sending is on.",
+    "queue": "Publishing queue",
+    "queueDesc": "Videos to be sent, waiting for approval, or not sent.",
+    "emptyTitle": "No videos in the queue",
+    "emptyBody": "Press \"Publish\" on a video's page or turn on automatic sending.",
+    "published": "Published",
+    "state": {
+      "onay": "Waiting for approval",
+      "bekliyor": "Queued",
+      "yukleniyor": "Uploading",
+      "yayinda": "Published",
+      "hata": "Not sent"
+    },
+    "open": "Open",
+    "approve": "Approve",
+    "now": "Publish now",
+    "retry": "Try again",
+    "remove": "Remove {title} from the list",
+    "share": "Publish",
+    "shareDesc": "The video is uploaded to the accounts you choose.",
+    "when": "When?",
+    "whenNow": "Now",
+    "whenLater": "At a later date",
+    "whenAt": "Publishing date and time",
+    "schedule": "Add to queue",
+    "sending": "Sending the video. Its status is on the Auto Publish page.",
+    "scheduled": "Video added to the queue.",
+    "guide": "Open the step-by-step guide (Turkish)",
+    "yt": {
+      "intro": "Your channel is linked with a free ID from Google. You do this once.",
+      "file": "File downloaded from Google",
+      "fileHint": "Its name starts with client_secret. Choosing it fills the two fields below.",
+      "badFile": "This file could not be read. Choose the file created with the client type \"Desktop app\".",
+      "id": "Client ID",
+      "secret": "Client secret",
+      "go": "Allow with Google",
+      "waiting": "Allow access in the Google tab that opened, then come back here. If no tab opened:",
+      "again": "open the permission page"
+    },
+    "ig": {
+      "intro": "Your Instagram account must be professional (Business or Creator) and linked to a Facebook page. You do this once.",
+      "appId": "App ID",
+      "appIdHint": "In your Meta app under Settings, Basic.",
+      "appSecret": "App secret",
+      "appSecretHint": "Shown on the same page when you press \"Show\".",
+      "token": "Access token",
+      "tokenHint": "Copied from the Graph API Explorer page.",
+      "go": "Link"
+    }
   }
 }

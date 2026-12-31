@@ -5,7 +5,9 @@
 const users = require('./users');
 const { updateEnv, maskSecret } = require('./envFile');
 
-const DEFAULT_MODEL = 'nvidia/nemotron-3.5-bolt-e4b';
+const { FREE_WRITER, FAST_WRITER } = require('./script');
+
+const DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
 const DEFAULT_BASE = 'https://integrate.api.nvidia.com/v1';
 const MODEL_RE = /^[\w.\-/:@]{1,160}$/;
 const KEY_RE = /^[\x21-\x7e]{8,400}$/; // boşluksuz, yazdırılabilir ASCII
@@ -26,6 +28,8 @@ function snapshot(user) {
     defaultBaseUrl: DEFAULT_BASE,
     thinking: env.NVIDIA_THINKING === 'true',
     visionModel: env.VISION_MODEL || '',
+    writer: env.SCRIPT_WRITER_MODEL || '', // boş: Claude bağlıysa o, değilse en iyi ücretsiz model
+    writers: { free: FREE_WRITER, fast: FAST_WRITER },
     hasKey: Boolean(env.NVIDIA_API_KEY),
     keyHint: maskSecret(env.NVIDIA_API_KEY),
     canEdit: isAdmin(user),
@@ -59,6 +63,10 @@ function registerSettingsRoutes(app, { fetchImpl = (...a) => fetch(...a), envFil
       const m = String(b.visionModel).trim();
       if (m && !MODEL_RE.test(m)) return res.status(400).json({ error: 'Görsel model adı geçersiz. Örnek: meta/llama-3.2-11b-vision-instruct' });
       changes.VISION_MODEL = m;
+    }
+    if (b.writer !== undefined && b.writer !== (process.env.SCRIPT_WRITER_MODEL || '')) {
+      if (!['', FREE_WRITER, FAST_WRITER].includes(b.writer)) return res.status(400).json({ error: 'Senarist seçimi geçersiz.' });
+      changes.SCRIPT_WRITER_MODEL = b.writer;
     }
     if (b.baseUrl !== undefined) {
       const u = String(b.baseUrl).trim().replace(/\/+$/, '');

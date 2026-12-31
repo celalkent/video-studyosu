@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Stüdyosu: tek tıkla kurulum</title>
+<meta name="description" content="Konuyu yazın, seslendirmeli ve altyazılı kısa videonuz hazırlansın. Windows için ücretsiz; tek dosyaya çift tıklayarak kurulur.">
+<meta property="og:title" content="Video Stüdyosu">
+<meta property="og:description" content="Konuyu yazın, seslendirmeli ve altyazılı kısa videonuz hazırlansın. Windows için ücretsiz.">
+<meta property="og:image" content="https://celalkent.github.io/video-studyosu/img/tas.jpg">
+<meta name="theme-color" content="#0f2e28">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b7a62'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="font/Rubik.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face { font-family: Rubik; src: url(font/Rubik.ttf) format("truetype"); font-weight: 300 900; font-display: swap; }
+:root {
+  --orman: #0f2e28; --yesil: #0b7a62; --yesil-koyu: #08604d; --zemin: #f4f7f6; --yuzey: #fff;
+  --yazi: #14302a; --soluk: #4d655f; --cizgi: #d5e0dc; --isaret: #ffc93c;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+body { margin: 0; background: var(--zemin); color: var(--yazi); font: 400 1.125rem/1.6 Rubik, "Segoe UI", sans-serif; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: var(--yesil-koyu); text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--yazi); outline-offset: 3px; border-radius: 4px; }
+.en { width: min(70rem, 100% - 2.5rem); margin-inline: auto; }
+h1, h2, h3 { line-height: 1.15; margin: 0; text-wrap: balance; }
+h2 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem); font-weight: 600; letter-spacing: -.015em; }
+h3 { font-size: 1.375rem; font-weight: 600; }
+p { margin: .75rem 0 0; max-width: 62ch; }
+
+/* Sayfanın tek kuralı: sarı halka, basılacak yer demektir */
+.bas { position: relative; border-radius: 6px; box-shadow: 0 0 0 4px var(--isaret); }
+
+.ust { background: var(--orman); color: #e9f2ef; }
+.ust a { color: inherit; }
+.bar { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; align-items: center; padding-block: 1.25rem; font-size: 1rem; }
+.bar strong { font-weight: 600; margin-right: auto; }
+.acilis { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 3.5rem; align-items: end; padding-block: 3rem 0; }
+h1 { font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.25rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.02; }
+.acilis p { color: #bcd2cb; font-size: 1.1875rem; }
+.indir { display: inline-block; margin-top: 2rem; padding: 1.1rem 1.75rem; border-radius: 12px; background: #fff; color: var(--orman) !important; font-size: 1.25rem; font-weight: 600; text-decoration: none; box-shadow: 0 0 0 5px var(--isaret); }
+.indir:hover { background: #fff6dc; }
+.acilis > div:first-child { padding-bottom: 3.5rem; }
+.telefon { display: none; }
+.acilis .not { font-size: 1rem; margin-top: 1.25rem; }
+.kareler { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; align-self: end; }
+.kareler img { border-radius: 14px 14px 0 0; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; object-position: top; }
+
+section { padding-block: 5rem 0; }
+.adimlar { list-style: none; margin: 2.5rem 0 0; padding: 0; counter-reset: a; }
+.adimlar > li { counter-increment: a; display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) minmax(0, 27rem); gap: 0 1.5rem; padding-block: 2.25rem; border-top: 1px solid var(--cizgi); }
+.adimlar > li::before { content: counter(a); font-size: 2.5rem; font-weight: 600; line-height: 1; color: var(--yesil); }
+figure { margin: 0; }
+figcaption { margin-top: .75rem; font-size: .9375rem; color: var(--soluk); }
+
+.pencere { border-radius: 8px; overflow: hidden; font-family: "Segoe UI", Rubik, sans-serif; font-size: .9375rem; line-height: 1.45; box-shadow: 0 10px 28px -14px rgb(15 46 40 / .5); }
+.mavi { background: #0a5fb4; color: #fff; padding: 1.25rem 1.25rem 1.5rem; }
+.mavi b { display: block; font-size: 1.25rem; font-weight: 400; margin-bottom: .5rem; }
+.mavi .alt { display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem; }
+.mavi .dugme { border: 2px solid #fff; padding: .25rem .9rem; border-radius: 0; }
+.mavi .ek { display: inline-block; margin-top: .6rem; padding: 0 .3rem; text-decoration: underline; }
+.mavi + .mavi { margin-top: 1rem; }
+.siyah { background: #0c0c0c; color: #ddd; padding: 1.1rem 1.25rem; font: .875rem/1.6 Consolas, "Courier New", monospace; white-space: pre-wrap; }
+.beyaz { background: #fff; padding: 1.25rem; border: 1px solid var(--cizgi); }
+.kutu { border: 1px solid #b9c8c3; border-radius: 8px; padding: .5rem .75rem; margin: .25rem 0 .9rem; color: var(--soluk); }
+.yesil-dugme { display: inline-block; background: var(--yesil); color: #fff; border-radius: 8px; padding: .5rem 1.1rem; font-weight: 600; }
+.dosya { display: flex; align-items: center; gap: .9rem; }
+.dosya svg { flex: none; }
+.dosya span { overflow-wrap: anywhere; }
+
+.anahtarlar { margin-top: 2.5rem; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 16px; }
+.anahtar { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .5rem 2rem; padding: 2rem; }
+.anahtar + .anahtar { border-top: 1px solid var(--cizgi); }
+.anahtar .durum { margin-top: .4rem; font-size: 1rem; color: var(--soluk); }
+.anahtar .gerek { color: var(--yesil-koyu); font-weight: 600; }
+.anahtar p:first-child { margin-top: 0; }
+ol.duz { margin: .75rem 0 0; padding-left: 1.4rem; max-width: 62ch; }
+ol.duz li { padding-left: .3rem; margin-top: .5rem; }
+.git { display: inline-block; margin-top: 1.1rem; padding: .7rem 1.2rem; border-radius: 10px; background: var(--yesil); color: #fff; font-weight: 600; text-decoration: none; }
+.git:hover { background: var(--yesil-koyu); }
+
+.yayin { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3.5rem; margin-top: 2.5rem; }
+.yayin ol { margin: 1.25rem 0 0; padding-left: 1.4rem; }
+.yayin li { margin-top: 1rem; padding-left: .3rem; }
+.yayin li::marker { font-weight: 600; color: var(--yesil); }
+
+details { border-top: 1px solid var(--cizgi); }
+details:last-of-type { border-bottom: 1px solid var(--cizgi); }
+summary { cursor: pointer; padding: 1.1rem 0; font-weight: 500; font-size: 1.1875rem; }
+details > div { padding-bottom: 1.5rem; }
+details p:first-child { margin-top: 0; }
+.sorular { margin-top: 2rem; }
+.son { margin-top: 6rem; background: var(--orman); color: #bcd2cb; padding-block: 2.5rem; font-size: 1rem; }
+.son a { color: #fff; }
+
+@media (max-width: 56rem) {
+  .acilis { grid-template-columns: 1fr; gap: 0; }
+  .telefon { display: inline; }
+  .kareler img { aspect-ratio: 9 / 13; }
+  .adimlar > li { grid-template-columns: 2.5rem minmax(0, 1fr); gap: 1.25rem 1rem; }
+  .adimlar figure { grid-column: 1 / -1; }
+  .anahtar, .yayin { grid-template-columns: 1fr; }
+  .anahtar { padding: 1.5rem 1.25rem; }
+  .yayin { gap: 3rem; }
+  section { padding-block-start: 4rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="ust">
+  <div class="en">
+    <nav class="bar" aria-label="Sayfa bölümleri">
+      <strong>Video Stüdyosu</strong>
+      <a href="#kurulum">Kurulum</a><a href="#anahtarlar">Sizden istenenler</a><a href="#youtube">YouTube ve Instagram</a><a href="#sorun">Sorun çözme</a>
+    </nav>
+    <div class="acilis">
+      <div>
+        <h1>Konuyu yazın, videonuz hazırlansın</h1>
+        <p>Video Stüdyosu bilgisayarınızda çalışan ücretsiz bir programdır. Senaryoyu yazar, seslendirir, altyazısını ekler ve videoyu indirmeniz için hazırlar.</p>
+        <a class="indir" href="VideoStudyosuKur.bat" download>Kurulum dosyasını indir</a>
+        <p class="not">Windows 10 ve 11 içindir. Bu sayfada <strong>sarı halka</strong>, basacağınız yeri gösterir.<span class="telefon"> Telefondaysanız bu sayfayı bilgisayarınızda açın.</span></p>
+      </div>
+      <div class="kareler">
+        <img src="img/tas.jpg" width="360" height="640" alt="Programın ürettiği videodan kare: sur dibinde dev bir taş gülle">
+        <img src="img/tren.jpg" width="360" height="640" alt="Programın ürettiği videodan kare: kırmızı oyuncak tren">
+        <img src="img/mide.jpg" width="360" height="640" alt="Programın ürettiği videodan kare: midenin piksel çizimi">
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="en">
+<section id="kurulum">
+  <h2>Dört adımda kurulum</h2>
+  <p>Hiçbir program bilmeniz gerekmez. Gerekenlerin hepsini kurulum dosyası indirir ve yerleştirir.</p>
+  <ol class="adimlar">
+    <li>
+      <div>
+        <h3>Dosyayı indirin</h3>
+        <p><a href="VideoStudyosuKur.bat" download>VideoStudyosuKur.bat</a> dosyası "İndirilenler" klasörüne iner.</p>
+        <p>Tarayıcı "bu dosya zararlı olabilir" derse <strong>Sakla</strong> düğmesine basın. Düğmeyi göremezseniz dosya adının yanındaki üç noktaya basın. Bu uyarı, internetten inen her .bat dosyasında çıkar.</p>
+      </div>
+      <figure>
+        <div class="pencere beyaz" role="img" aria-label="Tarayıcının indirme uyarısı. Sakla düğmesi işaretli.">
+          <div class="dosya">
+            <svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true"><path d="M3 1h19l11 11v26a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="#eef3f1" stroke="#8ba39b"/><circle cx="17" cy="24" r="6" fill="none" stroke="#4d655f" stroke-width="3" stroke-dasharray="3 1.7"/></svg>
+            <span>VideoStudyosuKur.bat<br><span style="color:var(--soluk)">Bu dosya zararlı olabilir</span></span>
+          </div>
+          <div style="margin-top:1rem;display:flex;gap:1rem;justify-content:flex-end"><span style="padding:.4rem 1rem">Sil</span><span class="bas" style="padding:.4rem 1rem;background:#eef3f1">Sakla</span></div>
+        </div>
+      </figure>
+    </li>
+    <li>
+      <div>
+        <h3>Dosyaya çift tıklayın</h3>
+        <p>Windows mavi bir uyarı gösterirse önce <strong>Ek bilgi</strong> yazısına, sonra <strong>Yine de çalıştır</strong> düğmesine basın.</p>
+        <p>Windows bu uyarıyı, tanımadığı her program için gösterir. Dosyanın içinde ne yazdığını <a href="https://github.com/celalkent/video-studyosu/blob/main/VideoStudyosuKur.bat">buradan okuyabilirsiniz</a>.</p>
+      </div>
+      <figure>
+        <div class="pencere mavi" role="img" aria-label="Windows uyarısı, birinci görünüm. Ek bilgi yazısı işaretli."><b>Windows kişisel bilgisayarınızı korudu</b>Tanınmayan bir uygulamanın başlatılması engellendi.<br><span class="ek bas">Ek bilgi</span><div class="alt"><span class="dugme">Çalıştırma</span></div></div>
+        <div class="pencere mavi" role="img" aria-label="Windows uyarısı, ikinci görünüm. Yine de çalıştır düğmesi işaretli."><b>Windows kişisel bilgisayarınızı korudu</b>Uygulama: VideoStudyosuKur.bat<div class="alt"><span class="dugme bas">Yine de çalıştır</span><span class="dugme">Çalıştırma</span></div></div>
+      </figure>
+    </li>
+    <li>
+      <div>
+        <h3>Bitmesini bekleyin</h3>
+        <p>Siyah bir pencere açılır ve altı adımı kendisi yapar. İnternet hızınıza göre 10-20 dakika sürer. Pencereyi kapatmayın, bilgisayarı da uykuya almayın.</p>
+        <p>Yarıda kalırsa dosyaya yeniden çift tıklayın; biten adımlar atlanır.</p>
+      </div>
+      <figure>
+        <div class="pencere siyah" role="img" aria-label="Kurulum penceresi. Altı adımın dördüncüsü sürüyor."> [1/6] Uygulama
+ [2/6] Node.js
+ [3/6] Python
+ [4/6] Paketler (en uzun adım, birkaç
+       dakika sürer)</div>
+      </figure>
+    </li>
+    <li>
+      <div>
+        <h3>Giriş yapın</h3>
+        <p>Kurulum bitince program tarayıcınızda açılır. Kullanıcı adı ve şifreniz siyah pencerede yazar. Aynı bilgiler <strong>C:\VideoStudyosu</strong> klasöründeki <strong>Giris-Bilgileri.txt</strong> dosyasında da durur.</p>
+        <p>Sonraki günlerde masaüstündeki <strong>Video Stüdyosu</strong> simgesine çift tıklamanız yeterli.</p>
+      </div>
+      <figure>
+        <div class="pencere beyaz" role="img" aria-label="Programın giriş ekranı. Giriş yap düğmesi işaretli.">Kullanıcı adı<div class="kutu">admin</div>Şifre<div class="kutu">siyah pencerede yazan şifre</div><span class="yesil-dugme bas">Giriş yap</span></div>
+        <figcaption>Çizimler gerçek ekranları özetler. Sizde yazılar biraz farklı olabilir.</figcaption>
+      </figure>
+    </li>
+  </ol>
+</section>
+
+<section id="anahtarlar">
+  <h2>Sizden istenenler</h2>
+  <p>Programın senaryo yazabilmesi için bir anahtar gerekir. Anahtar, internetteki bir hizmetin size verdiği uzun bir şifredir. Yalnız ilki zorunludur ve ücretsizdir. Anahtarlarınızı kimseyle paylaşmayın.</p>
+  <div class="anahtarlar">
+    <div class="anahtar" id="nvidia">
+      <div><h3>NVIDIA anahtarı</h3><div class="durum"><span class="gerek">Gerekli</span>, ücretsiz</div></div>
+      <div>
+        <p>Senaryoyu yazan ücretsiz yapay zekâ bu anahtarla çalışır.</p>
+        <ol class="duz">
+          <li>Aşağıdaki düğmeye basın, e-postanızla ücretsiz hesap açın. Telefon doğrulaması isteyebilir.</li>
+          <li><strong>Generate API Key</strong> düğmesine basın ve <strong>nvapi-</strong> ile başlayan yazıyı kopyalayın.</li>
+          <li>Video Stüdyosu'nda <strong>Ayarlar</strong> sayfasını açın, <strong>Yapay zekâ modeli</strong> bölümündeki <strong>API anahtarı</strong> kutusuna yapıştırıp kaydedin.</li>
+        </ol>
+        <a class="git" href="https://build.nvidia.com/settings/api-keys" target="_blank" rel="noopener">NVIDIA anahtar sayfasını aç</a>
+      </div>
+    </div>
+    <div class="anahtar">
+      <div><h3>Pixabay anahtarı</h3><div class="durum">Yalnız "Gerçekçi Video" için, ücretsiz</div></div>
+      <div>
+        <p>Gerçek çekim görüntüleri buradan gelir. Hesap açıp sayfayı yenileyin; anahtarınız sayfada <strong>key</strong> satırının yanında yazar. Programda <strong>Gerçekçi Video</strong> sayfası anahtarı sizden ister.</p>
+        <a class="git" href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">Pixabay anahtar sayfasını aç</a>
+      </div>
+    </div>
+    <div class="anahtar">
+      <div><h3>Claude hesabı</h3><div class="durum">İsteğe bağlı, ücretli abonelik</div></div>
+      <div>
+        <p>Senaryolar belirgin biçimde iyileşir. Aboneliğiniz varsa masaüstündeki <strong>Video Stüdyosu - Ek Özellikler</strong> simgesine çift tıklayın, <strong>1</strong> yazıp Enter'a basın ve açılan sayfada giriş yapın.</p>
+        <p><a href="https://claude.com/pricing" target="_blank" rel="noopener">Claude aboneliklerine bakın</a></p>
+      </div>
+    </div>
+    <div class="anahtar">
+      <div><h3>ElevenLabs anahtarı</h3><div class="durum">İsteğe bağlı, ücretli</div></div>
+      <div>
+        <p>Daha doğal insan sesleri verir. Program bu anahtar olmadan da ücretsiz Türkçe ve İngilizce seslerle konuşur. Anahtarı aldıktan sonra <strong>Ek Özellikler</strong> simgesini açıp <strong>4</strong> yazın.</p>
+        <p><a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener">ElevenLabs anahtar sayfasını açın</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Videolar kendiliğinden yayınlansın</h2>
+  <p>İsterseniz program biten videoları YouTube ve Instagram hesabınıza yükler. Her hesabı bir kez bağlarsınız. Siz onaylamadan yayınlamaması için ayarlı gelir.</p>
+  <div class="yayin">
+    <div id="youtube">
+      <h3>YouTube'u bağlama</h3>
+      <p>Ücretsizdir. Kanalınızın bağlı olduğu Google hesabıyla yapın.</p>
+      <ol>
+        <li><a href="https://console.cloud.google.com/auth/overview/personal" target="_blank" rel="noopener">Google'ın kişisel kullanım sayfasını açın</a>. Uygulama türü olarak <strong>Masaüstü uygulaması</strong> (Desktop app) seçin, koşulları onaylayıp <strong>Devam</strong>'a basın. Çıkan pencerede <strong>JSON indir</strong> düğmesine basın. Bu dosya yalnız bir kez indirilebilir.</li>
+        <li><a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube iznini açan sayfaya gidin</a> ve <strong>Etkinleştir</strong>'e basın. Sayfanın üstünde az önce oluşan proje seçili olmalı (adı genellikle <strong>personal-mode-app</strong>).</li>
+        <li>Video Stüdyosu'nda <strong>Otomatik Yayın</strong> sayfasını açın, <strong>YouTube hesabını bağla</strong>'ya basın ve indirdiğiniz dosyayı seçin.</li>
+        <li><strong>Google ile izin ver</strong>'e basın. Açılan sayfada aynı Google hesabını seçin, bütün kutuları işaretleyip devam edin.</li>
+      </ol>
+    </div>
+    <div id="instagram">
+      <h3>Instagram'ı bağlama</h3>
+      <p>Ücretsizdir ama YouTube'dan uzun sürer. Instagram bunu yalnız profesyonel hesaplara açar.</p>
+      <ol>
+        <li>Telefonda Instagram'ı açın. Ayarlar'daki <strong>Hesap türü ve araçlar</strong> bölümünden profesyonel hesaba geçin. Ücretsizdir, geri alınabilir.</li>
+        <li><a href="https://www.facebook.com/pages/create" target="_blank" rel="noopener">Bir Facebook sayfası oluşturun</a> ve sayfa ayarlarındaki <strong>Bağlı hesaplar</strong> bölümünden Instagram hesabınızı bağlayın.</li>
+        <li><a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">Meta uygulama sayfasında</a> <strong>Uygulama oluştur</strong>'a basın. Kullanım amacı olarak <strong>Instagram'da mesajları ve içeriği yönet</strong>'i seçin.</li>
+        <li>Uygulamanın içinde bu kullanım amacını özelleştirin, soldan <strong>Facebook girişiyle API kurulumu</strong>'nu seçin ve içerik yönetimi için gereken bütün izinleri ekleyin.</li>
+        <li>Uygulamanın <strong>Ayarlar</strong>, <strong>Temel</strong> bölümünden uygulama kimliğini ve gizli anahtarı kopyalayın.</li>
+        <li><a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">Graph API Explorer'ı açın</a>, sağda uygulamanızı seçin ve şu izinleri ekleyin: <strong>instagram_basic</strong>, <strong>instagram_content_publish</strong>, <strong>pages_show_list</strong>, <strong>pages_read_engagement</strong>, <strong>business_management</strong>. Anahtarı oluşturun; açılan pencerede sayfanızı ve Instagram hesabınızı seçin.</li>
+        <li>Video Stüdyosu'nda <strong>Otomatik Yayın</strong> sayfasını açın, <strong>Instagram hesabını bağla</strong>'ya basın ve kopyaladığınız üç bilgiyi bir saat içinde yapıştırın.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="sorun">
+  <h2>Sorun çözme</h2>
+  <div class="sorular">
+    <details><summary>Windows dosyayı açmıyor, "Yine de çalıştır" düğmesi de yok</summary><div><p>Dosyaya sağ tıklayıp <strong>Özellikler</strong>'i açın. Alttaki <strong>Engellemeyi kaldır</strong> kutusunu işaretleyip <strong>Tamam</strong>'a basın, sonra dosyaya yeniden çift tıklayın.</p></div></details>
+    <details><summary>Kurulum yarıda kaldı ya da hata verdi</summary><div><p>İnternetinizi kontrol edip dosyaya yeniden çift tıklayın. Biten adımlar atlanır. Aynı hata sürerse virüs programınız indirmeyi engelliyor olabilir; bilgisayarı yeniden başlatıp bir kez daha deneyin.</p></div></details>
+    <details><summary>Şifremi bulamıyorum</summary><div><p><strong>C:\VideoStudyosu</strong> klasöründeki <strong>Giris-Bilgileri.txt</strong> dosyasını açın. Şifreyi programda değiştirdiyseniz dosyada ilk şifre yazar.</p></div></details>
+    <details><summary>Program açılmıyor ya da sayfa boş geliyor</summary><div><p>Masaüstündeki <strong>Video Stüdyosu</strong> simgesine çift tıklayın ve açılan siyah pencereyi kapatmayın; program o pencere açıkken çalışır. Sayfa yine gelmezse tarayıcıya <strong>localhost:3100</strong> yazın.</p></div></details>
+    <details><summary>"API anahtarı girilmemiş" ya da "geçersiz" yazıyor</summary><div><p><a href="#nvidia">NVIDIA anahtarı</a> adımlarını yeniden yapın. Kopyalarken baştaki <strong>nvapi-</strong> kısmının da geldiğinden emin olun.</p></div></details>
+    <details><summary>Video hazırlanırken "servis yanıt vermedi" yazıyor</summary><div><p>Ücretsiz yapay zekâ bazen yoğun olur. Birkaç dakika sonra yeniden deneyin. Sık oluyorsa Ayarlar'da <strong>Senaryoyu kim yazsın?</strong> sorusunda <strong>Hızlı ücretsiz</strong>'i seçin.</p></div></details>
+    <details><summary>Video zamanında yayınlanmadı</summary><div><p>Yayın saatinde bilgisayarınız ve Video Stüdyosu açık olmalı. Kaçan video, programı açınca gönderilir. Onay bekleyen videoları <strong>Otomatik Yayın</strong> sayfasından onaylayın.</p></div></details>
+    <details><summary>Yeni sürümü nasıl kurarım?</summary><div><p>Programı kapatın, <a href="VideoStudyosuKur.bat" download>kurulum dosyasını</a> yeniden indirip çift tıklayın. Videolarınız, ayarlarınız ve şifreniz yerinde kalır.</p></div></details>
+    <details><summary>Programı nasıl kaldırırım?</summary><div><p>Önce saklamak istediğiniz videoları indirin. Programı kapatın, <strong>C:\VideoStudyosu</strong> klasörünü ve masaüstündeki iki simgeyi silin. Bilgisayarda başka bir şey kalmaz; yalnız kurulumun eklediği Microsoft Visual C++ dosyaları durur, onları başka programlar da kullanır.</p></div></details>
+    <details><summary>Başka bir sorun var</summary><div><p><a href="https://github.com/celalkent/video-studyosu/issues">GitHub'da sorun bildirin</a>. Ekranda yazan hatayı ekleyin ama şifrenizi ve anahtarlarınızı yazmayın.</p></div></details>
+  </div>
+</section>
+
+<section id="gizlilik">
+  <h2>Bilgileriniz nerede durur?</h2>
+  <p>Videolarınız, anahtarlarınız ve hesap izinleriniz yalnız kendi bilgisayarınızda durur; bize hiçbir bilgi gelmez. Yazdığınız konu ve senaryo, onu işleyen hizmete gönderilir (örneğin NVIDIA ve ses hizmeti). YouTube ve Instagram izni yalnız sizin seçtiğiniz videoları yüklemek için kullanılır. İzni Otomatik Yayın sayfasından kaldırabilirsiniz.</p>
+</section>
+</main>
+
+<footer class="son"><div class="en">Video Stüdyosu açık kaynaklıdır, <a href="https://github.com/celalkent/video-studyosu">kodlarına GitHub'dan bakabilirsiniz</a>.</div></footer>
+</body>
+</html>

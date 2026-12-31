@@ -24,6 +24,7 @@ import { VoiceStudioPage } from './pages/VoiceStudioPage';
 import { MediaLibraryPage } from './pages/MediaLibraryPage';
 import { CharactersPage } from './pages/CharactersPage';
 import { BatchesPage } from './pages/BatchesPage';
+import { SocialPage } from './pages/SocialPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { t, useT } from './i18n';
 import { lookOf } from './lib/looks';
@@ -39,6 +40,7 @@ function Page({ route }) {
     case 'assets': return <MediaLibraryPage />;
     case 'characters': return <CharactersPage />;
     case 'batches': return <BatchesPage />;
+    case 'social': return <SocialPage />;
     case 'analytics': return <AnalyticsPage />;
     case 'reference': return <ReferencePage key={route.id || 'list'} id={route.id} />;
     case 'pixel': return <PixelPage key={route.id || 'list'} id={route.id} />;

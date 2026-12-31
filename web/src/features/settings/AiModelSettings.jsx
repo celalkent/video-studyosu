@@ -11,14 +11,12 @@ import { t, useT, fmtSec } from '../../i18n';
 // Sık kullanılan modeller (yazarak başka bir model de girilebilir).
 const MODEL_SUGGESTIONS = [
   'nvidia/nemotron-3.5-lightning-30b-a3b',
-  'nvidia/nemotron-3.5-bolt-e4b',
-  'meta/llama-3.3-70b-instruct',
-  'mistralai/mistral-small-3.1-24b-instruct-2503',
-  'qwen/qwen2.5-72b-instruct',
+  'nvidia/nemotron-3-ultra-550b-a55b',
+  'thinkingmachines/inkling-2-small',
 ];
 const VISION_SUGGESTIONS = ['meta/llama-3.2-11b-vision-instruct', 'meta/llama-3.2-90b-vision-instruct'];
 
-const toForm = (s) => ({ model: s.model, apiKey: '', baseUrl: s.baseUrl, thinking: s.thinking, visionModel: s.visionModel });
+const toForm = (s) => ({ model: s.model, apiKey: '', baseUrl: s.baseUrl, thinking: s.thinking, visionModel: s.visionModel, writer: s.writer });
 
 // Ayarlar > Yapay zekâ modeli. Kaydedilen değerler sunucuda .env dosyasına yazılır ve hemen geçerli olur.
 export function AiModelSettings() {
@@ -41,7 +39,7 @@ export function AiModelSettings() {
 
   const set = (patch) => { setForm((f) => ({ ...f, ...patch })); setTest(null); setError(''); };
   const dirty = saved && form && (form.apiKey.trim() !== '' || form.model.trim() !== saved.model || form.baseUrl.trim() !== saved.baseUrl
-    || form.thinking !== saved.thinking || form.visionModel.trim() !== saved.visionModel);
+    || form.thinking !== saved.thinking || form.visionModel.trim() !== saved.visionModel || form.writer !== saved.writer);
 
   async function save() {
     setSaving(true); setError('');
@@ -78,12 +76,6 @@ export function AiModelSettings() {
       <form className="space-y-5 p-5 pt-4" onSubmit={(e) => { e.preventDefault(); if (dirty && !ro) save(); }}>
         {ro && <Callout tone="info" icon={Lock}>{t('ai.adminOnly')}</Callout>}
 
-        <Field id="ai-model" label={t('ai.model')} hint={t('ai.modelHint', { model: saved.defaultModel })}>
-          <Input id="ai-model" list="ai-model-list" value={form.model} disabled={ro} placeholder={saved.defaultModel}
-            autoComplete="off" spellCheck={false} onChange={(e) => set({ model: e.target.value })} />
-          <datalist id="ai-model-list">{MODEL_SUGGESTIONS.map((m) => <option key={m} value={m} />)}</datalist>
-        </Field>
-
         <Field id="ai-key" label={t('ai.key')}
           hint={saved.hasKey ? t('ai.keyHintSaved') : t('ai.keyHintNew')}
           counter={saved.hasKey ? <Badge tone="brand" icon={KeyRound}>{t('ai.keySaved', { hint: saved.keyHint })}</Badge> : <Badge tone="warn">{t('ai.noKey')}</Badge>}>
@@ -96,11 +88,33 @@ export function AiModelSettings() {
               {showKey ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
             </Button>
           </div>
+          {!saved.hasKey && <a className="text-[13px] font-medium text-brand-700 underline underline-offset-4" href="https://build.nvidia.com/settings/api-keys" target="_blank" rel="noreferrer">{t('ai.getKey')}</a>}
         </Field>
+
+        <fieldset disabled={ro}>
+          <legend className="mb-2 text-[13px] font-medium text-ink">{t('ai.writer')}</legend>
+          <div className="space-y-2">
+            {[['', 'Auto'], [saved.writers.free, 'Free'], [saved.writers.fast, 'Fast'], ...(['', saved.writers.free, saved.writers.fast].includes(saved.writer) ? [] : [[saved.writer, 'Custom']])].map(([value, k]) => (
+              <label key={k} className="flex cursor-pointer items-start gap-3 rounded-xl border border-line px-4 py-3 has-checked:border-brand-500 has-checked:bg-brand-50">
+                <input type="radio" name="ai-writer" className="mt-0.5 size-4 accent-brand-600" checked={form.writer === value} onChange={() => set({ writer: value })} />
+                <span>
+                  <span className="block text-sm font-medium text-ink">{t(`ai.writer${k}`)}</span>
+                  <span className="block text-[12px] text-muted">{k === 'Custom' ? value : t(`ai.writer${k}Desc`)}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-[12px] text-muted">{t('ai.writerHint')}</p>
+        </fieldset>
 
         <details className="group rounded-xl border border-line px-4 py-3">
           <summary className="cursor-pointer text-[13px] font-medium text-ink">{t('ai.advanced')}</summary>
           <div className="mt-4 space-y-5">
+            <Field id="ai-model" label={t('ai.model')} hint={t('ai.modelHint', { model: saved.defaultModel })}>
+              <Input id="ai-model" list="ai-model-list" value={form.model} disabled={ro} placeholder={saved.defaultModel}
+                autoComplete="off" spellCheck={false} onChange={(e) => set({ model: e.target.value })} />
+              <datalist id="ai-model-list">{MODEL_SUGGESTIONS.map((m) => <option key={m} value={m} />)}</datalist>
+            </Field>
             <Field id="ai-base" label={t('ai.baseUrl')} hint={t('ai.baseUrlHint', { url: saved.defaultBaseUrl })}>
               <Input id="ai-base" value={form.baseUrl} disabled={ro} placeholder={saved.defaultBaseUrl} spellCheck={false}
                 onChange={(e) => set({ baseUrl: e.target.value })} />

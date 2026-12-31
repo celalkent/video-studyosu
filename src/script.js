@@ -587,7 +587,7 @@ async function nvidiaChat(messages, { model: modelOpt, maxTokens = 3072, tempera
   const key = process.env.NVIDIA_API_KEY;
   if (!key) throw Object.assign(new Error('NVIDIA_API_KEY .env dosyasında tanımlı değil.'), { userMessage: 'API anahtarı girilmemiş. Ayarlar > Yapay zekâ modeli bölümünden anahtarı girin.' });
   const base = (process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/$/, '');
-  const model = modelOpt || process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-bolt-e4b';
+  const model = modelOpt || process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-lightning-30b-a3b';
   const res = await fetch(`${base}/chat/completions`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -633,11 +633,19 @@ const isServiceDown = (e) => !!e && (e.name === 'TimeoutError' || e.name === 'Ab
 async function plannerChat(messages, opts = {}, { nvidia = nvidiaChat, claudeCode = claudeCodeChat, available = claudeCodeAvailable, now = Date.now, log = console } = {}) {
   const fallback = process.env.PLANNER_CLAUDE_CODE !== 'off' && available();
   const viaClaude = () => claudeCode(messages, { model: process.env.PLANNER_CLAUDE_CODE_MODEL || 'sonnet', effort: 'medium', timeoutMs: 240_000 });
-  if (fallback && now() < nvidiaDownUntil) return viaClaude();
+  const spare = () => nvidia(messages, { ...opts, model: FAST_WRITER });
+  if (now() < nvidiaDownUntil) { if (fallback) return viaClaude(); if (!opts.model) return spare(); }
   try {
     return await nvidia(messages, opts);
   } catch (e) {
-    if (!fallback || !isServiceDown(e)) throw e;
+    if (!isServiceDown(e)) throw e;
+    if (!fallback) {
+      // Claude yoksa: ücretsiz modeller tek tek susabiliyor, aynı istek öteki ücretsiz modele gider
+      if (opts.model) throw e;
+      nvidiaDownUntil = now() + PLANNER_COOLDOWN_MS;
+      log.warn?.(`[senaryo] planlama modeli yanıt vermedi (${e.name === 'Error' ? e.message.slice(0, 60) : e.name}); 10 dk ${FAST_WRITER} kullanılacak`);
+      return spare().catch(() => { throw e; });
+    }
     nvidiaDownUntil = now() + PLANNER_COOLDOWN_MS;
     log.warn?.(`[senaryo] NVIDIA yanıt vermedi (${e.name === 'Error' ? e.message.slice(0, 60) : e.name}); planlama 10 dk Claude Code ile yapılacak`);
     return viaClaude();
@@ -840,7 +848,12 @@ function sentenceFixMessages({ topic, language, scenes, failed, check }) {
 // Teknik alanlar (plan, mekân, poz, efekt) 2. aşamada hızlı modele bırakılır; böylece model dikkatini yazıya verir.
 // Model zinciri: ilki en iyisi; yanıt vermezse (zaman aşımı / sunucu hatası) sıradakine geçilir. Düşen model
 // 10 dakika atlanır (her videoda aynı zaman aşımı beklenmesin). SCRIPT_WRITER_MODEL virgülle ayrılmış liste olabilir.
-const WRITER_MODEL_DEFAULT = 'nvidia/nemotron-3-ultra-550b-a55b,nvidia/nemotron-3.5-super-vl-120b-a12b';
+// Ücretsiz modeller uygulamanın kendi istemiyle yarıştırıldı (1.1.2027; 3 Türkçe + 1 İngilizce konu, kör puanlama, 10 üzerinden dil/hikâye/doğruluk):
+//   Inkling 2 Small 8,0/8,4/8,1 (33-104 sn) · Nemotron Ultra 5,6/5,8/4,3 (2-10 sn) · Qwen4 35B 5,6/5,4/3,8 · Nemotron Super 5,3/6,0/6,3 (4 konunun 2'si)
+//   Kimi K3.1 Pro, GLM 5.3 Flash, MiniMax M3.1 ve Step 5 ücretsiz uçta kısa bir soruya bile 100 sn'de yanıt vermedi.
+const FREE_WRITER = 'thinkingmachines/inkling-2-small';
+const FAST_WRITER = 'nvidia/nemotron-3-ultra-550b-a55b';
+const WRITER_MODEL_DEFAULT = `${FREE_WRITER},${FAST_WRITER},nvidia/nemotron-3.5-super-vl-120b-a12b`;
 const CLAUDE_WRITER_MODEL = 'claude-opus-5-5';
 // Claude kimlik bilgisi: .env'de ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN ya da `ant auth login` profili (yalnızca
 // varlığına bakılır, içeriği okunmaz). SCRIPT_WRITER_CLAUDE=off Claude'u zincirden çıkarır.
@@ -868,7 +881,10 @@ function claudeCodeAvailable() {
 // ardından NVIDIA modelleri yedek
 const writerModels = () => {
   const first = claudeAvailable() ? CLAUDE_WRITER_MODEL : claudeCodeAvailable() ? CLAUDE_CODE : null;
-  const list = process.env.SCRIPT_WRITER_MODEL || (first ? `${first},${WRITER_MODEL_DEFAULT}` : WRITER_MODEL_DEFAULT);
+  const chosen = process.env.SCRIPT_WRITER_MODEL;
+  // Panelde tek ücretsiz model seçilmişse ötekiler yine yedekte bekler
+  if (chosen === FREE_WRITER || chosen === FAST_WRITER) return [chosen, ...WRITER_MODEL_DEFAULT.split(',').filter((m) => m !== chosen)];
+  const list = chosen || (first ? `${first},${WRITER_MODEL_DEFAULT}` : WRITER_MODEL_DEFAULT);
   return String(list).split(',').map((s) => s.trim()).filter(Boolean);
 };
 const isClaudeModel = (m) => /^claude-/.test(String(m || ''));
@@ -959,7 +975,7 @@ async function writerChat(messages, { log = console, now = Date.now, chat = nvid
     try {
       if (model === CLAUDE_CODE) return await claudeCode(messages);
       if (isClaudeModel(model)) return await claude(messages, { model });
-      return await chat(messages, { model, maxTokens: 4096, temperature: 0.8, timeoutMs: i < order.length - 1 ? 75_000 : 120_000 });
+      return await chat(messages, { model, maxTokens: 8000, temperature: 0.8, timeoutMs: model === FREE_WRITER ? 180_000 : i < order.length - 1 ? 75_000 : 120_000 });
     } catch (e) {
       lastErr = e;
       if (e.userMessage && /API anahtarı/.test(e.userMessage)) throw e;
@@ -1583,5 +1599,5 @@ module.exports = {
   normalizeAudience, sceneCountFor, buildSystemPrompt, buildReviseMessages, validateScript, validatePlan,
   extractJson, fitDurations, isFullSentence, wordCount, applyRevision, createScript, reviseScript, changedScenes, REVISE_ATTEMPTS,
   storyboardScript, suggestScene, suggestTopics, shortenNarration, targetWords, ttsPace,
-  buildNarration, nvidiaChat, writerChat, writerEnabled, writerModel, writeStory, validateStory, writerPrompt, NARRATOR, dialogueSceneCount, EMOTIONS, normEmotion, writerModels, claudeChat, claudeAvailable, claudeCodeChat, claudeCodeArgs, claudeCodeAvailable, proofStory, proofMessages, reviseLocation, requestJson, locationIdsOf: (script) => LOC.distinctLocations((script && script.scenes) || []), normalizeDesign, expandTopic, briefText, validateBrief,
+  buildNarration, nvidiaChat, writerChat, writerEnabled, writerModel, FREE_WRITER, FAST_WRITER, writeStory, validateStory, writerPrompt, NARRATOR, dialogueSceneCount, EMOTIONS, normEmotion, writerModels, claudeChat, claudeAvailable, claudeCodeChat, claudeCodeArgs, claudeCodeAvailable, proofStory, proofMessages, reviseLocation, requestJson, locationIdsOf: (script) => LOC.distinctLocations((script && script.scenes) || []), normalizeDesign, expandTopic, briefText, validateBrief,
 };

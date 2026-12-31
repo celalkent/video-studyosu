@@ -1,0 +1,236 @@
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+chcp 65001 >nul
+title Video Stüdyosu - Kurulum
+
+rem ============================================================================
+rem  Video Stüdyosu tek tık kurulum (Windows 10/11, 64 bit)
+rem  Kaynak: https://github.com/celalkent/video-studyosu
+rem
+rem  Ne yapar?
+rem   1. Uygulamayı GitHub'dan C:\VideoStudyosu klasörüne indirir
+rem   2. Node.js ve Python'u yalnız bu klasörün içine koyar (sisteme kurmaz)
+rem   3. Gerekli paketleri yükler, giriş şifresi üretir, masaüstüne kısayol koyar
+rem  Yeniden çalıştırmak uygulamayı günceller; videolar, ayarlar ve şifre kalır.
+rem  Uygulama klasörünün içinden çalıştırılırsa indirme yapmaz, o klasörü kurar.
+rem ============================================================================
+
+set "DEPO=https://github.com/celalkent/video-studyosu"
+set "SAYFA=https://celalkent.github.io/video-studyosu/"
+if not defined VS_KAYNAK set "VS_KAYNAK=%DEPO%/archive/refs/heads/main.zip"
+
+set "NODE_SURUM=26.15.1"
+set "NODE_OZET=d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e"
+set "PY_SURUM=3.15.3"
+set "PY_OZET=eab0df8436d8edef599d8fabdc24364698441c26e066aa8428d29dba0c6de7b4"
+
+set "SYS=%SystemRoot%\System32"
+set "PS=%SYS%\WindowsPowerShell\v1.0\powershell.exe"
+set "ESKI_PATH=%PATH%"
+set "PATH=%SYS%;%SystemRoot%;%SYS%\WindowsPowerShell\v1.0"
+set "HATA="
+
+echo.
+echo  ============================================================
+echo    VİDEO STÜDYOSU KURULUMU
+echo  ============================================================
+echo.
+echo   Her şey kendiliğinden yapılır. İnternet hızınıza göre
+echo   10-20 dakika sürebilir. Bu pencereyi kapatmayın.
+echo.
+
+rem --- Bilgisayar uygun mu? ---------------------------------------------------
+if /i "%PROCESSOR_ARCHITECTURE%"=="x86" if not defined PROCESSOR_ARCHITEW6432 (
+  set "HATA=Bu bilgisayarın Windows'u 32 bit. Uygulama 64 bit Windows 10 ya da 11 ister."
+  goto :hata
+)
+if not exist "%SYS%\curl.exe" goto :eskiwindows
+if not exist "%SYS%\tar.exe" goto :eskiwindows
+
+rem --- Nereye kurulacak? ------------------------------------------------------
+set "YEREL="
+if exist "%~dp0package.json" if exist "%~dp0server.js" set "YEREL=1"
+if defined YEREL (
+  for %%i in ("%~dp0.") do set "KOK=%%~fi"
+) else if defined VS_KLASOR (
+  set "KOK=%VS_KLASOR%"
+) else (
+  set "KOK=%SystemDrive%\VideoStudyosu"
+)
+if exist "%KOK%\" goto :klasorvar
+mkdir "%KOK%" 2>nul
+if not exist "%KOK%\" set "KOK=%LOCALAPPDATA%\VideoStudyosu"
+if not exist "%KOK%\" mkdir "%KOK%" 2>nul
+if not exist "%KOK%\" (
+  set "HATA=Kurulum klasörü oluşturulamadı: %KOK%"
+  goto :hata
+)
+rem Klasörde şifre ve anahtarlar durur: yalnız bu Windows kullanıcısı ve yöneticiler açabilsin
+set "SID="
+for /f "tokens=2 delims=," %%s in ('whoami /user /fo csv /nh') do set "SID=%%~s"
+if defined SID icacls "%KOK%" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*%SID%:(OI)(CI)F" >nul 2>&1
+:klasorvar
+echo   Kurulum klasörü: %KOK%
+echo.
+set "ARAC=%KOK%\araclar"
+set "INEN=%ARAC%\inen"
+if not exist "%INEN%\" mkdir "%INEN%" 2>nul
+if not exist "%INEN%\" (
+  set "HATA=Klasöre yazılamıyor: %KOK%"
+  goto :hata
+)
+
+rem --- Uygulama açık mı? ------------------------------------------------------
+"%PS%" -NoProfile -Command "$k = $env:ARAC + '\'; if (Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($k, 'OrdinalIgnoreCase') }) { exit 7 }"
+if "%ERRORLEVEL%"=="7" (
+  set "HATA=Video Stüdyosu şu an açık. Siyah penceresini kapatıp bu dosyaya yeniden çift tıklayın."
+  goto :hata
+)
+
+rem --- 1. Uygulama ------------------------------------------------------------
+echo  [1/6] Uygulama
+if defined YEREL (
+  echo        Bu klasördeki dosyalar kullanılacak.
+  goto :node
+)
+set "HATA=Uygulama indirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin."
+call :indir "%VS_KAYNAK%" "%INEN%\uygulama.zip" || goto :hata
+set "HATA=Uygulama dosyaları açılamadı."
+"%SYS%\tar.exe" -xf "%INEN%\uygulama.zip" -C "%KOK%" --strip-components=1 || goto :hata
+if not exist "%KOK%\package.json" goto :hata
+del "%INEN%\uygulama.zip" >nul 2>&1
+
+rem --- 2. Node.js -------------------------------------------------------------
+:node
+echo  [2/6] Node.js %NODE_SURUM%
+set "VAR="
+if exist "%ARAC%\node\surum.txt" set /p VAR=<"%ARAC%\node\surum.txt"
+if "%VAR%"=="%NODE_SURUM%" (
+  echo        Zaten hazır.
+  goto :python
+)
+set "HATA=Node.js indirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin."
+call :indir "https://nodejs.org/dist/v%NODE_SURUM%/node-v%NODE_SURUM%-win-x64.zip" "%INEN%\node.zip" || goto :hata
+call :dogrula "%INEN%\node.zip" "%NODE_OZET%" || goto :hata
+set "HATA=Node.js dosyaları açılamadı."
+if exist "%ARAC%\node\" rmdir /s /q "%ARAC%\node"
+mkdir "%ARAC%\node"
+"%SYS%\tar.exe" -xf "%INEN%\node.zip" -C "%ARAC%\node" --strip-components=1 || goto :hata
+if not exist "%ARAC%\node\node.exe" goto :hata
+>"%ARAC%\node\surum.txt" echo %NODE_SURUM%
+del "%INEN%\node.zip" >nul 2>&1
+
+rem --- 3. Python --------------------------------------------------------------
+:python
+echo  [3/6] Python %PY_SURUM%
+set "VAR="
+if exist "%ARAC%\python\surum.txt" set /p VAR=<"%ARAC%\python\surum.txt"
+if "%VAR%"=="%PY_SURUM%" (
+  echo        Zaten hazır.
+  goto :vcredist
+)
+set "HATA=Python indirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin."
+call :indir "https://api.nuget.org/v3-flatcontainer/python/%PY_SURUM%/python.%PY_SURUM%.nupkg" "%INEN%\python.zip" || goto :hata
+call :dogrula "%INEN%\python.zip" "%PY_OZET%" || goto :hata
+set "HATA=Python dosyaları açılamadı."
+if exist "%ARAC%\python\" rmdir /s /q "%ARAC%\python"
+if exist "%INEN%\python\" rmdir /s /q "%INEN%\python"
+mkdir "%INEN%\python"
+"%SYS%\tar.exe" -xf "%INEN%\python.zip" -C "%INEN%\python" || goto :hata
+if not exist "%INEN%\python\tools\python.exe" goto :hata
+move "%INEN%\python\tools" "%ARAC%\python" >nul || goto :hata
+>"%ARAC%\python\surum.txt" echo %PY_SURUM%
+rmdir /s /q "%INEN%\python"
+del "%INEN%\python.zip" >nul 2>&1
+
+rem --- Microsoft Visual C++ (video motoru ister; çoğu bilgisayarda vardır) -----
+:vcredist
+if exist "%SYS%\msvcp140.dll" if exist "%SYS%\vcruntime140.dll" if exist "%SYS%\vcruntime140_1.dll" goto :paketler
+echo        Microsoft Visual C++ eksik, kuruluyor.
+echo        Windows izin sorarsa "Evet" deyin.
+set "HATA=Microsoft Visual C++ kurulamadı. Windows izin sorduğunda Evet deyip yeniden deneyin."
+call :indir "https://aka.ms/vs/17/release/vc_redist.x64.exe" "%INEN%\vc_redist.x64.exe" || goto :hata
+"%PS%" -NoProfile -Command "if ((Get-AuthenticodeSignature -LiteralPath ($env:INEN + '\vc_redist.x64.exe')).Status -ne 'Valid') { exit 1 }" || goto :hata
+start "" /wait "%INEN%\vc_redist.x64.exe" /install /passive /norestart
+if not exist "%SYS%\msvcp140.dll" goto :hata
+del "%INEN%\vc_redist.x64.exe" >nul 2>&1
+
+rem --- 4. Paketler ------------------------------------------------------------
+:paketler
+set "PATH=%ARAC%\node;%ARAC%\python;%ARAC%\python\Scripts;%PATH%"
+set "PYTHONUTF8=1"
+cd /d "%KOK%"
+echo  [4/6] Paketler (en uzun adım, birkaç dakika sürer)
+set "HATA=Python paketleri yüklenemedi. İnternet bağlantınızı kontrol edip yeniden deneyin."
+"%ARAC%\python\python.exe" -m pip install --disable-pip-version-check --no-warn-script-location --quiet -r "%KOK%\requirements.txt" || goto :hata
+fc /b "%KOK%\package-lock.json" "%ARAC%\kurulu-paketler.json" >nul 2>&1
+if not errorlevel 1 if exist "%KOK%\node_modules\" (
+  echo        Paketler zaten güncel.
+  goto :motor
+)
+set "HATA=Uygulama paketleri yüklenemedi. Antivirüs engelliyor olabilir; %KOK% klasörünü izinli listeye ekleyip yeniden deneyin."
+call npm ci --no-audit --no-fund --loglevel=error || goto :hata
+copy /y "%KOK%\package-lock.json" "%ARAC%\kurulu-paketler.json" >nul
+
+rem --- 5. Arayüz ve video motoru ----------------------------------------------
+:motor
+echo  [5/6] Arayüz ve video motoru
+set "HATA=Arayüz hazırlanamadı."
+call npm run build --silent -- --logLevel error || goto :hata
+set "HATA=Video motorunun tarayıcısı indirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin."
+node -e "require('@remotion/renderer').ensureBrowser().then(() => process.exit(0), (e) => { console.error(e.message); process.exit(1); })" || goto :hata
+
+rem --- 6. Ayarlar ve kısayollar -----------------------------------------------
+echo  [6/6] Ayarlar ve masaüstü kısayolu
+set "HATA=Ayar dosyası hazırlanamadı."
+node "%KOK%\scripts\ilk-ayar.js" || goto :hata
+if not defined VS_KISAYOLSUZ "%PS%" -NoProfile -Command "$m = [Environment]::GetFolderPath('Desktop'); $w = New-Object -ComObject WScript.Shell; foreach ($x in @(@('Video Stüdyosu', 'Baslat.bat', 137), @('Video Stüdyosu - Ek Özellikler', 'EkOzellikler.bat', 21))) { $s = $w.CreateShortcut((Join-Path $m ($x[0] + '.lnk'))); $s.TargetPath = Join-Path $env:KOK $x[1]; $s.WorkingDirectory = $env:KOK; $s.IconLocation = 'imageres.dll,' + $x[2]; $s.Save() }"
+if errorlevel 1 echo        Kısayol konulamadı; uygulamayı %KOK%\Baslat.bat dosyasıyla açabilirsiniz.
+
+echo.
+echo  ============================================================
+echo    KURULUM TAMAM
+echo  ============================================================
+echo.
+if exist "%KOK%\Giris-Bilgileri.txt" type "%KOK%\Giris-Bilgileri.txt"
+echo.
+echo   Bundan sonra masaüstündeki "Video Stüdyosu" simgesine çift tıklayın.
+echo.
+if defined VS_SESSIZ exit /b 0
+echo   Uygulama şimdi açılıyor...
+set "PATH=%ESKI_PATH%"
+start "Video Stüdyosu" cmd /c ""%KOK%\Baslat.bat""
+pause
+exit /b 0
+
+rem ============================================================================
+:indir
+rem %1 adres, %2 hedef dosya
+"%SYS%\curl.exe" -fL --retry 5 --retry-delay 3 --retry-connrefused --connect-timeout 30 -# -o "%~2" "%~1"
+exit /b %ERRORLEVEL%
+
+:dogrula
+rem %1 dosya, %2 beklenen SHA-256: inen dosya bozuk ya da değiştirilmişse kurulum durur
+set "OZET="
+for /f "skip=1 delims=" %%h in ('certutil -hashfile "%~1" SHA256') do if not defined OZET set "OZET=%%h"
+if /i "%OZET: =%"=="%~2" exit /b 0
+set "HATA=İnen dosya bozuk çıktı ve silindi. Yeniden deneyin."
+del "%~1" >nul 2>&1
+exit /b 1
+
+:eskiwindows
+set "HATA=Windows sürümünüz çok eski. Ayarlar - Windows Update bölümünden güncelleyip yeniden deneyin."
+
+:hata
+echo.
+echo  ------------------------------------------------------------
+echo    KURULUM TAMAMLANAMADI
+echo.
+echo    %HATA%
+echo.
+echo    Bu dosyaya yeniden çift tıklarsanız biten adımlar atlanır.
+echo    Yardım: %SAYFA%#sorun
+echo  ------------------------------------------------------------
+echo.
+if not defined VS_SESSIZ pause
+exit /b 1

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Plus, House, FolderKanban, LayoutTemplate, Library, ChartColumn, Palette, AudioLines, Settings, Users, ListVideo,
-  PanelLeftClose, PanelLeftOpen, Clapperboard, LogOut, Loader2, Check, Magnet, Grid3x3, Megaphone, Film, Eye,
+  PanelLeftClose, PanelLeftOpen, Clapperboard, LogOut, Loader2, Check, Magnet, Grid3x3, Megaphone, Film, Eye, Send,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { useProjectsStore } from '../../store/useProjectsStore';
@@ -27,6 +27,7 @@ export const NAV = [
   navItem('assets', Library),
   navItem('characters', Users),
   navItem('batches', ListVideo),
+  navItem('social', Send),
   navItem('analytics', ChartColumn),
 ];
 // Video tarzları: her biri kendi sekmesinde

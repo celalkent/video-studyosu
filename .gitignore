@@ -36,3 +36,10 @@ models/
 .claude/settings.local.json
 __pycache__/
 *.pyc
+
+# VideoStudyosuKur.bat'ın koyduğu Node.js, Python ve giriş bilgileri
+/araclar/
+/Giris-Bilgileri.txt
+
+# Referans videolar (başkalarının eserleri) depoya girmez
+/eklenecek stiller/

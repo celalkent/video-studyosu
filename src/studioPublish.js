@@ -1,10 +1,13 @@
 // Stüdyo videolarının yayın paketi: marka, mürekkep, piksel, gerçekçi ve tanık aynı uçları kullanır.
 //   <kayıt klasörü>/<video kimliği>.yayin.json → { tr: paket, en: paket }
 // Ayrı dosyadadır: çizim işi video kaydını yazarken paketi ezmez. Adres ve kaynak satırları gösterirken eklenir, eskimez.
-const fs = require('fs');
+const fs = require('fs'), path = require('path');
 const { createPackage, platformTexts, packageText } = require('./publish'), { claudeCodeChat, claudeCodeAvailable, writerChat } = require('./script');
 
 const EXT = 'yayin.json', FAIL = 'Yayın paketi hazırlanamadı. Biraz sonra tekrar deneyin.';
+
+// Videonun dosyaları: marka ve gerçekçi biçim başına, tanık dil ve biçim başına bir dosya tutar; ötekilerde tek dikey video vardır
+const clipsOf = (v) => (v.videolar ? v.videolar.map((k) => ({ dil: k.slice(0, 2), format: k.slice(3), ext: `${k}.mp4` })) : v.formatlar ? v.formatlar.map((f) => ({ dil: v.story.dil, format: f, ext: `${f}.mp4` })) : [{ dil: v.story.dil, format: 'dikey', ext: 'mp4' }]);
 
 // source(v, dil, kullanıcı) → { topic, title, narration, format, ek, marka }; langs(v) → videonun dilleri
 function studioPublish(app, base, { load, fileOf, source, langs = (v) => [v.story.dil], chat }) {
@@ -28,6 +31,24 @@ function studioPublish(app, base, { load, fileOf, source, langs = (v) => [v.stor
     }
   }
   const drop = (user, id) => fs.rmSync(fileOf(user, id, EXT), { force: true });
+
+  // Otomatik Yayın (src/social) bu stüdyonun videolarını buradan okur
+  const forSocial = (user, v) => {
+    const title = (dil) => (typeof v.story.baslik === 'string' ? v.story.baslik : v.story.baslik?.[dil]) || v.konu;
+    const klipler = clipsOf(v).map(({ dil, format, ext }) => ({ dil, format, baslik: title(dil), dosya: fileOf(user, v.id, ext) })).filter((k) => fs.existsSync(k.dosya));
+    return { id: v.id, baslik: title(langs(v)[0] || 'tr'), klipler, bitti: klipler.length ? new Date(Math.max(...klipler.map((k) => fs.statSync(k.dosya).mtimeMs))).toISOString() : '' };
+  };
+  app.locals.yayin?.set(base.split('/').pop(), {
+    get: (user, id) => { const v = load(user, id); return v && forSocial(user, v); },
+    list: (user) => {
+      let names = []; try { names = fs.readdirSync(path.dirname(fileOf(user, 'x'))); } catch { /* bu stüdyoda hiç video yok */ }
+      return names.map((f) => /^([\w-]+)\.json$/.exec(f)?.[1]).filter(Boolean).map((id) => load(user, id)).filter((v) => v?.story).map((v) => forSocial(user, v)).filter((v) => v.klipler.length);
+    },
+    async meta(user, id, dil, format) {
+      const v = load(user, id); if (!view(user, v, dil, format)) await make(user, v, dil);
+      return { platforms: view(user, v, dil, format).platforms, yapay: /yapay zek|AI-generated/i.test(source(v, dil, user).ek || '') };
+    },
+  });
 
   const open = (work) => async (req, res) => {
     const v = load(req.session.user, req.params.id); if (!v) return err(res, 404, 'Video bulunamadı.');
