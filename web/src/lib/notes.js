@@ -11,7 +11,10 @@ const read = () => { try { return localStorage.getItem(KEY); } catch { return VE
 const usedBefore = (() => { try { return !!localStorage.getItem('studio-ui'); } catch { return false; } })();
 const num = (v) => v.split('.').reduce((n, x) => n * 10_000 + Number(x), 0);
 
-export const seenVersion = () => read() || (usedBefore ? '1.1.0' : VERSION);
+// The desktop window starts with an empty storage; after an update the tray app passes the old version (?onceki=1.2.0)
+const before = /^\d+\.\d+\.\d+$/.exec(new URLSearchParams(window.location.search).get('onceki') || '')?.[0];
+
+export const seenVersion = () => read() || before || (usedBefore ? '1.1.0' : VERSION);
 export const isNew = (v, seen) => num(v) > num(seen);
 export const hasUnseen = () => isNew(VERSION, seenVersion());
 export const markSeen = () => { try { localStorage.setItem(KEY, VERSION); } catch { /* storage unavailable */ } };

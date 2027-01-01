@@ -99,7 +99,7 @@ set "BEKLE=0"
 if defined VS_GUNCELLE set "BEKLE=40"
 "%PS%" -NoProfile -Command "$k = $env:ARAC + '\'; for ($i = 0; Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($k, 'OrdinalIgnoreCase') }; $i++) { if ($i -ge [int]$env:BEKLE) { exit 7 }; Start-Sleep 1 }"
 if "%ERRORLEVEL%"=="7" (
-  set "HATA=Video Stüdyosu şu an açık. Siyah penceresini kapatıp bu dosyaya yeniden çift tıklayın."
+  set "HATA=Video Stüdyosu şu an açık. Saatin yanındaki simgesine sağ tıklayıp Programı Kapat deyin (siyah penceresi varsa onu kapatın), sonra bu dosyaya yeniden çift tıklayın."
   goto :hata
 )
 
@@ -213,8 +213,17 @@ echo  [6/6] Ayarlar ve masaüstü kısayolu
 set "HATA=Ayar dosyası hazırlanamadı."
 node "%KOK%\scripts\ilk-ayar.js" || goto :hata
 if exist "%ARAC%\guncelleme-yarim" del "%ARAC%\guncelleme-yarim"
-if not defined VS_KISAYOLSUZ "%PS%" -NoProfile -Command "$m = [Environment]::GetFolderPath('Desktop'); $w = New-Object -ComObject WScript.Shell; foreach ($x in @(@('Video Stüdyosu', 'Baslat.bat', 137), @('Video Stüdyosu - Ek Özellikler', 'EkOzellikler.bat', 21))) { $s = $w.CreateShortcut((Join-Path $m ($x[0] + '.lnk'))); $s.TargetPath = Join-Path $env:KOK $x[1]; $s.WorkingDirectory = $env:KOK; $s.IconLocation = 'imageres.dll,' + $x[2]; $s.Save() }"
-if errorlevel 1 echo        Kısayol konulamadı; uygulamayı %KOK%\Baslat.bat dosyasıyla açabilirsiniz.
+rem Siyah penceresiz açan program (scripts\tepsi) Windows'un kendi derleyicisiyle burada oluşturulur.
+rem Derlenemez ya da Windows çalıştırmazsa kısayol pencereli Baslat.bat'ı açar.
+set "CSC=%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+set "TEPSI=%KOK%\scripts\tepsi"
+if exist "%CSC%" "%CSC%" /nologo /codepage:65001 /target:winexe /optimize+ "/win32icon:%TEPSI%\simge.ico" "/resource:%TEPSI%\simge.ico,simge.ico" "/out:%INEN%\VideoStudyosu.exe" "%TEPSI%\VideoStudyosu.cs" >"%INEN%\tepsi.txt" 2>&1
+if exist "%INEN%\VideoStudyosu.exe" start "" /wait "%INEN%\VideoStudyosu.exe" --dene && move /y "%INEN%\VideoStudyosu.exe" "%KOK%\VideoStudyosu.exe" >nul 2>&1
+if exist "%INEN%\VideoStudyosu.exe" del "%INEN%\VideoStudyosu.exe" >nul 2>&1
+set "AC=Baslat.bat"
+if exist "%KOK%\VideoStudyosu.exe" set "AC=VideoStudyosu.exe"
+if not defined VS_KISAYOLSUZ "%PS%" -NoProfile -Command "$m = [Environment]::GetFolderPath('Desktop'); $w = New-Object -ComObject WScript.Shell; foreach ($x in @(@('Video Stüdyosu', $env:AC, 137), @('Video Stüdyosu - Ek Özellikler', 'EkOzellikler.bat', 21))) { $s = $w.CreateShortcut((Join-Path $m ($x[0] + '.lnk'))); $s.TargetPath = Join-Path $env:KOK $x[1]; $s.WorkingDirectory = $env:KOK; $s.IconLocation = $(if ($x[1] -like '*.exe') { $s.TargetPath + ',0' } else { 'imageres.dll,' + $x[2] }); $s.Save() }"
+if errorlevel 1 echo        Kısayol konulamadı; uygulamayı %KOK%\%AC% dosyasıyla açabilirsiniz.
 
 echo.
 echo  ============================================================
@@ -231,6 +240,16 @@ set "PATH=%ESKI_PATH%"
 set "GUNCELLENDI=%VS_GUNCELLE%"
 set "VS_GUNCELLE="
 set "VS_KLASOR="
+if "%AC%"=="Baslat.bat" goto :pencereli
+if defined GUNCELLENDI (start "" "%KOK%\VideoStudyosu.exe" --guncellendi & exit /b 0)
+start "" "%KOK%\VideoStudyosu.exe"
+echo.
+echo   Giriş bilgilerinizi not aldıysanız bu pencereyi kapatabilirsiniz.
+echo   Program saatin yanındaki yeşil simgede çalışır; kapatmak için ona sağ tıklayın.
+echo.
+pause
+exit /b 0
+:pencereli
 start "Video Stüdyosu" cmd /c ""%KOK%\Baslat.bat""
 if defined GUNCELLENDI exit /b 0
 echo.

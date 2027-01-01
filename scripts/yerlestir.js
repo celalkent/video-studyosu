@@ -20,6 +20,9 @@ function dene(is) {
 function yerlestir(yeni, kok) {
   const liste = path.join(kok, 'araclar', 'dosyalar.json'), yaz = (x) => { fs.mkdirSync(path.dirname(liste), { recursive: true }); fs.writeFileSync(`${liste}.tmp`, JSON.stringify(x, null, 0)); dene(() => fs.renameSync(`${liste}.tmp`, liste)); };
   const gelen = dosyalar(yeni).filter(guvenli); if (!gelen.includes('package.json') || !gelen.includes('server.js')) throw new Error('İnen sürüm eksik.');
+  // Eski sürümün numarası saklanır: program açılınca Yama Notları o sürümden sonrasını "Yeni" gösterir
+  const surumu = (d) => { try { return JSON.parse(fs.readFileSync(path.join(d, 'surum.json'), 'utf8')).surum; } catch { return '1.0.0'; } };
+  if (fs.existsSync(path.join(kok, 'package.json')) && surumu(kok) !== surumu(yeni)) { fs.mkdirSync(path.dirname(liste), { recursive: true }); fs.writeFileSync(path.join(kok, 'araclar', 'onceki-surum.txt'), surumu(kok)); }
   let eski = []; try { eski = JSON.parse(fs.readFileSync(liste, 'utf8')).filter(guvenli); } catch { /* ilk kurulum ya da liste tutmayan eski sürüm */ }
   yaz([...new Set([...eski, ...gelen])]); // yarıda kesilirse sonraki deneme iki sürümün dosyalarını da bilir
   for (const f of gelen) { const to = path.join(kok, f); fs.mkdirSync(path.dirname(to), { recursive: true }); dene(() => fs.copyFileSync(path.join(yeni, f), to)); }

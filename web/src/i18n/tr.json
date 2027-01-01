@@ -413,7 +413,7 @@
     "newVersion": "yeni sürüm"
   },
   "apiError": {
-    "network": "Video Stüdyosu kapanmış görünüyor. Masaüstündeki Video Stüdyosu simgesine çift tıklayın ve açılan siyah pencereyi kapatmayın.",
+    "network": "Video Stüdyosu kapanmış görünüyor. Masaüstündeki Video Stüdyosu simgesine çift tıklayın.",
     "networkShort": "Sunucuya ulaşılamadı.",
     "sessionExpired": "Oturumunuz kapandı. Lütfen yeniden giriş yapın.",
     "sessionExpiredShort": "Oturumunuz kapandı.",

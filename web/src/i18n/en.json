@@ -413,7 +413,7 @@
     "newVersion": "new version"
   },
   "apiError": {
-    "network": "Video Studio seems to be closed. Double-click the Video Stüdyosu icon on the desktop and keep the black window open.",
+    "network": "Video Studio seems to be closed. Double-click the Video Stüdyosu icon on the desktop.",
     "networkShort": "Could not reach the server.",
     "sessionExpired": "Your session has ended. Please log in again.",
     "sessionExpiredShort": "Your session has ended.",

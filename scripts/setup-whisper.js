@@ -2,14 +2,12 @@
 // "Videodan Üret" ekranı referans videoda ne söylendiğini bununla yazıya döker. Ücretsizdir, video bilgisayardan çıkmaz.
 //   1. program (ggml-org/whisper.cpp) -> tools/whisper-bin/
 //   2. model  (large-v3-turbo, q5)    -> models/whisper/
-// Var olan dosyalar atlanır; indirilenlerin sha256 özeti denetlenir. --cpu: ekran kartı sürümü yerine küçük işlemci sürümü.
+// Var olan dosyalar atlanır, yarım kalan indirme sürer; indirilenlerin sha256 özeti denetlenir. --cpu: ekran kartı sürümü yerine küçük işlemci sürümü.
 // Mac/Linux: whisper.cpp'yi kendiniz kurup .env'de WHISPER_BIN ile yolunu verin (model yine buradan iner).
 const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
-const { Readable } = require('stream');
-const { pipeline } = require('stream/promises');
 const { execFileSync } = require('child_process');
+const { indir } = require('./indir');
 
 const ROOT = path.join(__dirname, '..');
 const BIN_DIR = path.join(ROOT, 'tools', 'whisper-bin');
@@ -28,13 +26,7 @@ const MODEL = {
 };
 
 async function download({ url, sha256 }, out) {
-  const res = await fetch(url, { redirect: 'follow' });
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  const tmp = `${out}.part`;
-  const hash = crypto.createHash('sha256');
-  await pipeline(Readable.fromWeb(res.body), async function* tee(src) { for await (const c of src) { hash.update(c); yield c; } }, fs.createWriteStream(tmp));
-  if (hash.digest('hex') !== sha256) { fs.rmSync(tmp, { force: true }); throw new Error(`${path.basename(out)}: indirilen dosyanın özeti beklenenle uyuşmuyor, silindi.`); }
-  fs.renameSync(tmp, out);
+  await indir(url, out, sha256);
   console.log(`  ✓ ${path.relative(ROOT, out)} (${(fs.statSync(out).size / 1e6).toFixed(1)} MB)`);
 }
 

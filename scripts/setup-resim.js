@@ -2,7 +2,7 @@
 //   program (leejet/stable-diffusion.cpp, MIT) -> tools/sd-bin/app ; modeller (Apache 2.0; taew2_2 MIT) -> models/resim ; yaklaşık 37 GB, Windows + NVIDIA
 //   büyütme (xinntao/Real-ESRGAN, BSD-3) ve ara kare (nihui/rife-ncnn-vulkan, MIT) -> tools/sd-bin/esr ve rife
 // Yarım kalan indirme kaldığı yerden sürer; her dosya yayımlanan SHA-256 özetiyle doğrulanır.
-const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawnSync } = require('child_process'), { Readable } = require('stream'), { pipeline } = require('stream/promises');
+const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process'), { indir, sha } = require('./indir');
 const ROOT = path.join(__dirname, '..'), HF = 'https://huggingface.co', WAN = `${HF}/jayn7/WAN2.2-I2V_A14B-DISTILL-LIGHTX2V-4STEP-GGUF/resolve/main`, WAN_V = 'lightx2v_4step_720p_260412-Q4_K_S.gguf', SD = 'https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1300-43c763e';
 const FILES = [
   ['tools/sd-bin/sd.zip', `${SD}/sd-master-43c763e-bin-win-cuda12-x64.zip`, 'c0449c418a16f41142dd1846a4511e32bb277765861b7ae6c56169893d6f478d'],
@@ -22,21 +22,11 @@ const FILES = [
 ];
 // [zip'ler, klasör, açılınca bulunması gereken dosya, tar seçenekleri]
 const ZIPS = [[['sd.zip', 'cudart.zip'], 'tools/sd-bin/app', 'sd-cli.exe', []], [['esr.zip'], 'tools/sd-bin/esr', 'realesrgan-ncnn-vulkan.exe', []], [['rife.zip'], 'tools/sd-bin/rife', 'rife-ncnn-vulkan.exe', ['--strip-components=1']]];
-const sha = async (f) => { const h = crypto.createHash('sha256'); for await (const d of fs.createReadStream(f)) h.update(d); return h.digest('hex'); };
-async function fetchFile(url, part) {
-  for (let i = 0; ; i++) {
-    const have = fs.existsSync(part) ? fs.statSync(part).size : 0;
-    try {
-      const r = await fetch(url, { headers: { 'User-Agent': 'video-tool/1.0', ...(have ? { Range: `bytes=${have}-` } : {}) } }); if (r.status === 416) return; if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(part, { flags: have && r.status === 206 ? 'a' : 'w' })); return;
-    } catch (e) { if (i >= 30) throw e; console.log(`  bağlantı koptu (${e.message}), sürdürülüyor`); await new Promise((r) => setTimeout(r, 4000)); }
-  }
-}
 async function main() {
   for (const [rel, url, want] of FILES) {
-    const f = path.join(ROOT, rel), part = `${f}.part`, ok = `${f}.ok`; fs.mkdirSync(path.dirname(f), { recursive: true });
+    const f = path.join(ROOT, rel), ok = `${f}.ok`; fs.mkdirSync(path.dirname(f), { recursive: true });
     if (fs.existsSync(f) && fs.existsSync(ok)) { console.log(`var       ${rel}`); continue; }
-    if (!fs.existsSync(f)) { console.log(`iniyor    ${rel}`); await fetchFile(url, part); if (await sha(part) !== want) { fs.rmSync(part, { force: true }); throw new Error(`${rel}: özet tutmadı, dosya silindi`); } fs.renameSync(part, f); }
+    if (!fs.existsSync(f)) { console.log(`iniyor    ${rel}`); await indir(url, f, want); }
     else if (await sha(f) !== want) throw new Error(`${rel}: var olan dosyanın özeti tutmuyor; silip yeniden çalıştırın`);
     fs.writeFileSync(ok, want); console.log(`doğrulandı ${rel}`);
   }

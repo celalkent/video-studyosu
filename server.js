@@ -69,6 +69,15 @@ function createApp(deps = {}) {
     secret = crypto.randomBytes(32).toString('hex');
     console.warn('[uyarı] SESSION_SECRET tanımlı değil; geçici bir anahtar üretildi (sunucu yeniden başlayınca oturumlar kapanır).');
   }
+  // Saatin yanındaki simge (scripts/tepsi) buradan bakar: iş sürüyor mu, açık bir sayfa var mı. Anahtarı programı başlatırken o verir.
+  const tepsi = process.env.VS_TEPSI;
+  if (tepsi) {
+    let son = 0;
+    app.use((req, res, next) => {
+      if (req.path !== '/tepsi' || req.get('x-tepsi') !== tepsi) { son = Date.now(); return next(); }
+      res.json({ is: (app.locals.isler || []).some((is) => !!is()), sayfa: Date.now() - son < 30_000 });
+    });
+  }
   app.use(express.json({ limit: '50kb' }));
   app.use(
     session({

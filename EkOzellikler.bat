@@ -74,14 +74,14 @@ goto :oldu
 
 :oldu
 echo.
-echo   Tamam. Video Stüdyosu açıksa kapatıp yeniden açın.
+echo   Tamam. Video Stüdyosu açıksa kapatıp yeniden açın (saatin yanındaki simgeye sağ tıklayın: Programı Kapat).
 echo.
 pause
 goto :menu
 
 :olmadi
 echo.
-echo   Tamamlanamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.
+echo   Tamamlanamadı; nedeni yukarıda yazar. Aynı sayıya yeniden basarsanız kaldığı yerden sürer.
 echo   Yardım: https://celalkent.github.io/video-studyosu/#sorun
 echo.
 pause

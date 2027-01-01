@@ -17,6 +17,7 @@ Konuyu yazın, kitleyi ve süreyi seçin; panel sizin için **seslendirmeli, alt
 **[Kurulum sayfasını açın](https://celalkent.github.io/video-studyosu/)**, `VideoStudyosuKur.bat` dosyasını indirip çift tıklayın. Resimli anlatım, alınacak anahtarların bağlantıları ve sorun çözümleri o sayfadadır.
 
 - Node.js, Python, paketler ve video motoru `C:\VideoStudyosu` klasörüne kurulur; yönetici izni gerekmez (yalnız Microsoft Visual C++ eksikse sorulur). Bilgisayardaki başka kurulumlara dokunulmaz.
+- Masaüstü kısayolu `VideoStudyosu.exe`'yi açar: siyah pencere yoktur, panel Edge'in adres çubuğu olmayan penceresinde açılır, program saatin yanındaki simgede çalışır (sağ tık: Aç, Yama Notları, Programı Kapat). Kaynağı `scripts/tepsi/VideoStudyosu.cs`; kurulum onu Windows'un hazır derleyicisiyle oluşturur, oluşturamazsa kısayol pencereli `Baslat.bat`'ı açar. Sunucunun yazdıkları `data/gunluk.txt` dosyasına gider.
 - Panel yalnız bu bilgisayardan açılır (`HOST=127.0.0.1`). Giriş bilgileri `Giris-Bilgileri.txt` dosyasına yazılır.
 - Yeni sürüm çıkınca menüde **Yeni sürüm var** düğmesi görünür; **Güncelle**'ye basmak yeter. Eski sürümün dosyaları silinir; videolar, ayarlar, şifre ve kullanıcının eklediği dosyalar kalır. `VideoStudyosuKur.bat` dosyasına yeniden çift tıklamak da günceller.
 - Yeni sürüm yayımlamak: `yamalar.json` dosyasının başına yeni sürümün notlarını iki dilde ekleyin (Yama Notları sayfası bunu gösterir), `surum.json` içindeki numarayı aynı yapın, kısa özetini yazın ve `main` dalına gönderin. Numara büyümeden kimseye bildirim gitmez.

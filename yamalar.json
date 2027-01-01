@@ -1,10 +1,44 @@
 [
   {
+    "surum": "1.3.0",
+    "tarih": "2027-01-02",
+    "yeni": {
+      "tr": [
+        "Siyah pencere kalktı: program kendi penceresinde açılır ve saatin yanındaki yeşil simgede çalışır. Pencereyi kapatsanız da işler sürer.",
+        "Simgeye sağ tıklayınca Aç, Yama Notları ve Programı Kapat çıkar. Video hazırlanırken kapatmadan önce sorar."
+      ],
+      "en": [
+        "No more black window: the app opens in its own window and runs from the green icon next to the clock. Work continues even if you close the window.",
+        "Right-click the icon for Open, Patch Notes and Quit. It asks first if a video is being made."
+      ]
+    },
+    "iyilestirme": {
+      "tr": [
+        "Ek Özellikler'de indirme kopunca kaldığı yerden kendiliğinden sürer ve yüzde kaçının indiğini yazar."
+      ],
+      "en": [
+        "Downloads in Extra Features resume by themselves when the connection drops and show the percentage."
+      ]
+    },
+    "duzeltme": {
+      "tr": [
+        "Konuşma tanıma kurulumu tek bir bağlantı kopmasında \"fetch failed\" yazıp duruyordu. Artık yeniden dener, olmazsa nedenini yazar."
+      ],
+      "en": [
+        "Speech recognition setup stopped with \"fetch failed\" after a single dropped connection. It now retries and explains the reason if it cannot continue."
+      ]
+    }
+  },
+  {
     "surum": "1.2.0",
     "tarih": "2027-01-02",
     "yeni": {
-      "tr": ["Yama Notları sayfası: her sürümde nelerin eklendiğini gösterir. Güncellemeden sonra kendiliğinden açılır, menüden her zaman bakılabilir."],
-      "en": ["Patch Notes page: shows what was added in each version. It opens by itself after an update and is always in the menu."]
+      "tr": [
+        "Yama Notları sayfası: her sürümde nelerin eklendiğini gösterir. Güncellemeden sonra kendiliğinden açılır, menüden her zaman bakılabilir."
+      ],
+      "en": [
+        "Patch Notes page: shows what was added in each version. It opens by itself after an update and is always in the menu."
+      ]
     }
   },
   {
@@ -35,8 +69,12 @@
       ]
     },
     "duzeltme": {
-      "tr": ["Programın adresini başka bir uygulama kullanıyorsa program artık sessizce kapanmaz, nedenini yazar."],
-      "en": ["If another app uses the same address, the app no longer closes silently; it tells you why."]
+      "tr": [
+        "Programın adresini başka bir uygulama kullanıyorsa program artık sessizce kapanmaz, nedenini yazar."
+      ],
+      "en": [
+        "If another app uses the same address, the app no longer closes silently; it tells you why."
+      ]
     }
   },
   {
