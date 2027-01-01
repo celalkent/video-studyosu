@@ -13,6 +13,7 @@ rem   2. Node.js ve Python'u yalnız bu klasörün içine koyar (sisteme kurmaz)
 rem   3. Gerekli paketleri yükler, giriş şifresi üretir, masaüstüne kısayol koyar
 rem  Yeniden çalıştırmak uygulamayı günceller: eski sürümün dosyaları silinir; videolar, ayarlar ve şifre kalır.
 rem  Paneldeki Güncelle düğmesi de bu dosyayı çalıştırır (VS_GUNCELLE=1, VS_KLASOR=kurulum klasörü).
+rem  İlerleme ayrı bir pencerede görünür; o açılamazsa bu siyah pencerede sürer.
 rem  Uygulama klasörünün içinden çalıştırılırsa indirme yapmaz, o klasörü kurar.
 rem ============================================================================
 
@@ -31,6 +32,43 @@ set "ESKI_PATH=%PATH%"
 set "PATH=%SYS%;%SystemRoot%;%SYS%\WindowsPowerShell\v1.0"
 set "HATA="
 
+set "YEREL="
+if exist "%~dp0package.json" if exist "%~dp0server.js" set "YEREL=1"
+rem Kurulu klasörün içinden çift tıklandı: kendi üzerine yazmasın diye kopyası çalışır ve o klasörü günceller
+if defined YEREL if not exist "%~dp0.git" if exist "%~dp0araclar\dosyalar.json" (
+  for %%i in ("%~dp0.") do set "VS_KLASOR=%%~fi"
+  copy /y "%~f0" "%TEMP%\VideoStudyosuKur.bat" >nul
+  set "PATH=%ESKI_PATH%"
+  start "Video Stüdyosu" cmd /c ""%TEMP%\VideoStudyosuKur.bat"" & exit /b 0
+)
+
+rem --- Kurulum penceresi --------------------------------------------------------
+rem Siyah pencere yerine ilerleme çubuklu pencere açılır (scripts\tepsi, Windows'un kendi derleyicisiyle oluşturulur).
+rem O pencere bu dosyayı gizli yeniden çalıştırır (VS_PENCERE=1). Açılamazsa kurulum burada, siyah pencerede sürer.
+set "CSC=%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if defined VS_PENCERE goto :basla
+if defined VS_SESSIZ goto :basla
+if not exist "%CSC%" goto :basla
+echo.
+echo   Kurulum penceresi açılıyor...
+set "PEN=%TEMP%\VideoStudyosu-pencere"
+if not defined VS_PENCERE_KAYNAK set "VS_PENCERE_KAYNAK=%SAYFA%tepsi"
+if exist "%PEN%\" rmdir /s /q "%PEN%" 2>nul
+if not exist "%PEN%\" mkdir "%PEN%" 2>nul
+if defined YEREL (
+  copy /y "%~dp0scripts\tepsi\*" "%PEN%\" >nul 2>&1
+) else (
+  "%SYS%\curl.exe" -fsL --connect-timeout 15 --max-time 60 -o "%PEN%\VideoStudyosu.cs" "%VS_PENCERE_KAYNAK%/VideoStudyosu.cs" -o "%PEN%\simge.ico" "%VS_PENCERE_KAYNAK%/simge.ico" 2>nul
+)
+if not exist "%PEN%\VideoStudyosu.cs" goto :basla
+if not exist "%PEN%\simge.ico" goto :basla
+"%CSC%" /nologo /codepage:65001 /target:winexe /optimize+ "/win32icon:%PEN%\simge.ico" "/resource:%PEN%\simge.ico,simge.ico" "/out:%PEN%\VideoStudyosu-Kurulum.exe" "%PEN%\VideoStudyosu.cs" >"%PEN%\derleme.txt" 2>&1
+if not exist "%PEN%\VideoStudyosu-Kurulum.exe" goto :basla
+start "" /wait "%PEN%\VideoStudyosu-Kurulum.exe" --dene 2>nul || goto :basla
+set "PATH=%ESKI_PATH%"
+start "" "%PEN%\VideoStudyosu-Kurulum.exe" --kur "%~f0" & exit /b 0
+
+:basla
 echo.
 echo  ============================================================
 if defined VS_GUNCELLE (echo    VİDEO STÜDYOSU GÜNCELLENİYOR) else echo    VİDEO STÜDYOSU KURULUMU
@@ -54,15 +92,6 @@ if not exist "%SYS%\curl.exe" goto :eskiwindows
 if not exist "%SYS%\tar.exe" goto :eskiwindows
 
 rem --- Nereye kurulacak? ------------------------------------------------------
-set "YEREL="
-if exist "%~dp0package.json" if exist "%~dp0server.js" set "YEREL=1"
-rem Kurulu klasörün içinden çift tıklandı: kendi üzerine yazmasın diye kopyası çalışır ve o klasörü günceller
-if defined YEREL if not exist "%~dp0.git" if exist "%~dp0araclar\dosyalar.json" (
-  for %%i in ("%~dp0.") do set "VS_KLASOR=%%~fi"
-  copy /y "%~f0" "%TEMP%\VideoStudyosuKur.bat" >nul
-  set "PATH=%ESKI_PATH%"
-  start "Video Stüdyosu" cmd /c ""%TEMP%\VideoStudyosuKur.bat"" & exit /b 0
-)
 if defined YEREL (
   for %%i in ("%~dp0.") do set "KOK=%%~fi"
 ) else if defined VS_KLASOR (
@@ -84,6 +113,7 @@ for /f "tokens=2 delims=," %%s in ('whoami /user /fo csv /nh') do set "SID=%%~s"
 if defined SID icacls "%KOK%" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*%SID%:(OI)(CI)F" >nul 2>&1
 :klasorvar
 echo   Kurulum klasörü: %KOK%
+if defined VS_PENCERE echo @@KLASOR %KOK%
 echo.
 set "ARAC=%KOK%\araclar"
 set "INEN=%ARAC%\inen"
@@ -215,14 +245,13 @@ node "%KOK%\scripts\ilk-ayar.js" || goto :hata
 if exist "%ARAC%\guncelleme-yarim" del "%ARAC%\guncelleme-yarim"
 rem Siyah penceresiz açan program (scripts\tepsi) Windows'un kendi derleyicisiyle burada oluşturulur.
 rem Derlenemez ya da Windows çalıştırmazsa kısayol pencereli Baslat.bat'ı açar.
-set "CSC=%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 set "TEPSI=%KOK%\scripts\tepsi"
 if exist "%CSC%" "%CSC%" /nologo /codepage:65001 /target:winexe /optimize+ "/win32icon:%TEPSI%\simge.ico" "/resource:%TEPSI%\simge.ico,simge.ico" "/out:%INEN%\VideoStudyosu.exe" "%TEPSI%\VideoStudyosu.cs" >"%INEN%\tepsi.txt" 2>&1
 if exist "%INEN%\VideoStudyosu.exe" start "" /wait "%INEN%\VideoStudyosu.exe" --dene && move /y "%INEN%\VideoStudyosu.exe" "%KOK%\VideoStudyosu.exe" >nul 2>&1
 if exist "%INEN%\VideoStudyosu.exe" del "%INEN%\VideoStudyosu.exe" >nul 2>&1
 set "AC=Baslat.bat"
 if exist "%KOK%\VideoStudyosu.exe" set "AC=VideoStudyosu.exe"
-if not defined VS_KISAYOLSUZ "%PS%" -NoProfile -Command "$m = [Environment]::GetFolderPath('Desktop'); $w = New-Object -ComObject WScript.Shell; foreach ($x in @(@('Video Stüdyosu', $env:AC, 137), @('Video Stüdyosu - Ek Özellikler', 'EkOzellikler.bat', 21))) { $s = $w.CreateShortcut((Join-Path $m ($x[0] + '.lnk'))); $s.TargetPath = Join-Path $env:KOK $x[1]; $s.WorkingDirectory = $env:KOK; $s.IconLocation = $(if ($x[1] -like '*.exe') { $s.TargetPath + ',0' } else { 'imageres.dll,' + $x[2] }); $s.Save() }"
+if not defined VS_KISAYOLSUZ "%PS%" -NoProfile -Command "$m = [Environment]::GetFolderPath('Desktop'); $w = New-Object -ComObject WScript.Shell; $ek = 'Video Stüdyosu - Ek Özellikler'; $l = @(, @('Video Stüdyosu', $env:AC, 137)); if ($env:AC -like '*.exe') { Remove-Item -LiteralPath (Join-Path $m ($ek + '.lnk')) -ErrorAction SilentlyContinue } else { $l += , @($ek, 'EkOzellikler.bat', 21) }; foreach ($x in $l) { $s = $w.CreateShortcut((Join-Path $m ($x[0] + '.lnk'))); $s.TargetPath = Join-Path $env:KOK $x[1]; $s.WorkingDirectory = $env:KOK; $s.IconLocation = $(if ($x[1] -like '*.exe') { $s.TargetPath + ',0' } else { 'imageres.dll,' + $x[2] }); $s.Save() }"
 if errorlevel 1 echo        Kısayol konulamadı; uygulamayı %KOK%\%AC% dosyasıyla açabilirsiniz.
 
 echo.
@@ -230,11 +259,14 @@ echo  ============================================================
 if defined VS_GUNCELLE (echo    GÜNCELLEME TAMAM) else echo    KURULUM TAMAM
 echo  ============================================================
 echo.
-if not defined VS_GUNCELLE if exist "%KOK%\Giris-Bilgileri.txt" type "%KOK%\Giris-Bilgileri.txt"
+rem Kurulum penceresi şifreyi kendisi gösterir; günlüğüne yazılmasın
+if not defined VS_PENCERE if not defined VS_GUNCELLE if exist "%KOK%\Giris-Bilgileri.txt" type "%KOK%\Giris-Bilgileri.txt"
 echo.
 echo   Bundan sonra masaüstündeki "Video Stüdyosu" simgesine çift tıklayın.
 echo.
 if defined VS_SESSIZ exit /b 0
+rem Programı kurulum penceresi açar
+if defined VS_PENCERE exit /b 0
 echo   Uygulama şimdi açılıyor...
 set "PATH=%ESKI_PATH%"
 set "GUNCELLENDI=%VS_GUNCELLE%"
@@ -278,6 +310,10 @@ exit /b 1
 set "HATA=Windows sürümünüz çok eski. Ayarlar - Windows Update bölümünden güncelleyip yeniden deneyin."
 
 :hata
+if not defined VS_PENCERE goto :hatayaz
+echo @@HATA %HATA%
+exit /b 1
+:hatayaz
 echo.
 echo  ------------------------------------------------------------
 echo    KURULUM TAMAMLANAMADI

@@ -3,7 +3,7 @@ name: Kurulum sayfası
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'VideoStudyosuKur.bat', 'remotion/public/fonts/Rubik.ttf', '.github/workflows/sayfa.yml']
+    paths: ['site/**', 'VideoStudyosuKur.bat', 'scripts/tepsi/**', 'remotion/public/fonts/Rubik.ttf', '.github/workflows/sayfa.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,6 +26,9 @@ jobs:
           cp remotion/public/fonts/Rubik.ttf remotion/public/fonts/OFL.txt site/font/
           # Windows satır sonu şart: LF ile inen .bat Türkçe harflerde bozulur
           sed 's/\r$//; s/$/\r/' VideoStudyosuKur.bat > site/VideoStudyosuKur.bat
+          # Kurulum penceresi: .bat bunları indirip derler
+          mkdir -p site/tepsi
+          cp scripts/tepsi/VideoStudyosu.cs scripts/tepsi/simge.ico site/tepsi/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

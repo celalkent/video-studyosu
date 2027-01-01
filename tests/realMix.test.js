@@ -53,7 +53,7 @@ test('üretilemeyen ya da denetimden geçemeyen sahne stokla dolar; bellek hatas
 });
 test('yalnız kendi üretimimiz: stok anahtarı istemez, stok indirmez; kurulu değilse ve bilinmeyen kaynakta 400', async () => {
   const s = await studio(); try {
-    const job = await s.make({ goruntu: 'uretim' }); assert.strictEqual(job.status, 'done', job.error); assert.deepStrictEqual([s.moved.length, s.downloads.length], [10, 0]); assert.strictEqual((await s.call('POST', '/api/real', { konu: 'gemi', goruntu: 'hepsi' })).status, 400); s.ready = false; for (const goruntu of ['uretim', 'karisik']) assert.match((await s.call('POST', '/api/real', { konu: 'gemi', goruntu })).data.error, /resim:setup/); assert.strictEqual((await s.call('GET', '/api/real')).data.uretim.hazir, false);
+    const job = await s.make({ goruntu: 'uretim' }); assert.strictEqual(job.status, 'done', job.error); assert.deepStrictEqual([s.moved.length, s.downloads.length], [10, 0]); assert.strictEqual((await s.call('POST', '/api/real', { konu: 'gemi', goruntu: 'hepsi' })).status, 400); s.ready = false; for (const goruntu of ['uretim', 'karisik']) assert.match((await s.call('POST', '/api/real', { konu: 'gemi', goruntu })).data.error, /Ek Özellikler sayfasından/); assert.strictEqual((await s.call('GET', '/api/real')).data.uretim.hazir, false);
   } finally { await s.close(); }
   const n = await studio({ noStock: true }); try { assert.strictEqual((await n.call('POST', '/api/real', { konu: 'gemi', goruntu: 'karisik' })).status, 400); const r = await n.call('POST', '/api/real', { konu: 'gemi', goruntu: 'uretim' }); assert.strictEqual(r.status, 202, 'anahtarsız başlar'); await n.wait(); } finally { await n.close(); }
 });

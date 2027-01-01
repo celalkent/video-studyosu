@@ -61,7 +61,7 @@ function Overview() {
     <div>
       <PageHeader title={t('nav.witness')} description={t('witness.description')} />
       {problem && <Callout tone="danger" icon={AlertTriangle} className="mb-6">{problem}</Callout>}
-      {data && !data.hazir && <Callout tone="warn" icon={AlertTriangle} className="mb-6">{t('witness.notReady')}</Callout>}
+      {data && !data.hazir && <Callout tone="warn" icon={AlertTriangle} className="mb-6">{t('witness.notReady')} <a href="#/ozellikler" className="font-medium underline underline-offset-2">{t('extras.goto')}</a></Callout>}
       <Card className="p-5 sm:p-6">{job ? <Progress job={job} onCancel={cancel} /> : <Creator data={data} form={form} setForm={setForm} onStart={(body) => start('/api/witness', body)} />}</Card>
       <section className="mt-10">
         <SectionHeader title={t('witness.library')} />

@@ -372,7 +372,8 @@
     },
     "wizardSteps": "Yeni video adımları",
     "stepDone": "(tamamlandı)",
-    "notlar": "Yama Notları"
+    "notlar": "Yama Notları",
+    "ozellikler": "Ek Özellikler"
   },
   "stepNav": {
     "topic": "Konu",
@@ -1496,7 +1497,7 @@
     "lost": "Analiz yarıda kaldı (sunucu yeniden başlamış olabilir). Videoyu yeniden yükleyin.",
     "dropHint": "mp4, mov veya webm · en fazla {mb} MB, {min} dakika",
     "tooBig": "Dosya çok büyük. En fazla {n} MB yükleyebilirsiniz.",
-    "noSpeech": "Konuşma tanıma kurulu değil; analiz yalnız görüntüye dayanır ve kopya denetimi çalışmaz. Kurmak için: npm run whisper:setup",
+    "noSpeech": "Konuşma tanıma kurulu değil; analiz yalnız görüntüye dayanır ve kopya denetimi çalışmaz.",
     "name": "Analizin adı",
     "consent": "Bu videoyu incelemek için kullanma hakkım var. Karelerin ve konuşma metninin yorumlanmak üzere Claude'a gönderileceğini biliyorum.",
     "start": "İzleyiciyi tutan nedenleri bul",
@@ -2225,7 +2226,7 @@
       "uretim": "Stok görüntü kullanılmaz; yaklaşık {n} sahnenin hepsi bu bilgisayarda sıfırdan üretilir. Yazı ve ince ayrıntı bozuk çıkabilir."
     },
     "sourceTime": "Süreyi yaklaşık {min} dakika uzatır; durdurursanız kaldığı yerden sürer.",
-    "sourceOff": "Kendi üretimimiz için bu bilgisayarda \"npm run resim:setup\" kurulumu gerekir.",
+    "sourceOff": "Kendi üretimimiz için Ek Özellikler sayfasından görüntü üretimini kurun.",
     "rightsOwn": "Üretilen sahneler ücretsizdir. Yayın açıklamasına yapay zekâ notu ve stok görüntüleri çekenlerin adı eklenir.",
     "make": {
       "title": "Kendi üretimimiz",
@@ -2268,7 +2269,7 @@
       "denizciler": "Denizcilerin bilinmeyene çıktığı günler"
     },
     "free": "Video 60 saniyedir. Görüntüler bu bilgisayarın ekran kartında ücretsiz üretilir. Önce taslağı görürsünüz. Onaydan sonra {n} sahne yaklaşık {time} sürer.",
-    "notReady": "Görüntü üretimi bu bilgisayarda kurulu değil. Windows ve NVIDIA ekran kartı gerekir. Kurmak için proje klasöründe \"npm run resim:setup\" komutunu çalıştırın (yaklaşık 37 GB iner).",
+    "notReady": "Görüntü üretimi bu bilgisayarda kurulu değil. Windows ve en az 6 GB bellekli NVIDIA ekran kartı gerekir.",
     "stage": {
       "arastirma": "Olay araştırılıyor",
       "plan": "Sahneler yazılıyor",
@@ -2506,8 +2507,8 @@
     "now": "Güncelle",
     "later": "Sonra",
     "running": "Program güncelleniyor",
-    "runningText": "Açılan siyah pencereyi kapatmayın. Güncelleme bitince bu sayfa kendiliğinden yenilenir; yeniden giriş yapmanız istenebilir.",
-    "runningHelp": "Siyah pencerede hata yazarsa masaüstündeki Video Stüdyosu simgesine çift tıklayın; güncelleme kaldığı yerden sürer.",
+    "runningText": "Açılan güncelleme penceresini kapatmayın. Güncelleme bitince bu sayfa kendiliğinden yenilenir; yeniden giriş yapmanız istenebilir.",
+    "runningHelp": "Güncelleme yarıda kalırsa masaüstündeki Video Stüdyosu simgesine çift tıklayın; kaldığı yerden sürer.",
     "card": "Program sürümü",
     "current": "Kurulu sürüm: {v}",
     "check": "Yeni sürüm ara",
@@ -2526,6 +2527,69 @@
       "yeni": "Eklenenler",
       "iyilestirme": "İyileştirmeler",
       "duzeltme": "Düzeltmeler"
+    }
+  },
+  "extras": {
+    "description": "Hepsi isteğe bağlı. Program bunlar olmadan da çalışır.",
+    "adminOnly": "Ek özellikleri yalnızca yönetici kurabilir.",
+    "goto": "Ek Özellikler sayfasını aç",
+    "connect": "Bağla",
+    "install": "Kur",
+    "resume": "Kaldığı yerden sürdür",
+    "stop": "Durdur",
+    "cancel": "Vazgeç",
+    "save": "Kaydet",
+    "remove": "Anahtarı sil",
+    "connected": "Bağlı",
+    "ready": "Kurulu",
+    "running": "Sürüyor",
+    "partial": "Yarıda kaldı",
+    "off": "Kurulu değil",
+    "notConnected": "Bağlı değil",
+    "wait": "Başka bir kurulum sürüyor; bitince başlatabilirsiniz.",
+    "failed": "Tamamlanamadı",
+    "starting": "Başlıyor...",
+    "size": "{done} / {total} GB",
+    "leftHours": "yaklaşık {h} sa {m} dk kaldı",
+    "leftMinutes": "yaklaşık {m} dk kaldı",
+    "step": {
+      "denetleniyor": "İnen dosya denetleniyor",
+      "aciliyor": "Dosyalar açılıyor"
+    },
+    "background": "Bu sayfadan çıkabilir, pencereyi kapatabilirsiniz; indirme sürer. Programı kapatırsanız durur, sonra kaldığı yerden sürdürürsünüz.",
+    "claude": {
+      "title": "Claude",
+      "text": "Senaryolar belirgin biçimde iyileşir.",
+      "cost": "Ücretli Claude aboneliği ister; ayrıca ücret alınmaz.",
+      "installing": "Claude kuruluyor, birkaç dakika sürebilir...",
+      "browser": "Tarayıcıda Claude sayfası açıldı. Hesabınızla giriş yapıp izin verin; burası kendiliğinden tamamlanır.",
+      "open": "Sayfa açılmadıysa buradan açın",
+      "code": "Sayfa bir kod verirse buraya yapıştırın",
+      "send": "Kodu gönder",
+      "badCode": "Kod eksik. Ortasındaki # işaretiyle birlikte tamamını kopyalayın."
+    },
+    "konusma": {
+      "title": "Konuşma tanıma",
+      "text": "\"Videodan Üret\" videoda söylenenleri de anlar.",
+      "cost": "Ücretsiz. 0,6-1,3 GB iner."
+    },
+    "goruntu": {
+      "title": "Yapay zekâ ile görüntü üretimi",
+      "text": "\"Tarih Tanığı\" ve kendi görüntülerimiz için gerekir. Bu bilgisayarda çalışır.",
+      "cost": "Ücretsiz. 35 GB iner, saatler sürebilir.",
+      "fits": "Ekran kartınız uygun: {card}. Diskte {free} GB boş.",
+      "small": "Ekran kartınızın ({card}) belleği yetmiyor; en az 6 GB gerekir.",
+      "noCard": "En az 6 GB bellekli NVIDIA ekran kartı şart; bu bilgisayarda bulunamadı."
+    },
+    "elevenlabs": {
+      "title": "ElevenLabs sesleri",
+      "text": "Daha doğal anlatıcı sesleri.",
+      "cost": "Ücretli hesap ister. Ücretsiz sesler onsuz da çalışır.",
+      "get": "Anahtarı buradan alın",
+      "key": "API anahtarı",
+      "change": "Yeni anahtar (kayıtlı: {hint})",
+      "saved": "Anahtar kaydedildi.",
+      "removed": "Anahtar silindi."
     }
   }
 }

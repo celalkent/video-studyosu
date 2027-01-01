@@ -26,7 +26,7 @@ function drafts(user) { let D = []; try { D = fs.readdirSync(dirOf(user)).filter
 
 // Kendi ürettiğimiz sahnelerin durumu: { [biçim]: [{ resim, klip, sure, uyari … }] }; iki dil ortak kullanır
 const ownFile = (user, grup) => path.join(clipDir(user, grup), 'uretim.json'), loadOwn = (user, grup) => { try { return JSON.parse(fs.readFileSync(ownFile(user, grup), 'utf8')); } catch { return {}; } };
-const OWN_SECONDS = 210, AI_NOTE = { tr: 'Bazı görüntüler yapay zekâ ile üretilmiştir.', en: 'Some visuals are AI-generated.' }, NOT_READY = 'Görüntü üretimi bu bilgisayarda kurulu değil. Windows ve NVIDIA ekran kartı gerekir; "npm run resim:setup" komutuyla kurulur (yaklaşık 37 GB).';
+const OWN_SECONDS = 210, AI_NOTE = { tr: 'Bazı görüntüler yapay zekâ ile üretilmiştir.', en: 'Some visuals are AI-generated.' }, NOT_READY = 'Görüntü üretimi bu bilgisayarda kurulu değil. Windows ve NVIDIA ekran kartı gerekir; Ek Özellikler sayfasından kurabilirsiniz (35 GB iner).';
 const gpuNeeded = (story) => story.cekimler.some((c) => c.uc || c.uret);
 
 // Ses hazır, klipler hazır → çizim. onVideo(biçim, mp4, jpg) biten her video için çağrılır.

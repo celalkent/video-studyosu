@@ -867,6 +867,7 @@ function claudeAvailable() {
 // SCRIPT_WRITER_CLAUDE=off ya da SCRIPT_WRITER_CLAUDE_CODE=off kapatır. Komut yolu CLAUDE_CODE_BIN ile verilebilir.
 const CLAUDE_CODE = 'claude-code';
 let claudeCodeFound = null;
+const claudeYenile = () => { claudeCodeFound = null; }; // panelden bağlanınca yeniden bakılır (src/ekOzellikler.js)
 function claudeCodeAvailable() {
   if (process.env.SCRIPT_WRITER_CLAUDE === 'off' || process.env.SCRIPT_WRITER_CLAUDE_CODE === 'off') return false;
   if (claudeCodeFound === null) {
@@ -1594,6 +1595,7 @@ function buildNarration(script) {
 }
 
 module.exports = {
+  claudeYenile,
   plannerChat, resetPlannerCooldown,
   AUDIENCES, DEFAULT_AUDIENCE, DURATIONS, LANGUAGES, STYLES, MOTIONS, POSES, WORDS_PER_SEC, MIN_SCENE, MAX_SCENE,
   normalizeAudience, sceneCountFor, buildSystemPrompt, buildReviseMessages, validateScript, validatePlan,

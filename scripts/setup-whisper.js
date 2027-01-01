@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { indir } = require('./indir');
+const { indir, bildir } = require('./indir');
 
 const ROOT = path.join(__dirname, '..');
 const BIN_DIR = path.join(ROOT, 'tools', 'whisper-bin');
@@ -15,18 +15,19 @@ const MODEL_DIR = path.join(ROOT, 'models', 'whisper');
 const RELEASE = 'https://github.com/ggml-org/whisper.cpp/releases/download/b5907';
 // NVIDIA ekran kartı varsa CUDA sürümü (736 MB): 13 dakikalık konuşma RTX 4050'de yarım dakikada çözülür; işlemcide 12 dakikadan uzun sürer
 const PROGRAMS = {
-  cuda: { label: 'NVIDIA ekran kartı sürümü', url: `${RELEASE}/whisper-bin-win-cuda-12.4.0-x64.zip`, sha256: '34f872ce724ca1ff0a4afca481853e5ee74250f8cb22153e499f953562846039' },
-  cpu: { label: 'işlemci sürümü', url: `${RELEASE}/whisper-bin-x64.zip`, sha256: 'ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b' },
+  cuda: { label: 'NVIDIA ekran kartı sürümü', url: `${RELEASE}/whisper-bin-win-cuda-12.4.0-x64.zip`, sha256: '34f872ce724ca1ff0a4afca481853e5ee74250f8cb22153e499f953562846039', boyut: 735_600_000 },
+  cpu: { label: 'işlemci sürümü', url: `${RELEASE}/whisper-bin-x64.zip`, sha256: 'ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b', boyut: 9_000_000 },
 };
 const hasNvidia = () => { try { execFileSync('nvidia-smi', ['-L'], { stdio: 'ignore', timeout: 15_000 }); return true; } catch { return false; } };
 const MODEL = {
   file: 'ggml-large-v3-turbo-q5_0.bin',
   url: 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin',
-  sha256: '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2',
+  sha256: '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2', boyut: 574_000_000,
 };
 
-async function download({ url, sha256 }, out) {
-  await indir(url, out, sha256);
+let once = 0, toplam = MODEL.boyut; // ilerleme: önce program, sonra model
+async function download({ url, sha256, boyut }, out) {
+  await indir(url, out, sha256, { rapor: (n, adim) => bildir(once + n, toplam, adim) }); once += boyut;
   console.log(`  ✓ ${path.relative(ROOT, out)} (${(fs.statSync(out).size / 1e6).toFixed(1)} MB)`);
 }
 
@@ -39,7 +40,7 @@ async function download({ url, sha256 }, out) {
     fs.mkdirSync(BIN_DIR, { recursive: true });
     const zip = path.join(BIN_DIR, 'whisper.zip');
     const program = PROGRAMS[process.argv.includes('--cpu') || !hasNvidia() ? 'cpu' : 'cuda'];
-    console.log(`  indiriliyor: ${program.label}`);
+    toplam += program.boyut; console.log(`  indiriliyor: ${program.label}`);
     await download(program, zip);
     execFileSync('powershell.exe', ['-NoProfile', '-Command', 'Expand-Archive -Force -LiteralPath $env:WZIP -DestinationPath $env:WDEST'], { stdio: 'inherit', env: { ...process.env, WZIP: zip, WDEST: BIN_DIR } });
     fs.rmSync(zip, { force: true });

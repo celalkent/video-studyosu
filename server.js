@@ -1025,6 +1025,7 @@ function createApp(deps = {}) {
     },
   });
   app.locals.social = require('./src/social').registerSocialRoutes(app, deps.social);
+  require('./src/ekOzellikler').registerExtrasRoutes(app, deps.ekOzellikler); // Claude, konuşma tanıma, görüntü üretimi, ElevenLabs kurulumu
   require('./src/guncelleme').registerUpdateRoutes(app, deps.guncelleme); // yeni sürüm denetimi ve tek düğmeyle güncelleme
   require('./src/library').registerLibraryRoutes(app); // Projeler sayfası: her tarzın videoları
 

@@ -21,7 +21,8 @@ Konuyu yazın, kitleyi ve süreyi seçin; panel sizin için **seslendirmeli, alt
 - Panel yalnız bu bilgisayardan açılır (`HOST=127.0.0.1`). Giriş bilgileri `Giris-Bilgileri.txt` dosyasına yazılır.
 - Yeni sürüm çıkınca menüde **Yeni sürüm var** düğmesi görünür; **Güncelle**'ye basmak yeter. Eski sürümün dosyaları silinir; videolar, ayarlar, şifre ve kullanıcının eklediği dosyalar kalır. `VideoStudyosuKur.bat` dosyasına yeniden çift tıklamak da günceller.
 - Yeni sürüm yayımlamak: `yamalar.json` dosyasının başına yeni sürümün notlarını iki dilde ekleyin (Yama Notları sayfası bunu gösterir), `surum.json` içindeki numarayı aynı yapın, kısa özetini yazın ve `main` dalına gönderin. Numara büyümeden kimseye bildirim gitmez.
-- `EkOzellikler.bat`: Claude bağlantısı, konuşma tanıma, yapay zekâ ile görüntü üretimi ve ElevenLabs (hepsi isteğe bağlı).
+- Kurulum ve güncelleme ilerleme çubuklu bir pencerede yürür (aynı programın `--kur` kipi; `VideoStudyosuKur.bat`'ı gizli çalıştırır, günlüğü `%TEMP%\VideoStudyosu-kurulum.txt`). Pencere açılamazsa kurulum siyah pencerede sürer.
+- **Ek Özellikler** sayfası (`src/ekOzellikler.js`; yedeği `EkOzellikler.bat`): Claude bağlantısı, konuşma tanıma, yapay zekâ ile görüntü üretimi ve ElevenLabs (hepsi isteğe bağlı).
 
 ### Elle kurulum (Windows, Mac, Linux)
 

@@ -1,6 +1,7 @@
 // Video Stüdyosu'nu siyah pencere olmadan çalıştırır: sunucuyu gizli başlatır, saatin yanına simge koyar, paneli kendi penceresinde açar.
 // VideoStudyosuKur.bat bunu Windows'taki hazır derleyiciyle (csc, C# 5) VideoStudyosu.exe yapar; derlenemezse Baslat.bat kullanılır.
 //   --dene          yalnız çalışabildiğini gösterir (0 ile çıkar)
+//   --kur <bat>     kurulum ve güncelleme penceresi: VideoStudyosuKur.bat'ı gizli çalıştırır
 //   --guncellendi   güncellemeden sonra açıldı: açık sayfa kendini yeniler, ikinci pencere açılmaz
 using System;
 using System.Collections.Generic;
@@ -32,6 +33,12 @@ static class Program
         Win.SetProcessDPIAware();
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        int kur = Array.IndexOf(args, "--kur");
+        if (kur >= 0 && kur + 1 < args.Length)
+        {
+            Application.Run(new Kur(args[kur + 1]));
+            return 0;
+        }
         string no = "VideoStudyosu-" + Ozet(kok.ToLowerInvariant());
         bool ilk;
         using (Mutex tek = new Mutex(true, no, out ilk))
@@ -75,7 +82,7 @@ class Tepsi : ApplicationContext
 
     void Basla()
     {
-        if (File.Exists(Yol("araclar\\guncelleme-yarim"))) { PencereliBaslat(); ExitThread(); return; } // kesilen güncelleme tamamlanır
+        if (File.Exists(Yol("araclar\\guncelleme-yarim"))) { try { Kur.Baslat(kok); } catch (Exception) { PencereliBaslat(); } ExitThread(); return; } // kesilen güncelleme tamamlanır
         if (!File.Exists(NodeYolu()) || !Directory.Exists(Yol("node_modules")))
         {
             Mesaj("Program dosyaları eksik. VideoStudyosuKur.bat dosyasına çift tıklayıp kurulumu yeniden çalıştırın. Videolarınız silinmez.", MessageBoxIcon.Warning);
@@ -138,7 +145,7 @@ class Tepsi : ApplicationContext
         string claude = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local\\bin");
         i.EnvironmentVariables["PATH"] = Yol("araclar\\node") + ";" + Yol("araclar\\python") + ";" + Environment.GetEnvironmentVariable("PATH") + ";" + claude;
         i.EnvironmentVariables["PYTHONUTF8"] = "1";
-        i.EnvironmentVariables["VS_TEPSI"] = anahtar;
+        i.EnvironmentVariables["VS_TEPSI"] = anahtar; i.EnvironmentVariables["VS_TEPSI_KUR"] = "1"; // güncelleme bu programın --kur penceresiyle yapılabilir
         Process p = new Process(); p.StartInfo = i;
         p.OutputDataReceived += delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) Yaz(e.Data); };
         p.ErrorDataReceived += delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) Yaz(e.Data); };
@@ -183,20 +190,11 @@ class Tepsi : ApplicationContext
     void Kapat()
     {
         string d = Sor();
-        if (d != null && d.IndexOf("\"is\":true") >= 0 && MessageBox.Show("Şu anda bir video hazırlanıyor ya da yükleniyor. Programı kapatırsanız yarım kalır.\n\nYine de kapatılsın mı?", Program.Ad, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+        if (d != null && d.IndexOf("\"is\":true") >= 0 && MessageBox.Show("Şu anda bir video ya da indirme sürüyor. Programı kapatırsanız yarım kalır.\n\nYine de kapatılsın mı?", Program.Ad, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
         lock (kilit)
         {
             kapaniyor = true;
-            try
-            {
-                if (sunucu != null && !sunucu.HasExited)
-                {
-                    ProcessStartInfo i = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "taskkill.exe"), "/PID " + sunucu.Id + " /T /F"); // başlattığı programlar da kapansın
-                    i.UseShellExecute = false; i.CreateNoWindow = true;
-                    using (Process k = Process.Start(i)) k.WaitForExit(10000);
-                }
-            }
-            catch (Exception) { }
+            Win.AgaciKapat(sunucu); // başlattığı programlar da kapansın
         }
         PencereKapat();
         Bitir();
@@ -278,7 +276,7 @@ class Tepsi : ApplicationContext
     void Ui(MethodInvoker is_) { try { ui.BeginInvoke(is_); } catch (InvalidOperationException) { } }
     void Mesaj(string s, MessageBoxIcon i) { MessageBox.Show(s, Program.Ad, MessageBoxButtons.OK, i); }
     void PencereliBaslat() { ProcessStartInfo i = new ProcessStartInfo(Yol("Baslat.bat")); i.WorkingDirectory = kok; Process.Start(i); }
-    static Icon Simge(Size s) { using (Stream f = Assembly.GetExecutingAssembly().GetManifestResourceStream("simge.ico")) return new Icon(f, s); }
+    public static Icon Simge(Size s) { using (Stream f = Assembly.GetExecutingAssembly().GetManifestResourceStream("simge.ico")) return new Icon(f, s); }
 
     int Port()
     {
@@ -321,8 +319,201 @@ class Tepsi : ApplicationContext
     }
 }
 
+// Kurulum ve güncelleme penceresi (--kur <VideoStudyosuKur.bat>): dosyayı gizli çalıştırır, yazdıklarından ilerlemeyi gösterir.
+class Kur : Form
+{
+    static readonly string[] ADIM = { "Hazırlanıyor", "Program indiriliyor", "Node.js hazırlanıyor", "Python hazırlanıyor", "Paketler yükleniyor (en uzun adım)", "Arayüz ve video motoru hazırlanıyor", "Ayarlar yapılıyor" };
+    static readonly double[] SINIR = { 0, 0.02, 0.12, 0.22, 0.34, 0.80, 0.97, 1 };
+    const string YARDIM = "https://celalkent.github.io/video-studyosu/#sorun";
+
+    readonly string bat, gunlukYolu = Path.Combine(Path.GetTempPath(), "VideoStudyosu-kurulum.txt");
+    readonly bool guncelleme = Environment.GetEnvironmentVariable("VS_GUNCELLE") == "1";
+    readonly float k;
+    readonly Label baslik = new Label(), adim = new Label(), yuzde = new Label(), alt = new Label();
+    readonly Panel cubuk = new Panel();
+    readonly FlowLayoutPanel dugmeler = new FlowLayoutPanel();
+    readonly System.Windows.Forms.Timer saat = new System.Windows.Forms.Timer();
+    readonly object kilit = new object();
+    TextBox bilgi;
+    Process is_;
+    StreamWriter gunluk;
+    int no; double oran, indirilen; DateTime adimBasi;
+    string hata = "", klasor = "";
+    bool suruyor;
+    Mutex tek; // yalnız iş sürerken tutulur: açık kalan bitmiş pencere yeni güncellemeyi engellemez
+
+    public Kur(string bat)
+    {
+        this.bat = bat;
+        using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) k = g.DpiX / 96f;
+        Text = Program.Ad; Icon = Tepsi.Simge(new Size(32, 32)); BackColor = Color.White; ForeColor = Color.FromArgb(20, 35, 32);
+        FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; ClientSize = B(520, 330); DoubleBuffered = true;
+        Panel ust = new Panel(); ust.BackColor = Color.FromArgb(15, 46, 40); ust.SetBounds(0, 0, ClientSize.Width, S(84)); Controls.Add(ust);
+        PictureBox r = new PictureBox(); r.Image = Tepsi.Simge(B(44, 44)).ToBitmap(); r.SizeMode = PictureBoxSizeMode.StretchImage; r.SetBounds(S(28), S(20), S(44), S(44)); ust.Controls.Add(r);
+        baslik.ForeColor = Color.White; baslik.Font = new Font("Segoe UI", 15f, FontStyle.Bold); baslik.AutoSize = true; baslik.Location = new Point(S(84), S(26)); ust.Controls.Add(baslik);
+        adim.Font = new Font("Segoe UI", 11f, FontStyle.Bold); adim.SetBounds(S(28), S(112), S(400), S(26)); Controls.Add(adim);
+        yuzde.Font = new Font("Segoe UI", 11f); yuzde.TextAlign = ContentAlignment.TopRight; yuzde.SetBounds(S(422), S(112), S(70), S(26)); Controls.Add(yuzde);
+        cubuk.SetBounds(S(28), S(146), S(464), S(12)); cubuk.Paint += CubukCiz; Controls.Add(cubuk);
+        typeof(Panel).GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(cubuk, true, null);
+        alt.Font = new Font("Segoe UI", 10f); alt.ForeColor = Color.FromArgb(84, 102, 97); alt.SetBounds(S(28), S(174), S(464), S(92)); Controls.Add(alt);
+        dugmeler.FlowDirection = FlowDirection.RightToLeft; dugmeler.SetBounds(S(20), S(274), S(480), S(44)); Controls.Add(dugmeler);
+        saat.Interval = 200; saat.Tick += delegate { Ilerlet(); }; saat.Start();
+        Shown += delegate { Basla(); Activate(); };
+    }
+
+    int S(int x) { return (int)Math.Round(x * k); }
+    Size B(int a, int b) { return new Size(S(a), S(b)); }
+
+    void Basla()
+    {
+        bool ilk; tek = new Mutex(true, "VideoStudyosu-kurulum", out ilk);
+        if (!ilk) { tek.Dispose(); MessageBox.Show(this, "Başka bir kurulum penceresi çalışıyor. O bitince yeniden deneyin.", Program.Ad, MessageBoxButtons.OK, MessageBoxIcon.Information); if (gunluk == null) Close(); return; }
+        if (bilgi != null) { bilgi.Dispose(); bilgi = null; }
+        baslik.Text = guncelleme ? "Video Stüdyosu güncelleniyor" : "Video Stüdyosu kuruluyor";
+        alt.Text = guncelleme ? "Videolarınız, ayarlarınız ve şifreniz yerinde kalır.\nBitince program kendiliğinden açılır."
+            : "Her şey kendiliğinden yapılır. İnternet hızınıza göre 10-20 dakika sürebilir.\nBu sırada başka işlerinizi yapabilirsiniz; bilgisayarı kapatmayın.";
+        adim.Visible = yuzde.Visible = cubuk.Visible = true; adim.ForeColor = ForeColor; no = 0; oran = 0; indirilen = 0; hata = ""; adimBasi = DateTime.UtcNow; adim.Text = ADIM[0];
+        Dugmeler("Vazgeç", (EventHandler)delegate { Close(); });
+        try
+        {
+            if (gunluk != null) gunluk.Dispose();
+            gunluk = new StreamWriter(gunlukYolu, false, new UTF8Encoding(true)); gunluk.AutoFlush = true;
+        }
+        catch (Exception) { gunluk = null; }
+        ProcessStartInfo i = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/d /s /c \"\"" + bat + "\"\"");
+        i.UseShellExecute = false; i.CreateNoWindow = true; i.WorkingDirectory = Path.GetTempPath();
+        i.RedirectStandardInput = true; i.RedirectStandardOutput = true; i.RedirectStandardError = true; i.StandardOutputEncoding = Encoding.UTF8; i.StandardErrorEncoding = Encoding.UTF8;
+        i.EnvironmentVariables["VS_PENCERE"] = "1";
+        suruyor = true;
+        Thread t = new Thread(delegate()
+        {
+            int kod = -1;
+            try
+            {
+                lock (kilit) is_ = Process.Start(i);
+                is_.StandardInput.Close();
+                Thread h = new Thread(delegate() { Oku(is_.StandardError); }); h.IsBackground = true; h.Start();
+                Oku(is_.StandardOutput); h.Join(5000); is_.WaitForExit(); kod = is_.ExitCode;
+            }
+            catch (Exception e) { hata = e.Message; }
+            try { BeginInvoke((MethodInvoker)delegate { Bitti(kod); }); } catch (InvalidOperationException) { }
+        });
+        t.IsBackground = true; t.Start();
+    }
+
+    // curl ilerlemeyi satır sonu koymadan (\r ile) yazar; bu yüzden harf harf okunur
+    void Oku(StreamReader o)
+    {
+        StringBuilder b = new StringBuilder(); int c;
+        while ((c = o.Read()) >= 0) { if (c == '\n' || c == '\r') { Satir(b.ToString()); b.Length = 0; } else { b.Append((char)c); if (c == '%') Yuzde(b.ToString()); } }
+        Satir(b.ToString());
+    }
+    static readonly Regex YUZDE = new Regex("^[#=O\\s-]*(\\d{1,3}[.,]\\d)%$");
+    void Yuzde(string s) { Match m = YUZDE.Match(s); if (m.Success) indirilen = double.Parse(m.Groups[1].Value.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture) / 100; }
+    void Satir(string s)
+    {
+        if (s.Trim().Length == 0 || YUZDE.IsMatch(s)) return;
+        lock (kilit) try { if (gunluk != null) gunluk.WriteLine(s); } catch (Exception) { }
+        if (s.StartsWith("@@HATA ")) { hata = s.Substring(7).Trim(); return; }
+        if (s.StartsWith("@@KLASOR ")) { klasor = s.Substring(9).Trim(); return; }
+        Match m = Regex.Match(s, "^\\s*\\[([1-6])/6\\]"); if (!m.Success) return;
+        int n = int.Parse(m.Groups[1].Value); try { BeginInvoke((MethodInvoker)delegate { no = n; indirilen = 0; adimBasi = DateTime.UtcNow; adim.Text = ADIM[n]; }); } catch (InvalidOperationException) { }
+    }
+
+    // Yüzde bilinmeyen işlerde çubuk giderek yavaşlayarak adımın sonuna yaklaşır; hiç geri gitmez
+    void Ilerlet()
+    {
+        if (!suruyor) return;
+        double sn = (DateTime.UtcNow - adimBasi).TotalSeconds, pay = Math.Max(indirilen * 0.95, 0.9 * (1 - Math.Exp(-sn / (no == 4 ? 150 : 40))));
+        oran = Math.Max(oran, SINIR[no] + (SINIR[no + 1] - SINIR[no]) * pay); yuzde.Text = "%" + (int)(oran * 100); cubuk.Invalidate();
+    }
+    void CubukCiz(object s, PaintEventArgs e)
+    {
+        e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        Yuvarlak(e.Graphics, Color.FromArgb(228, 235, 232), cubuk.Width); int w = (int)(cubuk.Width * oran); if (w >= cubuk.Height) Yuvarlak(e.Graphics, Color.FromArgb(11, 122, 98), w);
+    }
+    void Yuvarlak(Graphics g, Color c, int w)
+    {
+        int h = cubuk.Height - 1; using (System.Drawing.Drawing2D.GraphicsPath p = new System.Drawing.Drawing2D.GraphicsPath())
+        { p.AddArc(0, 0, h, h, 90, 180); p.AddArc(w - h - 1, 0, h, h, 270, 180); p.CloseFigure(); using (Brush f = new SolidBrush(c)) g.FillPath(f, p); }
+    }
+
+    void Bitti(int kod)
+    {
+        suruyor = false; tek.Dispose();
+        if (kod != 0) { Hata(); return; }
+        oran = 1; cubuk.Invalidate(); yuzde.Text = "%100";
+        if (guncelleme) { ProgramiAc(true); Close(); return; }
+        baslik.Text = "Kurulum tamam"; adim.Visible = yuzde.Visible = cubuk.Visible = false;
+        string sifre = "", ad = "";
+        try { string s = File.ReadAllText(Path.Combine(klasor, "Giris-Bilgileri.txt")); ad = Regex.Match(s, "Kullanıcı adı\\s+(\\S+)").Groups[1].Value; sifre = Regex.Match(s, "Şifre\\s+(\\S+)").Groups[1].Value; } catch (Exception) { }
+        alt.SetBounds(S(28), S(106), S(464), S(154));
+        if (sifre == "") { alt.Text = "Program artık masaüstündeki \"Video Stüdyosu\" simgesiyle açılır."; Dugmeler("Programı aç", (EventHandler)delegate { ProgramiAc(false); Close(); }); return; }
+        alt.Text = "Programa girerken sorulacak bilgiler:\n\n\n\n\n\nBu bilgiler program klasöründeki Giris-Bilgileri.txt dosyasında da durur:\n" + klasor; alt.AutoEllipsis = true;
+        bilgi = new TextBox(); bilgi.Multiline = true; bilgi.ReadOnly = true; bilgi.BorderStyle = BorderStyle.None; bilgi.BackColor = Color.FromArgb(240, 246, 243); bilgi.Font = new Font("Consolas", 13f);
+        bilgi.Text = "\r\n  Kullanıcı adı  " + ad + "\r\n  Şifre          " + sifre; bilgi.SetBounds(S(28), S(134), S(464), S(78)); bilgi.TabStop = false; Controls.Add(bilgi); bilgi.BringToFront();
+        Dugmeler("Programı aç", (EventHandler)delegate { ProgramiAc(false); Close(); }, "Şifreyi kopyala", (EventHandler)delegate(object d, EventArgs e) { try { Clipboard.SetText(sifre); ((Button)d).Text = "Kopyalandı"; } catch (Exception) { } });
+    }
+    void Hata()
+    {
+        baslik.Text = guncelleme ? "Güncelleme tamamlanamadı" : "Kurulum tamamlanamadı"; adim.ForeColor = Color.FromArgb(176, 42, 30); adim.Text = "Yarıda kaldı";
+        alt.Text = (hata == "" ? "Beklenmeyen bir sorun oldu." : hata) + "\n\n" + "Yeniden denerseniz biten adımlar atlanır. Videolarınız silinmez.";
+        Dugmeler("Yeniden dene", (EventHandler)delegate { Basla(); }, "Yardım", (EventHandler)delegate { Ac(YARDIM); }, "Ayrıntılar", (EventHandler)delegate { Ac(gunlukYolu); });
+        Activate();
+    }
+
+    void Dugmeler(params object[] x)
+    {
+        dugmeler.SuspendLayout(); while (dugmeler.Controls.Count > 0) dugmeler.Controls[0].Dispose();
+        for (int i = 0; i < x.Length; i += 2)
+        {
+            Button b = new Button(); b.Text = (string)x[i]; b.Click += (EventHandler)x[i + 1]; b.AutoSize = true; b.MinimumSize = B(112, 34); b.Font = new Font("Segoe UI", 10f); b.FlatStyle = FlatStyle.Flat;
+            bool ana = i == 0 && b.Text != "Vazgeç"; b.BackColor = ana ? Color.FromArgb(11, 122, 98) : Color.White; b.ForeColor = ana ? Color.White : ForeColor; b.FlatAppearance.BorderColor = ana ? b.BackColor : Color.FromArgb(205, 216, 211);
+            dugmeler.Controls.Add(b); if (i == 0) ActiveControl = b;
+        }
+        dugmeler.ResumeLayout();
+    }
+
+    void ProgramiAc(bool guncellendi)
+    {
+        foreach (string v in new string[] { "VS_GUNCELLE", "VS_KLASOR", "VS_PENCERE" }) Environment.SetEnvironmentVariable(v, null);
+        string exe = Path.Combine(klasor, "VideoStudyosu.exe"); bool var_ = File.Exists(exe);
+        try { ProcessStartInfo i = new ProcessStartInfo(var_ ? exe : Path.Combine(klasor, "Baslat.bat"), var_ && guncellendi ? "--guncellendi" : ""); i.WorkingDirectory = klasor; Process.Start(i); } catch (Exception e) { MessageBox.Show(e.Message, Program.Ad); }
+    }
+    static void Ac(string s) { try { Process.Start(s); } catch (Exception) { } }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (suruyor && e.CloseReason == CloseReason.UserClosing && MessageBox.Show(this, (guncelleme ? "Güncelleme" : "Kurulum") + " sürüyor. Yarıda bırakılsın mı?\n\nSonra yeniden başlatırsanız kaldığı yerden sürer.", Program.Ad, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) { e.Cancel = true; return; }
+        if (suruyor) { suruyor = false; lock (kilit) Win.AgaciKapat(is_); }
+        base.OnFormClosing(e);
+    }
+
+    // Güncelleme siyah pencere açmadan başlasın: programın kopyası geçici klasörden kurulumu yürütür
+    public static void Baslat(string kok)
+    {
+        string d = Path.Combine(Path.GetTempPath(), "VideoStudyosu-kur"); Directory.CreateDirectory(d);
+        string exe = Path.Combine(d, "VideoStudyosu-Kurulum.exe"), bat = Path.Combine(d, "VideoStudyosuKur.bat");
+        File.Copy(Assembly.GetExecutingAssembly().Location, exe, true); File.Copy(Path.Combine(kok, "VideoStudyosuKur.bat"), bat, true);
+        ProcessStartInfo i = new ProcessStartInfo(exe, "--kur \"" + bat + "\""); i.UseShellExecute = false; i.WorkingDirectory = d;
+        i.EnvironmentVariables["VS_KLASOR"] = kok; i.EnvironmentVariables["VS_GUNCELLE"] = "1"; Process.Start(i);
+    }
+}
+
 static class Win
 {
+    public static void AgaciKapat(Process p)
+    {
+        try
+        {
+            if (p == null || p.HasExited) return;
+            ProcessStartInfo i = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "taskkill.exe"), "/PID " + p.Id + " /T /F");
+            i.UseShellExecute = false; i.CreateNoWindow = true;
+            using (Process k = Process.Start(i)) k.WaitForExit(10000);
+        }
+        catch (Exception) { }
+    }
+
     public const int SW_RESTORE = 9; public const uint WM_CLOSE = 0x10;
     public delegate bool PencereIs(IntPtr w, IntPtr l);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();

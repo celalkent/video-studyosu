@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   Plus, House, FolderKanban, LayoutTemplate, Library, ChartColumn, Palette, AudioLines, Settings, Users, ListVideo,
   PanelLeftClose, PanelLeftOpen, Clapperboard, LogOut, Loader2, Magnet, Grid3x3, Megaphone, Film, Eye, Send,
-  ChevronDown, Brush, Boxes, ScrollText,
+  ChevronDown, Brush, Boxes, ScrollText, Puzzle,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { useLibraryStore } from '../../store/useLibraryStore';
@@ -27,7 +27,7 @@ const GROUPS = [
   { id: 'publish', icon: Send, open: true, items: [navItem('social', Send), navItem('analytics', ChartColumn)] },
   { id: 'materials', icon: Boxes, open: false, items: [navItem('characters', Users), navItem('assets', Library), navItem('styles', Palette), navItem('voices', AudioLines)] },
 ];
-const SETTINGS_NAV = [navItem('notlar', ScrollText), navItem('settings', Settings)];
+const SETTINGS_NAV = [navItem('ozellikler', Puzzle), navItem('notlar', ScrollText), navItem('settings', Settings)];
 const ALL_NAV = [...TOP_NAV, ...GROUPS.flatMap((g) => g.items), ...SETTINGS_NAV];
 // Short labels of the wizard steps for the menu (same order as STEPS)
 const STEP_NAV_KEYS = ['topic', 'audience', 'style', 'format', 'duration', 'voice', 'create'];

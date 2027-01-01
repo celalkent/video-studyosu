@@ -161,7 +161,7 @@ function Uploader({ info, onStarted, onError }) {
         <p className="mt-1 text-[12px] text-muted">{file ? `${fmtNumber(file.size / 1048576, { maximumFractionDigits: 1 })} MB` : t('reference.dropHint', { mb: info?.maxMb ?? 500, min: info?.maxMinutes ?? 20 })}</p>
         <input ref={input} type="file" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm" className="sr-only" tabIndex={-1} onClick={(e) => e.stopPropagation()} onChange={(e) => pick(e.target.files[0])} />
       </div>
-      {info && !info.speech && <Callout tone="warn" icon={AlertTriangle}>{t('reference.noSpeech')}</Callout>}
+      {info && !info.speech && <Callout tone="warn" icon={AlertTriangle}>{t('reference.noSpeech')} <a href="#/ozellikler" className="font-medium underline underline-offset-2">{t('extras.goto')}</a></Callout>}
       {file && (
         <>
           <Field id="ref-name" label={t('reference.name')}><Input id="ref-name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /></Field>

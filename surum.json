@@ -1,15 +1,15 @@
 {
-  "surum": "1.3.0",
+  "surum": "1.4.0",
   "yenilikler": {
     "tr": [
-      "Siyah pencere kalktı: program kendi penceresinde açılır ve saatin yanındaki yeşil simgede çalışır. Pencereyi kapatsanız da işler sürer.",
-      "Simgeye sağ tıklayınca Aç, Yama Notları ve Programı Kapat çıkar. Video hazırlanırken kapatmadan önce sorar.",
-      "Ek Özellikler'de indirme kopunca kaldığı yerden kendiliğinden sürer ve yüzde kaçının indiğini yazar."
+      "Ek Özellikler artık programın içinde bir sayfa: Claude'u bağlayın, konuşma tanımayı ve görüntü üretimini kurun, ElevenLabs anahtarını girin. Yüzdeyi ve kalan süreyi görürsünüz; durdurup sonra sürdürebilirsiniz.",
+      "Kurulum ve güncelleme siyah pencere yerine ilerleme çubuklu bir pencerede yapılır. İlk kurulumda şifreyi tek düğmeyle kopyalarsınız.",
+      "Görüntü üretimi kurulmadan önce ekran kartı ve boş disk alanı denetlenir."
     ],
     "en": [
-      "No more black window: the app opens in its own window and runs from the green icon next to the clock. Work continues even if you close the window.",
-      "Right-click the icon for Open, Patch Notes and Quit. It asks first if a video is being made.",
-      "Downloads in Extra Features resume by themselves when the connection drops and show the percentage."
+      "Extra Features is now a page inside the app: connect Claude, install speech recognition and AI footage, add your ElevenLabs key. You see the percentage and the time left, and can stop and resume.",
+      "Setup and updates run in a window with a progress bar instead of a black window. On first setup you copy the password with one button.",
+      "The graphics card and free disk space are checked before AI footage is installed."
     ]
   }
 }

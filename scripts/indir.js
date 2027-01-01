@@ -33,9 +33,9 @@ function curl(url, part) {
   return process.platform === 'win32' && fs.existsSync(exe) && spawnSync(exe, ['-fL', '-#', '-C', '-', '--connect-timeout', '30', '--speed-time', '60', '--speed-limit', '1', '-o', part, url], { stdio: ['ignore', 'inherit', 'inherit'] }).status === 0;
 }
 
-async function indir(url, out, sha256, { deneme = DENEME, araMs = ARA_MS, sessizMs = SESSIZ_MS, yedek = curl, log = console.log } = {}) {
-  const part = `${out}.part`; let son = 0; fs.mkdirSync(path.dirname(out), { recursive: true });
-  const ilerle = (n, toplam) => { if (toplam < 20e6 || Date.now() - son < 5000) return; son = Date.now(); log(`  %${Math.floor((n / toplam) * 100)} (${(n / 1e6).toFixed(0)} / ${(toplam / 1e6).toFixed(0)} MB)`); };
+async function indir(url, out, sha256, { deneme = DENEME, araMs = ARA_MS, sessizMs = SESSIZ_MS, yedek = curl, log = console.log, rapor = () => {} } = {}) {
+  const part = `${out}.part`; let son = 0, sonRapor = 0; fs.mkdirSync(path.dirname(out), { recursive: true });
+  const ilerle = (n, toplam) => { if (Date.now() - sonRapor > 700) { sonRapor = Date.now(); rapor(n, 'iniyor'); } if (toplam < 20e6 || Date.now() - son < 5000) return; son = Date.now(); log(`  %${Math.floor((n / toplam) * 100)} (${(n / 1e6).toFixed(0)} / ${(toplam / 1e6).toFixed(0)} MB)`); };
   for (let i = 0, bos = 0; ; i++) {
     const once = boy(part);
     try { await parca(url, part, { sessizMs, ilerle }); break; } catch (e) {
@@ -46,7 +46,11 @@ async function indir(url, out, sha256, { deneme = DENEME, araMs = ARA_MS, sessiz
       log(`  bağlantı koptu (${kod(e) || e.message}), yeniden deneniyor`); await new Promise((r) => setTimeout(r, araMs));
     }
   }
+  rapor(boy(part), 'denetleniyor');
   if (await sha(part) !== sha256) { fs.rmSync(part, { force: true }); throw new Error(`${path.basename(out)}: inen dosya bozuk çıktı, silindi. Yeniden deneyin.`); }
   fs.renameSync(part, out);
 }
-module.exports = { indir, sha, neden };
+// Panel bu betikleri gizli çalıştırırken ilerlemeyi alır (src/ekOzellikler.js); panel kapanırsa betik de durur
+function bildir(n, toplam, adim) { if (process.send) process.send({ n, toplam, adim }, () => {}); }
+if (process.send) process.on('disconnect', () => process.exit(1));
+module.exports = { indir, sha, neden, bildir };

@@ -28,6 +28,7 @@ import { BatchesPage } from './pages/BatchesPage';
 import { SocialPage } from './pages/SocialPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { NotesPage } from './pages/NotesPage';
+import { ExtrasPage } from './pages/ExtrasPage';
 import { hasUnseen, markSeen } from './lib/notes';
 import { UpdateDialog } from './features/settings/Update';
 import { t, useT } from './i18n';
@@ -55,6 +56,7 @@ function Page({ route }) {
     case 'voices': return <VoiceStudioPage />;
     case 'settings': return <SettingsPage />;
     case 'notlar': return <NotesPage />;
+    case 'ozellikler': return <ExtrasPage />;
     default: return lookOf(route.page) ? <InkPage key={`${route.page}/${route.id || 'list'}`} page={route.page} id={route.id} /> : <HomePage />;
   }
 }

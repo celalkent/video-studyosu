@@ -372,7 +372,8 @@
     },
     "wizardSteps": "New video steps",
     "stepDone": "(done)",
-    "notlar": "Patch Notes"
+    "notlar": "Patch Notes",
+    "ozellikler": "Extra Features"
   },
   "stepNav": {
     "topic": "Topic",
@@ -1496,7 +1497,7 @@
     "lost": "The analysis was interrupted (the server may have restarted). Upload the video again.",
     "dropHint": "mp4, mov or webm · up to {mb} MB, {min} minutes",
     "tooBig": "The file is too large. The limit is {n} MB.",
-    "noSpeech": "Speech recognition is not installed; the analysis uses only the picture and the copy check is off. To install: npm run whisper:setup",
+    "noSpeech": "Speech recognition is not installed; the analysis uses only the picture and the copy check is off.",
     "name": "Analysis name",
     "consent": "I have the right to use this video for analysis. I understand that frames and the transcript are sent to Claude for interpretation.",
     "start": "Find what keeps viewers watching",
@@ -2225,7 +2226,7 @@
       "uretim": "No stock footage; all of the roughly {n} scenes are made from scratch on this computer. Text and fine details may come out wrong."
     },
     "sourceTime": "Adds about {min} minutes; if you stop, it continues where it left off.",
-    "sourceOff": "Making our own scenes needs the \"npm run resim:setup\" installation on this computer.",
+    "sourceOff": "To make our own scenes, install AI footage on the Extra Features page.",
     "rightsOwn": "Scenes we make are free. An AI note and the names of the stock footage creators are added to the description.",
     "make": {
       "title": "Our own scene",
@@ -2268,7 +2269,7 @@
       "denizciler": "The days sailors set out for the unknown"
     },
     "free": "The video is 60 seconds long. Footage is made free on this computer's graphics card. You see the draft first. After you approve it, {n} scenes take about {time}.",
-    "notReady": "Footage generation is not installed on this computer. It needs Windows and an NVIDIA graphics card. To install it, run \"npm run resim:setup\" in the project folder (downloads about 37 GB).",
+    "notReady": "Footage generation is not installed on this computer. It needs Windows and an NVIDIA graphics card with at least 6 GB of memory.",
     "stage": {
       "arastirma": "Researching the event",
       "plan": "Writing the scenes",
@@ -2506,8 +2507,8 @@
     "now": "Update",
     "later": "Later",
     "running": "Updating the app",
-    "runningText": "Do not close the black window that opened. This page reloads by itself when the update is done; you may need to sign in again.",
-    "runningHelp": "If the black window shows an error, double-click the Video Stüdyosu icon on the desktop; the update continues where it stopped.",
+    "runningText": "Do not close the update window that opened. This page reloads by itself when the update is done; you may need to sign in again.",
+    "runningHelp": "If the update stops halfway, double-click the Video Stüdyosu icon on the desktop; it continues where it stopped.",
     "card": "App version",
     "current": "Installed version: {v}",
     "check": "Check for updates",
@@ -2526,6 +2527,69 @@
       "yeni": "Added",
       "iyilestirme": "Improved",
       "duzeltme": "Fixed"
+    }
+  },
+  "extras": {
+    "description": "All optional. The app works without them.",
+    "adminOnly": "Only the administrator can install extra features.",
+    "goto": "Open the Extra Features page",
+    "connect": "Connect",
+    "install": "Install",
+    "resume": "Resume",
+    "stop": "Stop",
+    "cancel": "Cancel",
+    "save": "Save",
+    "remove": "Remove key",
+    "connected": "Connected",
+    "ready": "Installed",
+    "running": "In progress",
+    "partial": "Incomplete",
+    "off": "Not installed",
+    "notConnected": "Not connected",
+    "wait": "Another installation is running; you can start this when it ends.",
+    "failed": "Could not finish",
+    "starting": "Starting...",
+    "size": "{done} / {total} GB",
+    "leftHours": "about {h} h {m} min left",
+    "leftMinutes": "about {m} min left",
+    "step": {
+      "denetleniyor": "Checking the downloaded file",
+      "aciliyor": "Unpacking files"
+    },
+    "background": "You can leave this page or close the window; the download continues. Quitting the app stops it, and you can resume later.",
+    "claude": {
+      "title": "Claude",
+      "text": "Scripts get noticeably better.",
+      "cost": "Needs a paid Claude subscription; nothing else is charged.",
+      "installing": "Installing Claude, this can take a few minutes...",
+      "browser": "The Claude page opened in your browser. Sign in and allow access; this completes by itself.",
+      "open": "Open the page here if it did not appear",
+      "code": "If the page gives you a code, paste it here",
+      "send": "Send code",
+      "badCode": "The code is incomplete. Copy all of it, including the # in the middle."
+    },
+    "konusma": {
+      "title": "Speech recognition",
+      "text": "\"Make from a video\" also understands what is said in the video.",
+      "cost": "Free. Downloads 0.6-1.3 GB."
+    },
+    "goruntu": {
+      "title": "AI footage",
+      "text": "Needed for \"History Witness\" and our own footage. Runs on this computer.",
+      "cost": "Free. Downloads 35 GB and can take hours.",
+      "fits": "Your graphics card fits: {card}. {free} GB free on the disk.",
+      "small": "Your graphics card ({card}) does not have enough memory; at least 6 GB is needed.",
+      "noCard": "An NVIDIA graphics card with at least 6 GB of memory is required; none was found on this computer."
+    },
+    "elevenlabs": {
+      "title": "ElevenLabs voices",
+      "text": "More natural narrator voices.",
+      "cost": "Needs a paid account. The free voices work without it.",
+      "get": "Get your key here",
+      "key": "API key",
+      "change": "New key (saved: {hint})",
+      "saved": "Key saved.",
+      "removed": "Key removed."
     }
   }
 }

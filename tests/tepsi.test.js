@@ -15,3 +15,13 @@ test('simge sorusu yalnız anahtarla yanıtlanır, iş ve açık sayfa görünü
   const r = await fetch(`${u}/tepsi`); assert.ok(!/"is"/.test(await r.text())); assert.equal((await sor()).sayfa, true);
   let n = 1; app.locals.isler.push(() => n); assert.equal((await sor()).is, true); n = 0; assert.equal((await sor()).is, false);
 });
+test('kurulum penceresi: .bat penceresiz kipte yalnız kendi işaretlerini yazar, site iki kaynağı da yayımlar', () => {
+  const b = fs.readFileSync(path.join(ROOT, 'VideoStudyosuKur.bat'), 'utf8'), y = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'sayfa.yml'), 'utf8');
+  assert.match(b, /if defined VS_PENCERE echo @@KLASOR %KOK%/); assert.match(b, /echo @@HATA %HATA%\r\nexit \/b 1/); assert.equal((b.match(/^echo\s+\[[1-6]\/6\]/gm) || []).length, 6);
+  assert.ok(b.indexOf('if defined VS_PENCERE exit /b 0') < b.indexOf('echo   Uygulama şimdi açılıyor'), 'pencere kipinde pause beklenmez'); assert.ok(!/[^\r]\n/.test(b));
+  for (const f of ['VideoStudyosu.cs', 'simge.ico']) { assert.ok(b.includes(`%VS_PENCERE_KAYNAK%/${f}`)); assert.ok(y.includes(`scripts/tepsi/${f}`)); } assert.match(y, /paths:.*scripts\/tepsi\/\*\*/);
+});
+test('kurulum penceresi: tek kopya kilidi yalnız iş sürerken tutulur (açık kalan bitmiş pencere güncellemeyi engellemesin)', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'scripts', 'tepsi', 'VideoStudyosu.cs'), 'utf8');
+  assert.equal(s.match(/"VideoStudyosu-kurulum"/g).length, 1); assert.match(s, /void Basla\(\)\s*\{\s*bool ilk; tek = new Mutex\(/); assert.match(s, /void Bitti\(int kod\)\s*\{\s*suruyor = false; tek\.Dispose\(\);/);
+});

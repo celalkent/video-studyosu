@@ -20,6 +20,12 @@ function ortam(root, env = process.env) {
   return { ...e, VS_KLASOR: root, VS_GUNCELLE: '1' };
 }
 function baslat(bat, root) {
+  // Saat yanındaki programla açıldıysak (VS_TEPSI_KUR) kurulum onun penceresinde ilerler, siyah pencere açılmaz
+  const exe = path.join(root, 'VideoStudyosu.exe'), pen = path.join(path.dirname(bat), 'VideoStudyosu-Kurulum.exe');
+  if (process.env.VS_TEPSI_KUR && fs.existsSync(exe)) try {
+    fs.copyFileSync(exe, pen); // çalışan programın kendisi güncelleneceği için kopyası kullanılır
+    spawn('cmd.exe', ['/d', '/s', '/c', `"start "" "${pen}" --kur "${bat}""`], { cwd: os.tmpdir(), env: ortam(root), detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).unref(); return;
+  } catch (e) { console.warn(`[güncelleme] pencere açılamadı: ${e.message}`); }
   spawn('cmd.exe', ['/d', '/s', '/c', `"start "Video Studyosu" cmd /c ""${bat}"""`], { cwd: os.tmpdir(), env: ortam(root), detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).unref();
 }
 
@@ -41,14 +47,14 @@ function registerUpdateRoutes(app, { root = ROOT, fetchImpl = (...a) => fetch(..
     if (!isAdmin(req.session.user)) return err(res, 403, 'Programı yalnızca yönetici güncelleyebilir.');
     if (!olur()) return err(res, 400, 'Bu kurulum panelden güncellenemez.');
     if (basladi) return err(res, 409, 'Güncelleme zaten başladı.');
-    if ((app.locals.isler || []).some((is) => is())) return err(res, 409, 'Şu anda bir video hazırlanıyor ya da yükleniyor. Bitince güncelleyin.');
+    if ((app.locals.isler || []).some((is) => is())) return err(res, 409, 'Şu anda bir video ya da indirme sürüyor. Bitince güncelleyin.');
     basladi = true;
     try {
       if (!view(req, await bak(true)).yeni) { basladi = false; return err(res, 409, 'Program zaten güncel.'); }
       const r = await fetchImpl(KUR, { signal: AbortSignal.timeout(30_000), cache: 'no-store' }), b = r.ok && Buffer.from(await r.arrayBuffer());
       if (!b || b.subarray(0, 9).toString() !== '@echo off') throw new Error(`kurulum dosyası: HTTP ${r.status}`);
       const bat = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'video-studyosu-')), 'VideoStudyosuKur.bat'); fs.writeFileSync(bat, b);
-      if ((app.locals.isler || []).some((is) => is())) { basladi = false; return err(res, 409, 'Şu anda bir video hazırlanıyor ya da yükleniyor. Bitince güncelleyin.'); }
+      if ((app.locals.isler || []).some((is) => is())) { basladi = false; return err(res, 409, 'Şu anda bir video ya da indirme sürüyor. Bitince güncelleyin.'); }
       start(bat, root); console.log('[güncelleme] başladı, panel kapanıyor'); res.on('finish', () => setTimeout(exit, 500)); res.status(202).json({ ok: true });
     } catch (e) { basladi = false; console.warn(`[güncelleme] başlatılamadı: ${e.message}`); err(res, 502, 'Yeni sürüm indirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.'); }
   });

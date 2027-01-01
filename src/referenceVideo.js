@@ -290,7 +290,7 @@ function registerReferenceRoutes(app, deps = {}) {
         job.status = 'speech';
         try {
           transcript = await transcribe(path.join(work, m.speech_wav), { onChild });
-          if (!transcript) warnings.push('Konuşma çözümlenmedi: Whisper kurulu değil. "npm run whisper:setup" ile kurarsanız analiz belirgin biçimde iyileşir ve kopya denetimi çalışır.');
+          if (!transcript) warnings.push('Konuşma çözümlenmedi: Whisper kurulu değil. Ek Özellikler sayfasından kurarsanız analiz belirgin biçimde iyileşir ve kopya denetimi çalışır.');
         } catch (e) {
           check();
           console.error(`[videodan üret] konuşma tanıma: ${e.message}`);
