@@ -67,3 +67,11 @@ test('güncelleme başlamaz: video hazırlanırken, yönetici olmayana, git depo
 test('yayımlanan surum.json geçerli ve iki dilde', () => {
   const o = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'surum.json'), 'utf8')); assert.match(o.surum, /^\d+\.\d+\.\d+$/); assert.ok(o.yenilikler.tr.length); assert.equal(o.yenilikler.tr.length, o.yenilikler.en.length);
 });
+
+test('yama notları: en üstteki sürüm yayımlanan sürümdür, sıra yeniden eskiye, her not iki dilde', () => {
+  const read = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')), N = read('yamalar.json'); assert.equal(N[0].surum, read('surum.json').surum);
+  N.forEach((n, i) => {
+    assert.match(n.tarih, /^\d{4}-\d\d-\d\d$/); if (i) assert.ok(buyuk(N[i - 1].surum, n.surum), n.surum);
+    const K = ['yeni', 'iyilestirme', 'duzeltme'].filter((k) => n[k]); assert.ok(K.length); assert.deepEqual(Object.keys(n).sort(), ['surum', 'tarih', ...K].sort()); for (const k of K) { assert.ok(n[k].tr.length); assert.equal(n[k].tr.length, n[k].en.length, `${n.surum} ${k}`); }
+  });
+});

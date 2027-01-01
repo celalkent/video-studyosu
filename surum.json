@@ -1,15 +1,7 @@
 {
-  "surum": "1.1.0",
+  "surum": "1.2.0",
   "yenilikler": {
-    "tr": [
-      "Bütün tarzların videoları Projeler sayfasında tek listede; yayınlanan, sırada bekleyen ve yayınlanmayan videolar ayrı görünür.",
-      "Piksel, Fener Kuklalar ve öteki video tarzları menüde açık gelir.",
-      "Program kendini tek düğmeyle günceller; videolar ve ayarlar yerinde kalır."
-    ],
-    "en": [
-      "Videos of every style are in one list on the Projects page; published, queued and unpublished videos are shown separately.",
-      "Pixel, Lantern Dolls and the other video styles are open in the menu.",
-      "The app updates itself with one button; your videos and settings stay in place."
-    ]
+    "tr": ["Yama Notları sayfası: her sürümde nelerin eklendiğini gösterir. Güncellemeden sonra kendiliğinden açılır, menüden her zaman bakılabilir."],
+    "en": ["Patch Notes page: shows what was added in each version. It opens by itself after an update and is always in the menu."]
   }
 }

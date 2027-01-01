@@ -371,7 +371,8 @@
       "materials": "Malzemeler"
     },
     "wizardSteps": "Yeni video adımları",
-    "stepDone": "(tamamlandı)"
+    "stepDone": "(tamamlandı)",
+    "notlar": "Yama Notları"
   },
   "stepNav": {
     "topic": "Konu",
@@ -2514,5 +2515,17 @@
     "offline": "Yeni sürüm denetlenemedi. İnternet bağlantınızı kontrol edin.",
     "adminOnly": "Programı yalnızca yönetici güncelleyebilir.",
     "manual": "Bu kurulum panelden güncellenemez. Yeni sürümü GitHub sayfasından indirin."
+  },
+  "notes": {
+    "description": "Her sürümde programa nelerin eklendiği ve nelerin düzeldiği.",
+    "updated": "Program {v} sürümüne güncellendi. Son güncellemeden bu yana gelenler aşağıda “Yeni” diye işaretli.",
+    "version": "Sürüm {v}",
+    "new": "Yeni",
+    "installed": "Kurulu sürüm",
+    "kind": {
+      "yeni": "Eklenenler",
+      "iyilestirme": "İyileştirmeler",
+      "duzeltme": "Düzeltmeler"
+    }
   }
 }

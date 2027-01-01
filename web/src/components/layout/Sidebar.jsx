@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   Plus, House, FolderKanban, LayoutTemplate, Library, ChartColumn, Palette, AudioLines, Settings, Users, ListVideo,
   PanelLeftClose, PanelLeftOpen, Clapperboard, LogOut, Loader2, Magnet, Grid3x3, Megaphone, Film, Eye, Send,
-  ChevronDown, Brush, Boxes,
+  ChevronDown, Brush, Boxes, ScrollText,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { useLibraryStore } from '../../store/useLibraryStore';
@@ -27,7 +27,7 @@ const GROUPS = [
   { id: 'publish', icon: Send, open: true, items: [navItem('social', Send), navItem('analytics', ChartColumn)] },
   { id: 'materials', icon: Boxes, open: false, items: [navItem('characters', Users), navItem('assets', Library), navItem('styles', Palette), navItem('voices', AudioLines)] },
 ];
-const SETTINGS_NAV = [navItem('settings', Settings)];
+const SETTINGS_NAV = [navItem('notlar', ScrollText), navItem('settings', Settings)];
 const ALL_NAV = [...TOP_NAV, ...GROUPS.flatMap((g) => g.items), ...SETTINGS_NAV];
 // Short labels of the wizard steps for the menu (same order as STEPS)
 const STEP_NAV_KEYS = ['topic', 'audience', 'style', 'format', 'duration', 'voice', 'create'];
@@ -103,7 +103,7 @@ export function Sidebar({ onLogout, mobile = false }) {
 
       <nav ref={nav} aria-label={t('nav.pages')} className="scrollbar-side relative flex-1 overflow-y-auto px-3 pt-2 pb-4">
         {/* Bölümü kısıtlı hesap birkaç sayfa görür: gruplara gerek yok */}
-        <NavList items={visible(areas ? ALL_NAV.filter((n) => n.page !== 'settings') : TOP_NAV)} counts={counts} {...list} />
+        <NavList items={visible(areas ? ALL_NAV.filter((n) => !SETTINGS_NAV.includes(n)) : TOP_NAV)} counts={counts} {...list} />
         {!areas && GROUPS.map((g) => {
           const open = navOpen[g.id] ?? g.open;
           return <NavGroup key={g.id} group={g} open={open} active={g.id === here} onToggle={() => (collapsed ? expandTo(g.id) : setNavOpen(g.id, !open))} {...list} />;

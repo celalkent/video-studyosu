@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CircleArrowUp, Loader2, RefreshCw } from 'lucide-react';
+import { CircleArrowUp, Loader2, RefreshCw, ScrollText } from 'lucide-react';
 import { useUpdateStore, canUpdate } from '../../store/useUpdateStore';
-import { toast } from '../../store/useAppStore';
+import { toast, useAppStore } from '../../store/useAppStore';
 import { Button } from '../../components/ui/Button';
 import { Callout, Card, CardHeader } from '../../components/ui/Card';
 import { Modal } from '../../components/ui/Modal';
@@ -61,6 +61,7 @@ export function UpdateDialog() {
 export function UpdateSettings() {
   const t = useT();
   const { info, check, setPhase } = useUpdateStore();
+  const navigate = useAppStore((s) => s.navigate);
   const [busy, setBusy] = useState(false);
   useEffect(() => { check().catch(() => {}); }, [check]);
   const look = async () => {
@@ -80,6 +81,7 @@ export function UpdateSettings() {
         <div className="flex flex-wrap gap-3">
           {canUpdate(info) && <Button icon={CircleArrowUp} onClick={() => setPhase('open')}>{t('update.now')}</Button>}
           <Button variant="secondary" icon={RefreshCw} loading={busy} onClick={look}>{t('update.check')}</Button>
+          <Button variant="secondary" icon={ScrollText} onClick={() => navigate('/notlar')}>{t('nav.notlar')}</Button>
         </div>
       </div>
     </Card>

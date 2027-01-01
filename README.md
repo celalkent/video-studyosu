@@ -19,7 +19,7 @@ Konuyu yazın, kitleyi ve süreyi seçin; panel sizin için **seslendirmeli, alt
 - Node.js, Python, paketler ve video motoru `C:\VideoStudyosu` klasörüne kurulur; yönetici izni gerekmez (yalnız Microsoft Visual C++ eksikse sorulur). Bilgisayardaki başka kurulumlara dokunulmaz.
 - Panel yalnız bu bilgisayardan açılır (`HOST=127.0.0.1`). Giriş bilgileri `Giris-Bilgileri.txt` dosyasına yazılır.
 - Yeni sürüm çıkınca menüde **Yeni sürüm var** düğmesi görünür; **Güncelle**'ye basmak yeter. Eski sürümün dosyaları silinir; videolar, ayarlar, şifre ve kullanıcının eklediği dosyalar kalır. `VideoStudyosuKur.bat` dosyasına yeniden çift tıklamak da günceller.
-- Yeni sürüm yayımlamak: `surum.json` içindeki numarayı büyütün, yenilikleri iki dilde yazın ve `main` dalına gönderin. Numara büyümeden kimseye bildirim gitmez.
+- Yeni sürüm yayımlamak: `yamalar.json` dosyasının başına yeni sürümün notlarını iki dilde ekleyin (Yama Notları sayfası bunu gösterir), `surum.json` içindeki numarayı aynı yapın, kısa özetini yazın ve `main` dalına gönderin. Numara büyümeden kimseye bildirim gitmez.
 - `EkOzellikler.bat`: Claude bağlantısı, konuşma tanıma, yapay zekâ ile görüntü üretimi ve ElevenLabs (hepsi isteğe bağlı).
 
 ### Elle kurulum (Windows, Mac, Linux)

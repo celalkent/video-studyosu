@@ -371,7 +371,8 @@
       "materials": "Materials"
     },
     "wizardSteps": "New video steps",
-    "stepDone": "(done)"
+    "stepDone": "(done)",
+    "notlar": "Patch Notes"
   },
   "stepNav": {
     "topic": "Topic",
@@ -2514,5 +2515,17 @@
     "offline": "Could not check for a new version. Check your internet connection.",
     "adminOnly": "Only the administrator can update the app.",
     "manual": "This installation cannot be updated from the panel. Download the new version from GitHub."
+  },
+  "notes": {
+    "description": "What was added and fixed in each version.",
+    "updated": "The app was updated to version {v}. Everything since your last update is marked “New” below.",
+    "version": "Version {v}",
+    "new": "New",
+    "installed": "Installed version",
+    "kind": {
+      "yeni": "Added",
+      "iyilestirme": "Improved",
+      "duzeltme": "Fixed"
+    }
   }
 }

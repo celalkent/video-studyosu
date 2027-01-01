@@ -1,0 +1,58 @@
+[
+  {
+    "surum": "1.2.0",
+    "tarih": "2027-01-02",
+    "yeni": {
+      "tr": ["Yama Notları sayfası: her sürümde nelerin eklendiğini gösterir. Güncellemeden sonra kendiliğinden açılır, menüden her zaman bakılabilir."],
+      "en": ["Patch Notes page: shows what was added in each version. It opens by itself after an update and is always in the menu."]
+    }
+  },
+  {
+    "surum": "1.1.0",
+    "tarih": "2027-01-01",
+    "yeni": {
+      "tr": [
+        "Bütün tarzların videoları Projeler sayfasında tek listede; yayınlanan, sırada bekleyen ve yayınlanmayan videolar ayrı görünür.",
+        "Elle yüklediğiniz videoyu \"Yayınlandı\" olarak işaretleyebilirsiniz.",
+        "Program kendini tek düğmeyle günceller; videolar ve ayarlar yerinde kalır."
+      ],
+      "en": [
+        "Videos of every style are in one list on the Projects page; published, queued and unpublished videos are shown separately.",
+        "You can mark a video you uploaded yourself as \"Published\".",
+        "The app updates itself with one button; your videos and settings stay in place."
+      ]
+    },
+    "iyilestirme": {
+      "tr": [
+        "Piksel, Fener Kuklalar ve öteki video tarzları menüde açık gelir.",
+        "Program beklenmedik biçimde kapanırsa kendiliğinden yeniden açılır ve nedeni data\\son-hata.txt dosyasına yazılır.",
+        "Ana sayfadaki sayılar ve son videolar bütün tarzları kapsar."
+      ],
+      "en": [
+        "Pixel, Lantern Dolls and the other video styles are open in the menu.",
+        "If the app closes unexpectedly it reopens by itself and writes the reason to data\\son-hata.txt.",
+        "The numbers and recent videos on the home page cover every style."
+      ]
+    },
+    "duzeltme": {
+      "tr": ["Programın adresini başka bir uygulama kullanıyorsa program artık sessizce kapanmaz, nedenini yazar."],
+      "en": ["If another app uses the same address, the app no longer closes silently; it tells you why."]
+    }
+  },
+  {
+    "surum": "1.0.0",
+    "tarih": "2027-01-01",
+    "yeni": {
+      "tr": [
+        "Tek tıkla kurulum: VideoStudyosuKur.bat her şeyi kendisi kurar.",
+        "Otomatik Yayın: videolar YouTube'a ve Instagram'a seçtiğiniz saatlerde gönderilir.",
+        "Senaryoyu kimin yazacağını Ayarlar'dan seçebilirsiniz; ücretsiz seçenekler de var."
+      ],
+      "en": [
+        "One-click setup: VideoStudyosuKur.bat installs everything by itself.",
+        "Auto Publish: videos are sent to YouTube and Instagram at the times you choose.",
+        "Choose who writes the script in Settings; there are free options too."
+      ]
+    }
+  }
+]

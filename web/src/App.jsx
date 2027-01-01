@@ -27,6 +27,8 @@ import { CharactersPage } from './pages/CharactersPage';
 import { BatchesPage } from './pages/BatchesPage';
 import { SocialPage } from './pages/SocialPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { NotesPage } from './pages/NotesPage';
+import { hasUnseen, markSeen } from './lib/notes';
 import { UpdateDialog } from './features/settings/Update';
 import { t, useT } from './i18n';
 import { lookOf } from './lib/looks';
@@ -52,6 +54,7 @@ function Page({ route }) {
     case 'styles': return <StyleStudioPage />;
     case 'voices': return <VoiceStudioPage />;
     case 'settings': return <SettingsPage />;
+    case 'notlar': return <NotesPage />;
     default: return lookOf(route.page) ? <InkPage key={`${route.page}/${route.id || 'list'}`} page={route.page} id={route.id} /> : <HomePage />;
   }
 }
@@ -77,6 +80,8 @@ export function App() {
     if (!user || areas) return; // restricted users have no projects or wizard jobs
     refresh();
     useLibraryStore.getState().refresh();
+    // First visit after an update shows what changed, once
+    if (hasUnseen()) useAppStore.getState().navigate('/notlar'); else markSeen();
     // A job that was running before a page reload: report its real result once it ends
     useJobStore.getState().resume()?.then((v) => {
       useJobStore.getState().clear();
