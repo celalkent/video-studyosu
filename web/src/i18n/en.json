@@ -412,7 +412,7 @@
     "newVersion": "new version"
   },
   "apiError": {
-    "network": "Could not reach the server. Is the panel running and are you online?",
+    "network": "Video Studio seems to be closed. Double-click the Video Stüdyosu icon on the desktop and keep the black window open.",
     "networkShort": "Could not reach the server.",
     "sessionExpired": "Your session has ended. Please log in again.",
     "sessionExpiredShort": "Your session has ended.",
@@ -2496,5 +2496,23 @@
     "unmark": "Remove published mark",
     "noResults": "No video matches these choices. Change the search or the filters.",
     "deleteText": "“{title}” and all of its files will be deleted. This cannot be undone."
+  },
+  "update": {
+    "available": "New version: {v}",
+    "title": "New version: {v}",
+    "news": "What changed?",
+    "keeps": "Your videos, settings and password stay in place; only the old program files are removed and replaced. The app closes for a few minutes.",
+    "now": "Update",
+    "later": "Later",
+    "running": "Updating the app",
+    "runningText": "Do not close the black window that opened. This page reloads by itself when the update is done; you may need to sign in again.",
+    "runningHelp": "If the black window shows an error, double-click the Video Stüdyosu icon on the desktop; the update continues where it stopped.",
+    "card": "App version",
+    "current": "Installed version: {v}",
+    "check": "Check for updates",
+    "latest": "The app is up to date.",
+    "offline": "Could not check for a new version. Check your internet connection.",
+    "adminOnly": "Only the administrator can update the app.",
+    "manual": "This installation cannot be updated from the panel. Download the new version from GitHub."
   }
 }

@@ -13,6 +13,7 @@ import { STAGES } from '../../lib/options';
 import { cn } from '../../lib/cn';
 import { LOOKS } from '../../lib/looks';
 import { canSee } from '../../lib/access';
+import { UpdateNotice } from '../../features/settings/Update';
 import { t, useT, fmtPercent } from '../../i18n';
 
 // Labels are getters (t() at render time) so they follow the UI language.
@@ -129,6 +130,7 @@ export function Sidebar({ onLogout, mobile = false }) {
         )}
       </AnimatePresence>
 
+      {!areas && <UpdateNotice collapsed={collapsed} />}
       {canSee(areas, 'settings') && <div className="border-t border-white/10 px-3 pt-2"><NavList items={SETTINGS_NAV} {...list} /></div>}
       <div className={cn('relative flex items-center gap-2 p-3 pt-2', !canSee(areas, 'settings') && 'border-t border-white/10', collapsed && 'flex-col')}>
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-forest-700 text-[13px] font-semibold uppercase ring-1 ring-white/10" aria-hidden>{(user || '?').slice(0, 1)}</span>

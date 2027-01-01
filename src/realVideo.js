@@ -40,7 +40,7 @@ async function drawReal({ story, dir, tmp, wav, frames, shots, klipler, isaretle
 }
 
 function registerRealRoutes(app, deps = {}) {
-  const F = { ...FOOTAGE, ...deps.footage }, T = { ...THREE, ...deps.three }, A = { ...ARCHIVE, ...deps.archive }, W = { ...GEN, ...deps.gen }, cast = deps.cast || require('./realCast').castScenes, sound = deps.sound || makeSound, draw = deps.draw || drawReal, voiceCheck = deps.sound ? async () => {} : checkVoice, isAdmin = deps.isAdmin || (() => true), jobs = new Map(); let running = null;
+  const F = { ...FOOTAGE, ...deps.footage }, T = { ...THREE, ...deps.three }, A = { ...ARCHIVE, ...deps.archive }, W = { ...GEN, ...deps.gen }, cast = deps.cast || require('./realCast').castScenes, sound = deps.sound || makeSound, draw = deps.draw || drawReal, voiceCheck = deps.sound ? async () => {} : checkVoice, isAdmin = deps.isAdmin || (() => true), jobs = new Map(); let running = null; (app.locals.isler ||= []).push(() => running);
   const err = (res, status, error) => res.status(status).json({ error }), stopped = () => new Error('durduruldu');
   const jobView = (j) => (j ? { id: j.id, kind: j.kind, status: j.status, progress: j.progress, konu: j.konu, adim: j.adim, adimlar: j.adimlar, kalan: j.kalan ?? null, sahne: j.sahne || null, sahneler: j.sahneler || null, error: j.error || null, videoId: j.videoId || null, startedAt: j.startedAt } : null);
   const summary = (v) => ({ id: v.id, konu: v.konu, baslik: v.story.baslik, sure: v.story.sure, dil: v.story.dil, formatlar: v.formatlar, created_at: v.created_at, updated_at: v.updated_at || v.created_at });

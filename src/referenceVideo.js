@@ -227,7 +227,7 @@ function registerReferenceRoutes(app, deps = {}) {
   const transcribe = deps.transcribe !== undefined ? deps.transcribe : (wav, o) => (speech.available() ? speech.transcribe(wav, o) : Promise.resolve(null));
   const uploads = new Map();
   const jobs = new Map(); // kullanıcı → son iş (sayfa yenilenince kaldığı yerden görünür)
-  let running = null;
+  let running = null; (app.locals.isler ||= []).push(() => running);
 
   fs.mkdirSync(workRoot(), { recursive: true });
   // Önceki çökmeden kalanlar: yalnız süresi geçmiş olanlar silinir (aynı klasörü kullanan başka bir panelin süren

@@ -7,8 +7,9 @@ import { IconButton } from './Button';
 import { useT } from '../../i18n';
 
 // Accessible dialog: focus moves in and is trapped, Esc and the backdrop close it, focus returns on close.
+// locked: no close button (the caller's onClose also ignores Esc and the backdrop).
 // side="right" renders a drawer (used by the scene editor).
-export function Modal({ open, onClose, title, description, children, footer, side, className, labelledBy }) {
+export function Modal({ open, onClose, title, description, children, footer, side, className, labelledBy, locked }) {
   const t = useT();
   const panel = useRef(null);
   const restore = useRef(null);
@@ -65,7 +66,7 @@ export function Modal({ open, onClose, title, description, children, footer, sid
                 <h2 id={labelledBy || 'modal-title'} className="text-lg font-semibold text-ink">{title}</h2>
                 {description && <p className="mt-0.5 text-[13px] text-muted">{description}</p>}
               </div>
-              <IconButton icon={X} label={t('common.close')} onClick={onClose} data-close />
+              {!locked && <IconButton icon={X} label={t('common.close')} onClick={onClose} data-close />}
             </div>
             <div className="scrollbar-thin flex-1 overflow-y-auto px-6 py-5">{children}</div>
             {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-2/60 px-6 py-4 sm:rounded-b-2xl">{footer}</div>}

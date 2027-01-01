@@ -27,6 +27,7 @@ import { CharactersPage } from './pages/CharactersPage';
 import { BatchesPage } from './pages/BatchesPage';
 import { SocialPage } from './pages/SocialPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { UpdateDialog } from './features/settings/Update';
 import { t, useT } from './i18n';
 import { lookOf } from './lib/looks';
 
@@ -99,7 +100,7 @@ export function App() {
       ) : user === null ? (
         <LoginPage onLogin={setUser} />
       ) : (
-        <DashboardLayout onLogout={logout}><Page route={route} /></DashboardLayout>
+        <DashboardLayout onLogout={logout}><Page route={route} /><UpdateDialog /></DashboardLayout>
       )}
       <Toaster />
     </MotionConfig>

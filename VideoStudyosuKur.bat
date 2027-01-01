@@ -11,7 +11,8 @@ rem  Ne yapar?
 rem   1. Uygulamayı GitHub'dan C:\VideoStudyosu klasörüne indirir
 rem   2. Node.js ve Python'u yalnız bu klasörün içine koyar (sisteme kurmaz)
 rem   3. Gerekli paketleri yükler, giriş şifresi üretir, masaüstüne kısayol koyar
-rem  Yeniden çalıştırmak uygulamayı günceller; videolar, ayarlar ve şifre kalır.
+rem  Yeniden çalıştırmak uygulamayı günceller: eski sürümün dosyaları silinir; videolar, ayarlar ve şifre kalır.
+rem  Paneldeki Güncelle düğmesi de bu dosyayı çalıştırır (VS_GUNCELLE=1, VS_KLASOR=kurulum klasörü).
 rem  Uygulama klasörünün içinden çalıştırılırsa indirme yapmaz, o klasörü kurar.
 rem ============================================================================
 
@@ -32,11 +33,16 @@ set "HATA="
 
 echo.
 echo  ============================================================
-echo    VİDEO STÜDYOSU KURULUMU
+if defined VS_GUNCELLE (echo    VİDEO STÜDYOSU GÜNCELLENİYOR) else echo    VİDEO STÜDYOSU KURULUMU
 echo  ============================================================
 echo.
-echo   Her şey kendiliğinden yapılır. İnternet hızınıza göre
-echo   10-20 dakika sürebilir. Bu pencereyi kapatmayın.
+if defined VS_GUNCELLE (
+  echo   Videolarınız, ayarlarınız ve şifreniz yerinde kalır.
+  echo   Bitince program kendiliğinden açılır. Bu pencereyi kapatmayın.
+) else (
+  echo   Her şey kendiliğinden yapılır. İnternet hızınıza göre
+  echo   10-20 dakika sürebilir. Bu pencereyi kapatmayın.
+)
 echo.
 
 rem --- Bilgisayar uygun mu? ---------------------------------------------------
@@ -50,6 +56,13 @@ if not exist "%SYS%\tar.exe" goto :eskiwindows
 rem --- Nereye kurulacak? ------------------------------------------------------
 set "YEREL="
 if exist "%~dp0package.json" if exist "%~dp0server.js" set "YEREL=1"
+rem Kurulu klasörün içinden çift tıklandı: kendi üzerine yazmasın diye kopyası çalışır ve o klasörü günceller
+if defined YEREL if not exist "%~dp0.git" if exist "%~dp0araclar\dosyalar.json" (
+  for %%i in ("%~dp0.") do set "VS_KLASOR=%%~fi"
+  copy /y "%~f0" "%TEMP%\VideoStudyosuKur.bat" >nul
+  set "PATH=%ESKI_PATH%"
+  start "Video Stüdyosu" cmd /c ""%TEMP%\VideoStudyosuKur.bat"" & exit /b 0
+)
 if defined YEREL (
   for %%i in ("%~dp0.") do set "KOK=%%~fi"
 ) else if defined VS_KLASOR (
@@ -81,7 +94,10 @@ if not exist "%INEN%\" (
 )
 
 rem --- Uygulama açık mı? ------------------------------------------------------
-"%PS%" -NoProfile -Command "$k = $env:ARAC + '\'; if (Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($k, 'OrdinalIgnoreCase') }) { exit 7 }"
+rem Güncelle düğmesine basılınca panel birkaç saniyede kapanır; kapanması beklenir
+set "BEKLE=0"
+if defined VS_GUNCELLE set "BEKLE=40"
+"%PS%" -NoProfile -Command "$k = $env:ARAC + '\'; for ($i = 0; Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($k, 'OrdinalIgnoreCase') }; $i++) { if ($i -ge [int]$env:BEKLE) { exit 7 }; Start-Sleep 1 }"
 if "%ERRORLEVEL%"=="7" (
   set "HATA=Video Stüdyosu şu an açık. Siyah penceresini kapatıp bu dosyaya yeniden çift tıklayın."
   goto :hata
@@ -96,8 +112,10 @@ if defined YEREL (
 set "HATA=Uygulama indirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin."
 call :indir "%VS_KAYNAK%" "%INEN%\uygulama.zip" || goto :hata
 set "HATA=Uygulama dosyaları açılamadı."
-"%SYS%\tar.exe" -xf "%INEN%\uygulama.zip" -C "%KOK%" --strip-components=1 || goto :hata
-if not exist "%KOK%\package.json" goto :hata
+if exist "%INEN%\yeni\" rmdir /s /q "%INEN%\yeni"
+mkdir "%INEN%\yeni"
+"%SYS%\tar.exe" -xf "%INEN%\uygulama.zip" -C "%INEN%\yeni" --strip-components=1 || goto :hata
+if not exist "%INEN%\yeni\scripts\yerlestir.js" goto :hata
 del "%INEN%\uygulama.zip" >nul 2>&1
 
 rem --- 2. Node.js -------------------------------------------------------------
@@ -107,18 +125,28 @@ set "VAR="
 if exist "%ARAC%\node\surum.txt" set /p VAR=<"%ARAC%\node\surum.txt"
 if "%VAR%"=="%NODE_SURUM%" (
   echo        Zaten hazır.
-  goto :python
+  goto :yerlestir
 )
 set "HATA=Node.js indirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin."
 call :indir "https://nodejs.org/dist/v%NODE_SURUM%/node-v%NODE_SURUM%-win-x64.zip" "%INEN%\node.zip" || goto :hata
 call :dogrula "%INEN%\node.zip" "%NODE_OZET%" || goto :hata
 set "HATA=Node.js dosyaları açılamadı."
+if not defined YEREL >"%ARAC%\guncelleme-yarim" echo 1
 if exist "%ARAC%\node\" rmdir /s /q "%ARAC%\node"
 mkdir "%ARAC%\node"
 "%SYS%\tar.exe" -xf "%INEN%\node.zip" -C "%ARAC%\node" --strip-components=1 || goto :hata
 if not exist "%ARAC%\node\node.exe" goto :hata
 >"%ARAC%\node\surum.txt" echo %NODE_SURUM%
 del "%INEN%\node.zip" >nul 2>&1
+
+rem --- Yeni sürüm yerine konur, eskisinin dosyaları silinir -------------------
+rem Buradan sonra yarıda kalırsa Baslat.bat kurulumu yeniden başlatır (guncelleme-yarim)
+:yerlestir
+if defined YEREL goto :python
+set "HATA=Yeni sürümün dosyaları yerine konamadı. Antivirüs engelliyor olabilir; %KOK% klasörünü izinli listeye ekleyip yeniden deneyin."
+>"%ARAC%\guncelleme-yarim" echo 1
+"%ARAC%\node\node.exe" "%INEN%\yeni\scripts\yerlestir.js" "%INEN%\yeni" "%KOK%" || goto :hata
+rmdir /s /q "%INEN%\yeni"
 
 rem --- 3. Python --------------------------------------------------------------
 :python
@@ -184,22 +212,31 @@ rem --- 6. Ayarlar ve kısayollar ----------------------------------------------
 echo  [6/6] Ayarlar ve masaüstü kısayolu
 set "HATA=Ayar dosyası hazırlanamadı."
 node "%KOK%\scripts\ilk-ayar.js" || goto :hata
+if exist "%ARAC%\guncelleme-yarim" del "%ARAC%\guncelleme-yarim"
 if not defined VS_KISAYOLSUZ "%PS%" -NoProfile -Command "$m = [Environment]::GetFolderPath('Desktop'); $w = New-Object -ComObject WScript.Shell; foreach ($x in @(@('Video Stüdyosu', 'Baslat.bat', 137), @('Video Stüdyosu - Ek Özellikler', 'EkOzellikler.bat', 21))) { $s = $w.CreateShortcut((Join-Path $m ($x[0] + '.lnk'))); $s.TargetPath = Join-Path $env:KOK $x[1]; $s.WorkingDirectory = $env:KOK; $s.IconLocation = 'imageres.dll,' + $x[2]; $s.Save() }"
 if errorlevel 1 echo        Kısayol konulamadı; uygulamayı %KOK%\Baslat.bat dosyasıyla açabilirsiniz.
 
 echo.
 echo  ============================================================
-echo    KURULUM TAMAM
+if defined VS_GUNCELLE (echo    GÜNCELLEME TAMAM) else echo    KURULUM TAMAM
 echo  ============================================================
 echo.
-if exist "%KOK%\Giris-Bilgileri.txt" type "%KOK%\Giris-Bilgileri.txt"
+if not defined VS_GUNCELLE if exist "%KOK%\Giris-Bilgileri.txt" type "%KOK%\Giris-Bilgileri.txt"
 echo.
 echo   Bundan sonra masaüstündeki "Video Stüdyosu" simgesine çift tıklayın.
 echo.
 if defined VS_SESSIZ exit /b 0
 echo   Uygulama şimdi açılıyor...
 set "PATH=%ESKI_PATH%"
+set "GUNCELLENDI=%VS_GUNCELLE%"
+set "VS_GUNCELLE="
+set "VS_KLASOR="
 start "Video Stüdyosu" cmd /c ""%KOK%\Baslat.bat""
+if defined GUNCELLENDI exit /b 0
+echo.
+echo   Giriş bilgilerinizi not aldıysanız BU pencereyi kapatabilirsiniz.
+echo   Yeni açılan "Video Stüdyosu" penceresini KAPATMAYIN: o kapanırsa program da kapanır.
+echo.
 pause
 exit /b 0
 
@@ -228,7 +265,7 @@ echo    KURULUM TAMAMLANAMADI
 echo.
 echo    %HATA%
 echo.
-echo    Bu dosyaya yeniden çift tıklarsanız biten adımlar atlanır.
+if defined VS_GUNCELLE (echo    Masaüstündeki Video Stüdyosu simgesine çift tıklayın; güncelleme kaldığı yerden sürer.) else echo    Bu dosyaya yeniden çift tıklarsanız biten adımlar atlanır.
 echo    Yardım: %SAYFA%#sorun
 echo  ------------------------------------------------------------
 echo.

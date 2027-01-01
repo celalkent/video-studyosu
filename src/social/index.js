@@ -31,7 +31,7 @@ function nextSlot(s, platform, after) {
 }
 
 function registerSocialRoutes(app, { sources = app.locals.yayin, now = Date.now, yt = Y, ig = I, fetchImpl, port = () => Number(process.env.PORT) || 3100, tickMs = 30_000, log = console } = {}) {
-  const net = fetchImpl ? { fetchImpl } : {}, err = (res, status, error) => res.status(status).json({ error }), logins = new Map(), progress = new Map();
+  const net = fetchImpl ? { fetchImpl } : {}, err = (res, status, error) => res.status(status).json({ error }), logins = new Map(), progress = new Map(); (app.locals.isler ||= []).push(() => progress.size);
   const videoOf = (user, x) => sources.get(x.kaynak)?.get(user, x.video) || null;
   const same = (x, kaynak, video, dil, platform) => x.kaynak === kaynak && x.video === video && x.dil === dil && x.platform === platform;
 

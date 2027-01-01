@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../components/ui/Modal';
 import { PageHeader } from './VideosPage';
 import { AiModelSettings } from '../features/settings/AiModelSettings';
 import { StockSettings } from '../features/settings/StockSettings';
+import { UpdateSettings } from '../features/settings/Update';
 import { BlenderStatus } from '../features/settings/BlenderStatus';
 import { useT, useLang, LANGS } from '../i18n';
 
@@ -34,6 +35,8 @@ export function SettingsPage() {
             <p className="text-[13px] text-muted">{t('settings.passwordBefore')} <code className="rounded bg-surface-2 px-1">npm run set-password -- {user} {t('settings.newPasswordArg')}</code> {t('settings.passwordAfter')}</p>
           </div>
         </Card>
+
+        <UpdateSettings />
 
         <AiModelSettings />
 

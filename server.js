@@ -141,6 +141,7 @@ function createApp(deps = {}) {
     next();
   });
 
+  app.locals.isler = []; // () => süren iş; güncelleme bunlar bitmeden başlamaz (src/guncelleme.js)
   app.locals.yayin = new Map(); // stüdyolar videolarını Otomatik Yayın'a buradan bildirir (src/social)
   // Stil Stüdyosu uçları (/api/styles/*): yükleme, analiz, link bilgisi, profil kütüphanesi
   styles.registerStyleRoutes(app, { visionChat: deps.visionChat, fetch: deps.linkFetch });
@@ -296,6 +297,7 @@ function createApp(deps = {}) {
   //         | render (video render ediliyor) | done | error | cancelled (iptal)
   const jobs = new Map();
   const busyProjects = new Set();
+  app.locals.isler.push(() => busyProjects.size);
   function newJob(user, projectId) {
     const id = crypto.randomBytes(8).toString('hex');
     // stages: the steps this job will run, in order (the panel shows exactly these)
@@ -1014,6 +1016,7 @@ function createApp(deps = {}) {
     },
   });
   app.locals.social = require('./src/social').registerSocialRoutes(app, deps.social);
+  require('./src/guncelleme').registerUpdateRoutes(app, deps.guncelleme); // yeni sürüm denetimi ve tek düğmeyle güncelleme
   require('./src/library').registerLibraryRoutes(app); // Projeler sayfası: her tarzın videoları
 
   // --- Depolama ve kullanım ---------------------------------------------------
@@ -1082,7 +1085,16 @@ function createApp(deps = {}) {
   return app;
 }
 
+// Beklenmeyen hata programı kapatır: nedeni data/son-hata.txt'de kalır, Baslat.bat yeniden açar (76: yeniden açmak çözmez)
+function onCrash(e) {
+  const busy = e?.code === 'EADDRINUSE', text = busy ? `Bu adresi (port ${e.port}) başka bir program kullanıyor. Bilgisayarı yeniden başlatıp tekrar deneyin.` : e?.stack || String(e);
+  console.error(`[hata] ${text}`);
+  try { const dir = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data')); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'son-hata.txt'), `${new Date().toLocaleString('tr-TR')}\r\n${text}\r\n`); } catch { /* yazılamadı; pencerede görünür */ }
+  process.exit(busy ? 76 : 1);
+}
+
 if (require.main === module) {
+  process.on('uncaughtException', onCrash);
   const status = users.ensureAdmin();
   if (status === 'created') console.log(`İlk kullanıcı oluşturuldu: ${process.env.ADMIN_USER}`);
   if (status === 'missing') console.warn('[uyarı] Hiç kullanıcı yok. .env dosyasına ADMIN_USER ve ADMIN_PASSWORD yazıp sunucuyu yeniden başlatın.');
@@ -1092,7 +1104,8 @@ if (require.main === module) {
   app.locals.batches.start(); // yarım kalan toplu üretimler kaldığı yerden sürer
   app.locals.social.start(); // zamanı gelen yayınlar gönderilir
   // HOST boşsa ağdaki bütün adresler dinlenir; 127.0.0.1 yalnız bu bilgisayar demektir (VideoStudyosuKur.bat böyle kurar)
-  const server = app.listen(port, process.env.HOST || undefined, () => {
+  const server = app.listen(port, process.env.HOST || undefined, (e) => {
+    if (e) return onCrash(e); // Express 5 dinleme hatasını buraya verir (ör. port dolu)
     console.log(`Panel hazır: http://localhost:${port}`);
     // Video motorunu arka planda ısıt (ilk videoyu hızlandırır)
     render.getBundle().then(() => console.log('Video motoru hazır.')).catch((e) => console.error('[hata] Video motoru hazırlanamadı:', e.message));

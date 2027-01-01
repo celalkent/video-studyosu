@@ -119,7 +119,7 @@ function renderStory(story, out, poster, { onChild, onProgress } = {}) {
 function registerPixelRoutes(app, deps = {}) {
   const render = deps.render || renderStory;
   const jobs = new Map(); // kullanıcı → son iş
-  let running = null;
+  let running = null; (app.locals.isler ||= []).push(() => running);
   const err = (res, status, error) => res.status(status).json({ error });
   const jobView = (j) => (j ? { id: j.id, kind: j.kind, status: j.status, progress: j.progress, konu: j.konu, adim: j.adim, adimlar: j.adimlar, error: j.error || null, videoId: j.videoId || null, startedAt: j.startedAt } : null);
   const summary = (v) => ({ id: v.id, konu: v.konu, baslik: v.story.baslik, dunya: v.story.dunya, sure: v.story.sure, dil: v.story.dil, created_at: v.created_at, updated_at: v.updated_at || v.created_at });

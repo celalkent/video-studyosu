@@ -83,7 +83,7 @@ async function renderBrand({ story, site, dir, tmp, formats }, { onChild, onStag
 
 // --- rotalar ----------------------------------------------------------------------------------------------
 function registerBrandRoutes(app, deps = {}) {
-  const gather = deps.collect || collect, render = deps.render || renderBrand, voiceCheck = deps.render ? async () => {} : checkVoice, jobs = new Map(); let running = null;
+  const gather = deps.collect || collect, render = deps.render || renderBrand, voiceCheck = deps.render ? async () => {} : checkVoice, jobs = new Map(); let running = null; (app.locals.isler ||= []).push(() => running);
   const err = (res, status, error) => res.status(status).json({ error });
   const jobView = (j) => (j ? { id: j.id, kind: j.kind, status: j.status, progress: j.progress, konu: j.konu, adim: j.adim, adimlar: j.adimlar, error: j.error || null, videoId: j.videoId || null, startedAt: j.startedAt } : null);
   const summary = (v) => ({ id: v.id, host: showHost(v.host), marka: v.marka, renk: v.renk, baslik: v.story.baslik, sure: v.story.sure, dil: v.story.dil, tur: v.story.tur || (v.ozellik ? 'ozellik' : 'tanitim'), tarz: v.story.tarz || 'enerjik', formatlar: v.formatlar, created_at: v.created_at, updated_at: v.updated_at || v.created_at });

@@ -35,7 +35,7 @@ async function drawWitness({ story, dil, format, klipler, dir, wav, tmp }, { onC
 }
 
 function registerWitnessRoutes(app, deps = {}) {
-  const G = { ...GEN, ...MOTION, ...deps.gen }, sound = deps.sound || makeSoundApart, speak = deps.speak || speakLines, voiceCheck = deps.voiceCheck || require('./inkVideo').checkVoice, voices = panelVoices(), draw = deps.draw || drawWitness, jobs = new Map(); let running = null;
+  const G = { ...GEN, ...MOTION, ...deps.gen }, sound = deps.sound || makeSoundApart, speak = deps.speak || speakLines, voiceCheck = deps.voiceCheck || require('./inkVideo').checkVoice, voices = panelVoices(), draw = deps.draw || drawWitness, jobs = new Map(); let running = null; (app.locals.isler ||= []).push(() => running);
   const err = (res, status, error) => res.status(status).json({ error });
   const jobView = (j) => (j ? { id: j.id, status: j.status, progress: j.progress, konu: j.konu, sahne: j.sahne || null, sahneler: j.sahneler || null, kalan: j.kalan ?? null, error: j.error || null, videoId: j.videoId || null, startedAt: j.startedAt, hazir: j.hazir || null } : null);
   const summary = (v) => ({ id: v.id, konu: v.konu, baslik: v.story.baslik, tur: v.story.tur || null, taslak: !!v.taslak, karar: pending(v), sure: v.sure ?? v.story.sure, videolar: v.videolar, yarim: !v.taslak && wanted(v).some((k) => !v.videolar.includes(k)), created_at: v.created_at, updated_at: v.updated_at || v.created_at });

@@ -412,7 +412,7 @@
     "newVersion": "yeni sürüm"
   },
   "apiError": {
-    "network": "Sunucuya ulaşılamadı. Panel açık mı ve internet bağlantınız var mı?",
+    "network": "Video Stüdyosu kapanmış görünüyor. Masaüstündeki Video Stüdyosu simgesine çift tıklayın ve açılan siyah pencereyi kapatmayın.",
     "networkShort": "Sunucuya ulaşılamadı.",
     "sessionExpired": "Oturumunuz kapandı. Lütfen yeniden giriş yapın.",
     "sessionExpiredShort": "Oturumunuz kapandı.",
@@ -2496,5 +2496,23 @@
     "unmark": "Yayınlandı işaretini kaldır",
     "noResults": "Bu seçimlere uyan video yok. Aramayı ya da süzgeçleri değiştirin.",
     "deleteText": "“{title}” ve bütün dosyaları silinir. Bu işlem geri alınamaz."
+  },
+  "update": {
+    "available": "Yeni sürüm var: {v}",
+    "title": "Yeni sürüm: {v}",
+    "news": "Neler değişti?",
+    "keeps": "Videolarınız, ayarlarınız ve şifreniz yerinde kalır; yalnız programın eski dosyaları silinip yenisi kurulur. Program birkaç dakika kapanır.",
+    "now": "Güncelle",
+    "later": "Sonra",
+    "running": "Program güncelleniyor",
+    "runningText": "Açılan siyah pencereyi kapatmayın. Güncelleme bitince bu sayfa kendiliğinden yenilenir; yeniden giriş yapmanız istenebilir.",
+    "runningHelp": "Siyah pencerede hata yazarsa masaüstündeki Video Stüdyosu simgesine çift tıklayın; güncelleme kaldığı yerden sürer.",
+    "card": "Program sürümü",
+    "current": "Kurulu sürüm: {v}",
+    "check": "Yeni sürüm ara",
+    "latest": "Program güncel.",
+    "offline": "Yeni sürüm denetlenemedi. İnternet bağlantınızı kontrol edin.",
+    "adminOnly": "Programı yalnızca yönetici güncelleyebilir.",
+    "manual": "Bu kurulum panelden güncellenemez. Yeni sürümü GitHub sayfasından indirin."
   }
 }
