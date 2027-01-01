@@ -6,7 +6,7 @@ import {
   ChevronDown, Brush, Boxes,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
-import { useProjectsStore } from '../../store/useProjectsStore';
+import { useLibraryStore } from '../../store/useLibraryStore';
 import { useWizardStore } from '../../store/useWizardStore';
 import { useJobStore, isRunning } from '../../store/useJobStore';
 import { STAGES } from '../../lib/options';
@@ -22,7 +22,7 @@ const TOP_NAV = [navItem('home', House), navItem('videos', FolderKanban, { match
 // Menü grupları iş sırasıyla: video yap, tarz seç, yayınla; malzemeler en sonda. open: ilk açılışta açık mı
 const GROUPS = [
   { id: 'make', icon: Film, open: true, items: [navItem('real', Film), navItem('witness', Eye), navItem('brand', Megaphone), navItem('reference', Magnet), navItem('templates', LayoutTemplate), navItem('batches', ListVideo)] },
-  { id: 'looks', icon: Brush, open: false, items: [navItem('pixel', Grid3x3), ...LOOKS.map((x) => navItem(x.page, x.icon))] },
+  { id: 'looks', icon: Brush, open: true, items: [navItem('pixel', Grid3x3), ...LOOKS.map((x) => navItem(x.page, x.icon))] },
   { id: 'publish', icon: Send, open: true, items: [navItem('social', Send), navItem('analytics', ChartColumn)] },
   { id: 'materials', icon: Boxes, open: false, items: [navItem('characters', Users), navItem('assets', Library), navItem('styles', Palette), navItem('voices', AudioLines)] },
 ];
@@ -64,10 +64,10 @@ export function Sidebar({ onLogout, mobile = false }) {
     const id = setTimeout(() => nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' }), 260);
     return () => clearTimeout(id);
   }, [route.page, collapsed]);
-  const projects = useProjectsStore((s) => s.projects);
+  const videos = useLibraryStore((s) => s.videos);
   const drafts = useWizardStore((s) => s.drafts);
   const job = useJobStore((s) => s.job);
-  const counts = { videos: projects.length + drafts.length };
+  const counts = { videos: videos.length + drafts.length };
 
   return (
     <motion.aside

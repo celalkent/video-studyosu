@@ -585,31 +585,31 @@
     "stats": "Üretim istatistikleri",
     "totalVideos": "Toplam video",
     "draftsWaiting": "{n} taslak bekliyor",
-    "totalProductions": "Toplam üretim",
-    "revisionVersions": "{n} düzeltme sürümü",
     "content": "Üretilen içerik",
-    "contentNote": "Tüm sürümlerin toplam süresi",
+    "contentNote": "Bütün videoların toplam süresi",
     "last30": "Son 30 gün",
-    "thisWeek": "Bu hafta {n} üretim",
-    "recent": "Son projeler",
-    "recentDesc": "En son üzerinde çalıştığınız videolar",
+    "thisWeek": "Bu hafta {n} video",
+    "recent": "Son videolar",
+    "recentDesc": "Bütün tarzlardan en son biten videolar",
     "seeAll": "Tümünü gör",
     "emptyText": "İlk videonuz hazır olduğunda burada görünür.",
     "draftsDesc": "Yarım kalan seçimleriniz",
     "draftsHint": "Oluştururken “Taslak kaydet”e basın.",
     "templates": "Hazır video şablonları",
     "templatesDesc": "Denenmiş ayarlarla tek tıkla başlayın",
-    "allTemplates": "Tüm şablonlar"
+    "allTemplates": "Tüm şablonlar",
+    "published": "Yayınlanan",
+    "queued": "{n} video yayın sırasında",
+    "totalProductions": "Toplam üretim",
+    "revisionVersions": "{n} düzeltme sürümü"
   },
   "projects": {
-    "description": "Ürettiğiniz videolar tüm sürümleriyle, yarım kalan seçimleriniz taslak olarak burada.",
+    "description": "Bütün tarzlarda ürettiğiniz videolar ve yarım kalan seçimleriniz burada.",
     "type": "Proje türü",
     "tabVideos": "Videolarım ({n})",
     "tabDrafts": "Taslaklar ({n})"
   },
   "videos": {
-    "title": "Videolarım",
-    "description": "{n} video · her biri tüm sürümleriyle saklanır",
     "deleted": "Video silindi.",
     "search": "Videolarda ara",
     "searchPlaceholder": "Başlık veya konuya göre ara",
@@ -621,13 +621,12 @@
     "createFirst": "İlk videonu oluştur",
     "emptyText": "Bir konu yazın; senaryo, seslendirme ve video sizin için hazırlansın.",
     "noResults": "Sonuç yok",
-    "noResultsText": "“{q}” için eşleşen video bulunamadı.",
     "actions": "Video işlemleri",
     "open": "Aç",
     "downloadMp4": "MP4 indir",
     "deleteTitle": "Video silinsin mi?",
     "deleteConfirm": "Kalıcı olarak sil",
-    "deleteText": "“{title}” ve {n} sürümünün tüm dosyaları silinir. Bu işlem geri alınamaz."
+    "title": "Videolarım"
   },
   "templates": {
     "description": "Her şablon kitle, stil, format ve süreyi birlikte ayarlar. Uyguladıktan sonra her adımı değiştirebilirsiniz.",
@@ -2479,5 +2478,23 @@
       "tokenHint": "Graph API Explorer sayfasından kopyalanır.",
       "go": "Bağla"
     }
+  },
+  "library": {
+    "wizard": "Eğitici Video",
+    "style": "Video tarzı",
+    "allStyles": "Bütün tarzlar",
+    "filter": "Yayın durumu",
+    "state": {
+      "yok": "Yayınlanmadı",
+      "sirada": "Yayın sırasında",
+      "yayinda": "Yayınlandı",
+      "hata": "Gönderilemedi"
+    },
+    "download": "İndir ({lang}, {format})",
+    "openOn": "{name}'da aç",
+    "mark": "Yayınlandı olarak işaretle",
+    "unmark": "Yayınlandı işaretini kaldır",
+    "noResults": "Bu seçimlere uyan video yok. Aramayı ya da süzgeçleri değiştirin.",
+    "deleteText": "“{title}” ve bütün dosyaları silinir. Bu işlem geri alınamaz."
   }
 }

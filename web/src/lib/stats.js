@@ -39,3 +39,10 @@ export function computeStats(projects, now = new Date()) {
 }
 
 export const fmtMinutes = (sec) => (sec < 60 ? t('units.sec', { n: sec }) : sec % 60 ? t('units.minSec', { m: Math.floor(sec / 60), s: sec % 60 }) : t('units.min', { n: Math.floor(sec / 60) }));
+
+// Home page numbers over the videos of every style (GET /api/library)
+export function libraryStats(videos, now = Date.now()) {
+  const since = (days) => videos.filter((v) => Date.parse(v.bitti) > now - days * 86_400_000).length;
+  const state = (d) => videos.filter((v) => v.durum === d).length;
+  return { total: videos.length, published: state('yayinda'), queued: state('sirada'), seconds: videos.reduce((n, v) => n + (v.sure || 0), 0), last7: since(7), last30: since(30) };
+}

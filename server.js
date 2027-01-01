@@ -997,8 +997,8 @@ function createApp(deps = {}) {
   const lastVersion = (p) => p.versions[p.versions.length - 1];
   const projectForSocial = (user, id, p) => {
     const v = lastVersion(p), dosya = path.join(projectDir(user, id), `video_v${v.n}.mp4`), d = v.design || {};
-    const klipler = fs.existsSync(dosya) ? [{ dil: d.language === 'en' ? 'en' : 'tr', format: d.format || 'dikey', baslik: v.script.title, dosya }] : [];
-    return { id, baslik: v.script.title, klipler, bitti: klipler.length ? fs.statSync(dosya).mtime.toISOString() : '' };
+    const klipler = fs.existsSync(dosya) ? [{ dil: d.language === 'en' ? 'en' : 'tr', format: d.format || 'dikey', baslik: v.script.title, dosya, adres: `/api/videos/${id}/v/${v.n}`, kapak: `/api/videos/${id}/v/${v.n}/scenes/0/thumb` }] : [];
+    return { id, konu: p.topic, sure: p.duration, baslik: v.script.title, klipler, bitti: klipler.length ? fs.statSync(dosya).mtime.toISOString() : '' };
   };
   app.locals.yayin.set('videos', {
     get: (user, id) => { const p = loadProject(user, id); return p && p.versions.length ? projectForSocial(user, id, p) : null; },
@@ -1014,6 +1014,7 @@ function createApp(deps = {}) {
     },
   });
   app.locals.social = require('./src/social').registerSocialRoutes(app, deps.social);
+  require('./src/library').registerLibraryRoutes(app); // Projeler sayfası: her tarzın videoları
 
   // --- Depolama ve kullanım ---------------------------------------------------
   // Eski sürümlerin video dosyaları silinir (kayıt ve numaralar kalır); en son `keep` sürüm (varsayılan 1) dokunulmaz.

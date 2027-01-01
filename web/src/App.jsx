@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { MotionConfig } from 'motion/react';
 import { useAppStore, toast } from './store/useAppStore';
 import { useProjectsStore } from './store/useProjectsStore';
+import { useLibraryStore } from './store/useLibraryStore';
 import { useJobStore } from './store/useJobStore';
 import { api, setUnauthorizedHandler } from './lib/api';
 import { DashboardLayout } from './components/layout/DashboardLayout';
@@ -74,6 +75,7 @@ export function App() {
   useEffect(() => {
     if (!user || areas) return; // restricted users have no projects or wizard jobs
     refresh();
+    useLibraryStore.getState().refresh();
     // A job that was running before a page reload: report its real result once it ends
     useJobStore.getState().resume()?.then((v) => {
       useJobStore.getState().clear();

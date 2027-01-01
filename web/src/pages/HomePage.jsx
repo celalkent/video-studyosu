@@ -1,11 +1,11 @@
-import { useMemo } from 'react';
+import { useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Plus, Film, Layers, Clock, TrendingUp, FileClock, ArrowRight, AlertCircle, LayoutTemplate, Sparkles } from 'lucide-react';
+import { Plus, Film, Send, Clock, TrendingUp, FileClock, ArrowRight, AlertCircle, LayoutTemplate, Sparkles } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
-import { useProjectsStore } from '../store/useProjectsStore';
+import { useLibraryStore } from '../store/useLibraryStore';
 import { useWizardStore, STEPS } from '../store/useWizardStore';
 import { useJobStore, isRunning } from '../store/useJobStore';
-import { computeStats, fmtMinutes } from '../lib/stats';
+import { libraryStats, fmtMinutes } from '../lib/stats';
 import { TEMPLATES } from '../lib/templates';
 import { fmtDate } from '../lib/options';
 import { Button } from '../components/ui/Button';
@@ -13,7 +13,7 @@ import { Card, Badge, Skeleton } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/Feedback';
 import { StatCard } from '../components/ui/StatCard';
 import { SectionHeader } from '../components/layout/PageHeader';
-import { ProjectCard } from '../features/video/ProjectCard';
+import { VideoCard } from '../features/video/VideoCard';
 import { TemplateCard, useApplyTemplate } from '../features/templates/TemplateCard';
 import { stepNav } from '../components/layout/Sidebar';
 import { t, useT } from '../i18n';
@@ -27,12 +27,13 @@ export function HomePage() {
   useT();
   const user = useAppStore((s) => s.user);
   const navigate = useAppStore((s) => s.navigate);
-  const { projects, loaded } = useProjectsStore();
+  const { videos, loaded, refresh } = useLibraryStore();
   const { drafts, openDraft, values, step } = useWizardStore();
   const job = useJobStore((s) => s.job);
   const applyTpl = useApplyTemplate();
-  const stats = useMemo(() => computeStats(projects), [projects]);
-  const recent = useMemo(() => [...projects].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 3), [projects]);
+  const stats = libraryStats(videos);
+  const recent = videos.slice(0, 3);
+  useEffect(() => { refresh(); }, [refresh]);
   const inProgress = values.topic.trim() && step > 0;
 
   return (
@@ -66,8 +67,8 @@ export function HomePage() {
 
       {/* Statistics */}
       <section aria-label={t('home.stats')} className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <StatCard icon={Film} label={t('home.totalVideos')} value={stats.projects} note={t('home.draftsWaiting', { n: drafts.length })} />
-        <StatCard icon={Layers} label={t('home.totalProductions')} value={stats.productions} note={t('home.revisionVersions', { n: stats.revisions })} delay={0.04} />
+        <StatCard icon={Film} label={t('home.totalVideos')} value={stats.total} note={t('home.draftsWaiting', { n: drafts.length })} />
+        <StatCard icon={Send} label={t('home.published')} value={stats.published} note={t('home.queued', { n: stats.queued })} delay={0.04} />
         <StatCard icon={Clock} label={t('home.content')} value={fmtMinutes(stats.seconds)} note={t('home.contentNote')} delay={0.08} />
         <StatCard icon={TrendingUp} label={t('home.last30')} value={stats.last30} note={t('home.thisWeek', { n: stats.last7 })} delay={0.12} />
       </section>
@@ -78,7 +79,7 @@ export function HomePage() {
           <SectionHeader
             title={<span id="recent-title">{t('home.recent')}</span>}
             description={isRunning(job) && job.kind === 'create' ? t('nav.preparing', { stage: job.topic }) : t('home.recentDesc')}
-            action={projects.length > 0 && <Button variant="ghost" size="sm" iconRight={ArrowRight} onClick={() => navigate('/videos')}>{t('home.seeAll')}</Button>}
+            action={videos.length > 0 && <Button variant="ghost" size="sm" iconRight={ArrowRight} onClick={() => navigate('/videos')}>{t('home.seeAll')}</Button>}
           />
           {!loaded ? (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-64 rounded-2xl" />)}</div>
@@ -88,9 +89,9 @@ export function HomePage() {
             </EmptyState>
           ) : (
             <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {recent.map((p, i) => (
-                <motion.li key={p.projectId} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                  <ProjectCard project={p} busy={isRunning(job) && job.projectId === p.projectId} onOpen={() => navigate(`/videos/${p.projectId}`)} />
+              {recent.map((v, i) => (
+                <motion.li key={`${v.kaynak}/${v.id}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+                  <VideoCard video={v} onOpen={() => navigate(`/${v.sayfa}/${v.id}`)} />
                 </motion.li>
               ))}
             </ul>

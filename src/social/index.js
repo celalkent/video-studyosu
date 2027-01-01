@@ -1,5 +1,5 @@
 // Otomatik Yayın (/api/social/*): biten videolar YouTube'a ve Instagram'a sırayla, seçilen saatlerde gönderilir.
-//   data/social/<kullanıcı>.json → { hesaplar, oto, sira }  (anahtarlar yalnız burada durur, panele gönderilmez)
+//   data/social/<kullanıcı>.json → { hesaplar, oto, sira, elle }  (elle: panel dışında yayınlandı diye işaretlenen videolar; anahtarlar yalnız burada durur, panele gönderilmez)
 // Videoları stüdyolar bildirir: app.locals.yayin.set('ink', { list(user), get(user, id), meta(user, v, dil, format) }).
 // Kurallar: aynı anda tek yükleme; bilgisayar kapalıyken kaçan saatler toplu yayınlanmaz, sıradaki boş saatlere kayar;
 // yayına çıkıp çıkmadığı belli olmayan gönderi kendiliğinden yeniden denenmez (aynı video iki kez yayınlanmasın).
@@ -16,7 +16,7 @@ const root = () => path.resolve(process.env.SOCIAL_DIR || path.join(process.env.
 const fileOf = (user) => path.join(root(), `${String(user).replace(/[^\w.-]/g, '_')}.json`);
 function load(user) {
   let o = {}; try { o = JSON.parse(fs.readFileSync(fileOf(user), 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
-  return { user, hesaplar: o.hesaplar || {}, oto: { ...AUTO0, ...o.oto }, sira: o.sira || [] };
+  return { user, hesaplar: o.hesaplar || {}, oto: { ...AUTO0, ...o.oto }, sira: o.sira || [], elle: o.elle || [] };
 }
 function save(s) { const f = fileOf(s.user); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(`${f}.tmp`, JSON.stringify(s, null, 2)); fs.renameSync(`${f}.tmp`, f); }
 

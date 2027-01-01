@@ -33,12 +33,16 @@ function studioPublish(app, base, { load, fileOf, source, langs = (v) => [v.stor
   const drop = (user, id) => fs.rmSync(fileOf(user, id, EXT), { force: true });
 
   // Otomatik Yayın (src/social) bu stüdyonun videolarını buradan okur
+  // sayfa: videonun paneldeki sekmesi; /api/ink birden çok tarzı taşır (story.gorunum)
+  const studio = base.split('/').pop(), pageOf = (v) => (studio === 'ink' && v.story.gorunum && v.story.gorunum !== 'murekkep' ? v.story.gorunum : studio);
   const forSocial = (user, v) => {
     const title = (dil) => (typeof v.story.baslik === 'string' ? v.story.baslik : v.story.baslik?.[dil]) || v.konu;
-    const klipler = clipsOf(v).map(({ dil, format, ext }) => ({ dil, format, baslik: title(dil), dosya: fileOf(user, v.id, ext) })).filter((k) => fs.existsSync(k.dosya));
-    return { id: v.id, baslik: title(langs(v)[0] || 'tr'), klipler, bitti: klipler.length ? new Date(Math.max(...klipler.map((k) => fs.statSync(k.dosya).mtimeMs))).toISOString() : '' };
+    const klipler = clipsOf(v).map(({ dil, format, ext }) => ({ dil, format, baslik: title(dil), dosya: fileOf(user, v.id, ext) })).filter((k) => fs.existsSync(k.dosya)).map((k) => {
+      const q = `?f=${path.basename(k.dosya).slice(v.id.length + 1, -4)}&v=${Math.round(fs.statSync(k.dosya).mtimeMs)}`; return { ...k, adres: `${base}/${v.id}/video${q}`, kapak: `${base}/${v.id}/poster${q}` };
+    });
+    return { id: v.id, sayfa: pageOf(v), konu: v.konu, sure: v.sure ?? v.story.sure, baslik: title(langs(v)[0] || 'tr'), klipler, bitti: klipler.length ? new Date(Math.max(...klipler.map((k) => fs.statSync(k.dosya).mtimeMs))).toISOString() : '' };
   };
-  app.locals.yayin?.set(base.split('/').pop(), {
+  app.locals.yayin?.set(studio, {
     get: (user, id) => { const v = load(user, id); return v && forSocial(user, v); },
     list: (user) => {
       let names = []; try { names = fs.readdirSync(path.dirname(fileOf(user, 'x'))); } catch { /* bu stüdyoda hiç video yok */ }

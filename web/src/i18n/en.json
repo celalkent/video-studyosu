@@ -585,31 +585,31 @@
     "stats": "Production statistics",
     "totalVideos": "Total videos",
     "draftsWaiting": "{n} drafts waiting",
-    "totalProductions": "Total productions",
-    "revisionVersions": "{n} revised versions",
     "content": "Content produced",
-    "contentNote": "Total length of all versions",
+    "contentNote": "Total length of all videos",
     "last30": "Last 30 days",
-    "thisWeek": "{n} productions this week",
-    "recent": "Recent projects",
-    "recentDesc": "Videos you worked on most recently",
+    "thisWeek": "{n} videos this week",
+    "recent": "Recent videos",
+    "recentDesc": "The latest finished videos of every style",
     "seeAll": "See all",
     "emptyText": "Your first video will appear here when it is ready.",
     "draftsDesc": "Your unfinished selections",
     "draftsHint": "Press “Save draft” while creating.",
     "templates": "Ready-made video templates",
     "templatesDesc": "Start with one click using tested settings",
-    "allTemplates": "All templates"
+    "allTemplates": "All templates",
+    "published": "Published",
+    "queued": "{n} videos queued to publish",
+    "totalProductions": "Total productions",
+    "revisionVersions": "{n} revised versions"
   },
   "projects": {
-    "description": "Your videos with all their versions, and your unfinished selections as drafts.",
+    "description": "Your videos in every style, and your unfinished selections.",
     "type": "Project type",
     "tabVideos": "My videos ({n})",
     "tabDrafts": "Drafts ({n})"
   },
   "videos": {
-    "title": "My videos",
-    "description": "{n} videos · each is kept with all its versions",
     "deleted": "Video deleted.",
     "search": "Search videos",
     "searchPlaceholder": "Search by title or topic",
@@ -621,13 +621,12 @@
     "createFirst": "Create your first video",
     "emptyText": "Write a topic and let the script, narration and video be prepared for you.",
     "noResults": "No results",
-    "noResultsText": "No video matches “{q}”.",
     "actions": "Video actions",
     "open": "Open",
     "downloadMp4": "Download MP4",
     "deleteTitle": "Delete this video?",
     "deleteConfirm": "Delete permanently",
-    "deleteText": "“{title}” and all files of its {n} versions will be deleted. This cannot be undone."
+    "title": "My videos"
   },
   "templates": {
     "description": "Each template sets the audience, style, format and duration together. You can change every step after applying it.",
@@ -2479,5 +2478,23 @@
       "tokenHint": "Copied from the Graph API Explorer page.",
       "go": "Link"
     }
+  },
+  "library": {
+    "wizard": "Educational Video",
+    "style": "Video style",
+    "allStyles": "All styles",
+    "filter": "Publishing state",
+    "state": {
+      "yok": "Not published",
+      "sirada": "Queued to publish",
+      "yayinda": "Published",
+      "hata": "Not sent"
+    },
+    "download": "Download ({lang}, {format})",
+    "openOn": "Open on {name}",
+    "mark": "Mark as published",
+    "unmark": "Remove published mark",
+    "noResults": "No video matches these choices. Change the search or the filters.",
+    "deleteText": "“{title}” and all of its files will be deleted. This cannot be undone."
   }
 }
